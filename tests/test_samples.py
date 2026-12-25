@@ -271,6 +271,16 @@ class Samples(unittest.TestCase):
                 self.assertEqual((lines[0], len(lines)), ("open complete", 5), lines)
                 self.assertEqual(self.second(path), lines)
 
+    def test_every_code_has_a_sample(self):
+        """The tables of section 10 name the codes. The samples show each of them, and no other."""
+        with open(os.path.join(HERE, "docs", "spec", "FORMAT.md"), encoding="utf-8") as file:
+            text = file.read()
+        section = text[text.index("\n## 10. "):text.index("\n## 11. ")]
+        codes = {c for cell in re.findall(r"^\| (`[^|]*)\|", section, re.M) for c in re.findall(r"`([a-z-]+)`", cell)}
+        said = {re.match(r"(?:open refused|error|note) (\S+)", line) for folder in ("good", "bad") for _, lines in self.cases(folder) for line in lines}
+        self.assertGreater(len(codes), 30)
+        self.assertEqual(codes, {found[1] for found in said if found})
+
     def test_an_empty_folder(self):
         empty = os.path.join(self.work, "empty.ksdb")
         os.makedirs(empty)

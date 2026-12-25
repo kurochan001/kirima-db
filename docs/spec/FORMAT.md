@@ -4,7 +4,9 @@
 
 Status: approved on 2026-12-25, not frozen. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
 
-"Must" is a rule that a program can check. The two readers in `tools/` check every rule that has a code in section 10, and `samples/` has an example of each.
+[1 What it is](#1-what-it-is) · [2 Files and JSON](#2-files-and-json) · [3 The folder](#3-the-folder) · [4 The manifest](#4-the-manifest) · [5 Axes and times](#5-axes-and-times) · [6 Logs](#6-logs) · [7 Kinds](#7-the-kinds-of-this-version) · [8 Links](#8-links) · [9 Compatibility](#9-compatibility) · [10 What a reader says](#10-what-a-reader-says) · [11 What must not be in it](#11-what-must-not-be-in-it) · [12 What is kept](#12-what-is-kept) · [13 Not in this version](#13-not-in-this-version) · [User manual](../USER_MANUAL.md) · [Glossary](../GLOSSARY.md)
+
+"Must" is a rule that a program can check. The two readers in `tools/` check every rule that has a code in section 10, and [`samples/`](../../samples/README.md) has an example of each code.
 
 ## 1. What it is
 
@@ -28,21 +30,32 @@ A run database holds what one run of a simulator or of a verification tool gave:
 
 ```text
 <name>.ksdb/
-  manifest.json      what the database holds (section 4)
-  waves/             waveform files
-  design/            the design, from kirimasim inspect
-  events/            logs of events (section 6)
-  links/             logs of links (section 8)
-  attachments/       results, coverage, proofs, logs of tools
-  index.sqlite       an index, made from the rest
-  extensions/        what is worked out later
+  manifest.json
+  waves/
+  design/
+  events/
+  links/
+  attachments/
+  index.sqlite
+  extensions/
 ```
 
+| Path | What lies there |
+| --- | --- |
+| `manifest.json` | What the database holds (section 4) |
+| `waves/` | Waveform files |
+| `design/` | The design, from `kirimasim inspect` |
+| `events/` | Logs of events (section 6) |
+| `links/` | Logs of links (section 8) |
+| `attachments/` | Results, coverage, proofs, logs of tools |
+| `index.sqlite` | An index, made from the rest |
+| `extensions/` | What is worked out later |
+
 - The manifest names each file as a part. The folders `waves` to `attachments` are a custom, not a rule.
-- `index.sqlite` and `extensions` are reserved, and the manifest does not name them. An index can be deleted and made again, and records the digest of the manifest that it was made from. The content of `extensions` is not defined yet. A reader must not run a program that it finds there.
+- `index.sqlite` and `extensions` are reserved, and the manifest does not name them. The path of a part begins with neither of them, nor with `manifest.json`, in upper or lower case. An index can be deleted and made again, and records the digest of the manifest that it was made from. The content of `extensions` is not defined yet. A reader must not run a program that it finds there.
 - The digest of `manifest.json` identifies a closed database.
 - The path of a part is relative and uses `/`. Each component matches `[A-Za-z0-9_-][A-Za-z0-9._-]*`, a path has at most 240 characters, and two paths must not differ only in case. A part must be a regular file, not behind a symbolic link.
-- To hand a database over, the folder may be packed as one file with the same name ending: a ZIP archive with `manifest.json` first, no encryption, and only names that follow the rule for paths. A program tells the two forms apart by whether the path is a folder.
+- To hand a database over, the folder may be packed as one file with the same name ending: a ZIP archive with `manifest.json` first, no encryption, and only names that follow the rule for paths. An entry for a folder has a name that ends in `/`, which breaks that rule; the [user manual](../USER_MANUAL.md#hand-over-one-file) gives commands that leave such entries out. A program tells the two forms apart by whether the path is a folder.
 
 ## 4. The manifest
 
@@ -59,13 +72,37 @@ A run database holds what one run of a simulator or of a verification tool gave:
 | `streams` | The logs among the parts |
 | `recorded` | Optional. What span of time, and which scopes, a part covers |
 
+![The members of a manifest and what they name. A part gives the path, the size and the digest of one file. A stream names the part that is its log, and its axis. A waveform names its axis. An entry of recorded names a part and an axis.](../diagrams/manifest-map.svg)
+
 The writer writes the manifest with `open` before it writes anything else. At the end it writes the new manifest to another file, and renames that over the first.
 
-A part has `id`, `role`, and `path`. A closed database also gives `bytes` and `sha256`. The roles are `stream`, `waveform`, `design`, `result`, `coverage`, `formal`, `log` and `attachment`. A waveform may name its `axis`. A part with `"external": true` has no path: it lies in a store that several databases share, and is found by its digest. The design of CVA6 is 3.3 MB, and a thousand runs need it once.
+![The life of a database in five steps: the manifest is written with the state open, lines are added to the logs, each log gets its last line and may be compressed, the new manifest with sizes and digests goes to another file, and that file is renamed over the first. Until the rename, a reader says incomplete and reads the logs up to their last whole line.](../diagrams/writer-steps.svg)
 
-A stream has `id`, `kind`, `version`, `axis` (none when its records have no time), `part`, and `kept`: `all` when the log holds every event of its kind that took place, `some` when the writer left some out. A closed database also gives the number of `records`. Each stream has its own part.
+A part has these members:
 
-An entry of `recorded` has `part`, `axis`, `from`, `to`, and optionally `scopes`, a list of paths of names. A reader that finds no entry for a part must say that the span is unknown, not that all was recorded. `$dumpoff` writes x for the variables of a VCD, so without this the x of the design cannot be told from that of a pause.
+| Member | Content | When |
+| --- | --- | --- |
+| `id` | An identifier, one for each part | Always |
+| `role` | `stream`, `waveform`, `design`, `result`, `coverage`, `formal`, `log` or `attachment` | Always |
+| `path` | Where the file lies in the folder | Unless the part is external |
+| `external` | `true` for a file that lies in a store that several databases share, and is found by its digest | Optional |
+| `bytes`, `sha256` | The size and the digest of the file | In a closed database, and always for an external part |
+| `axis` | The time axis of a waveform | Optional |
+
+The design of CVA6 is 3.3 MB, and a thousand runs need it once: that is what `external` is for.
+
+A stream has these:
+
+| Member | Content | When |
+| --- | --- | --- |
+| `id` | An identifier, one for each stream | Always |
+| `kind`, `version` | What its records are (section 7), and the version of that kind, from 1 | Always |
+| `axis` | The time axis of its records | Unless they have no time |
+| `part` | The part that is the log. It has the role `stream`, is not external, and belongs to this stream alone | Always |
+| `kept` | `all` when the log holds every event of its kind that took place, `some` when the writer left some out | Always |
+| `records` | The number of records | In a closed database |
+
+An entry of `recorded` has `part`, `axis`, `from`, `to`, and optionally `scopes`, a list of paths of names. A reader that finds no entry for a part must say that the span is unknown, not that all was recorded. `$dumpoff` writes x for the variables of a VCD, so without this the x of the design cannot be told from that of a pause. A waveform with a pause has one entry for each stretch that was recorded.
 
 ```json
 {
@@ -89,12 +126,12 @@ An entry of `recorded` has `part`, `axis`, `from`, `to`, and optionally `scopes`
 | Kind of axis | A time on it | For |
 | --- | --- | --- |
 | `ticks` | A string of digits, in units of `precision` (1, 10 or 100 of `s`, `ms`, `us`, `ns`, `ps`, `fs`) | Simulation |
-| `samples` | An integer | Formal verification |
+| `samples` | An integer from 0 | Formal verification |
 | `seconds` | A number | SPICE |
-| `superdense` | `[number, integer]`: seconds, and the number of the event at that instant | FMI 3 |
+| `superdense` | `[number, integer]`: seconds, and the number of the event at that instant, from 0 | FMI 3 |
 | `quantity` | A number, with `quantity` and `unit` on the axis | Frequency, temperature, sweeps |
 
-A number is the shortest decimal that gives back the same binary64. Times on one axis are compared by value, and `superdense` by its first and then its second element. Times on two axes are never compared directly.
+A number has the fewest digits that give back the same binary64; how its exponent is written, and whether `.0` follows a whole number, is left open. Times on one axis are compared by value, and `superdense` by its first and then its second element. Times on two axes are never compared directly.
 
 An axis of `samples` may name its `clock`: `path`, a list of names, and `edge`, `posedge` or `negedge`.
 
@@ -107,17 +144,30 @@ At a clock edge a signal has two values, and a time alone does not say which is 
 | `sampled` | The one before anything changes at that time (the Preponed region of IEEE 1800-2023 4.4.2). A concurrent assertion and a sample of formal verification read this one |
 | `end` | The one when all changes at that time are over. A waveform of kirimasim holds this one by default |
 
-In a waveform, `sampled` at time `t` is the last value before `t`. At the first time of a file, it is not known. In `samples/good/sampled.ksdb`, every result of the property `q` follows from `sampled`, and `end` at the same time is the opposite value each time.
+![The clock and the signal q of samples/good/sampled.ksdb. q changes at each rising edge. The property reads the value before the edge, and passes when that is 1. The value at the end of the same time is the opposite each time.](../diagrams/sampled-and-end.svg)
+
+In a waveform, `sampled` at time `t` is the last value before `t`. At the first time of a file, or of a span that `recorded` gives, it is not known. A few operands of an assertion are read as they are and not sampled, such as automatic and local variables (IEEE 1800-2023 16.5.1); `sampled` is not their value. In `samples/good/sampled.ksdb`, every result of the property `q` follows from `sampled`, and `end` at the same time is the opposite value each time.
 
 A recorder must not read a signal in a callback of an assertion and store it as what the assertion saw: the callback comes after the values have changed. A link to the signal at `sampled` says it, and the value stays in the waveform.
 
 ### Maps
 
-A map says that time `t` on `from` lies at `scale × t + offset` on `to`. Both axes are `ticks` or `samples`. A map from `samples` to `ticks` also has `point`: which value at that time is the value of the sample. kirimasim-unr replays sample `k` with its clock edge at `10k + 5`, which is `"scale": 10, "offset": 5, "point": "sampled"`. The trace that InFormal writes holds sample `k` from `10k` on, which is `"scale": 10, "offset": 0, "point": "end"`. A map by a table, for SPICE and FMI, is not in this version.
+A map says that time `t` on `from` lies at `scale × t + offset` on `to`. Both axes are `ticks` or `samples`, `scale` is an integer from 1, and `offset` an integer. A map from `samples` to `ticks` also has `point`: which value at that time is the value of the sample.
+
+| Waveform | Where sample `k` lies | Map |
+| --- | --- | --- |
+| A replay of kirimasim-unr | Its clock edge is at `10k + 5` | `"scale": 10, "offset": 5, "point": "sampled"` |
+| The trace that InFormal writes | Its values stand from `10k` on | `"scale": 10, "offset": 0, "point": "end"` |
+
+![Samples 0, 1 and 2 of formal verification, and where they lie in two waveforms. In a replay of kirimasim-unr, sample k is the value just before the clock edge at 10k + 5. In the trace of InFormal, it is the value at the end of time 10k.](../diagrams/maps.svg)
+
+A map by a table, for SPICE and FMI, is not in this version.
 
 ## 6. Logs
 
-A log is JSON Lines: one object on a line, each line ending in LF, at most 1 MiB. A line is the length of a record, so a program can pass over what it does not know. A log whose path ends in `.gz` is compressed with gzip.
+A log is JSON Lines: one object on a line, each line ending in LF, and at most 1 MiB before it. A line is the length of a record, so a program can pass over what it does not know. A log whose path ends in `.gz` is compressed with gzip (RFC 1952). Of a compressed log that was cut, nothing can be read, so a writer compresses a log when it closes the database.
+
+![The four lines of the example below. The header names the stream and declares the fields. A definition gives an object a number. A record names the object by that number, and has times and data. The last line gives the number of records.](../diagrams/log-lines.svg)
 
 The first line is the header. It repeats `stream`, `kind`, `version` and `axis`, so that a log can be read alone after a crash, and declares the `fields` of the data. A field has `name`, `type`, and `"optional": true` where a record may leave it out. The types are `text`, `int` (an integer), `uint` (a string of digits), `number`, `bool`, `bits` (`0`, `1`, `x`, `z`, the most significant first) and `json`.
 
@@ -129,12 +179,14 @@ The other lines are told apart by a member, looked for in this order:
 | `def` | An object that later records name by this number, from 0 without a gap. It has `type`, `path` (a list of names from the top, without escapes), and optionally `range` and `source`. `range` is `[left, right]`, the bits of a signal that are meant, numbered as in its declaration; one bit is `[7, 7]` |
 | `end` | The last line, with the number of records |
 
+![Four records on a time axis. An attempt has at and to. A force that is still held has at, and to is null. An attempt with $future_gclk is judged at one clock edge, and told is the next one. An event without a length has only at.](../diagrams/record-times.svg)
+
 A record has:
 
 - `at`: the time, on the axis of the stream. For an interval, its beginning.
 - `to`: optional, the end of an interval. `null` when it had not ended when recording ended.
 - `told`: optional, the time at which the recorder was told, when that is later than the end (or than `at`, without an end). An assertion with `$future_gclk` is judged for one clock edge and told at the next.
-- `region` and `order`: optional. The region of IEEE 1800-2023 4.4.2 in which the recorder was told, spelled as there (`NBA`, `Re-NBA`), and a number that grows with the order of what took place in the run. They say what came first at one time. kirimasim has no way to give `order` to a recorder yet.
+- `region` and `order`: optional. The region of IEEE 1800-2023 4.4.2 in which the recorder was told, spelled as there (`NBA`, `Re-NBA`), and an integer from 0 that grows with the order of what took place in the run. They say what came first at one time. kirimasim has no way to give `order` to a recorder yet.
 - `object`: optional, the number of an object.
 - `source`: optional, `file`, `line` and optionally `column`, from 1, as in `kirimasim.result/1`. The file is relative to the root of the sources, and empty when it lies outside.
 - `data`: what the header declares.
@@ -155,12 +207,14 @@ A record has:
 | `assert.attempt` | An attempt of an assertion | `result`: `pass`, `vacuous`, `fail`, `disabled`, `killed`, `pending`. `expression`, for a failure. `antecedents`, optional: when an antecedent matched (below) |
 | `assert.count` | How often an assertion had one result, from the first time to the last | `result`, `count` (`uint`) |
 | `force` | A value held over a signal, until the release | `action`: `force`, `assign` or `deposit`. `value` (`bits`). `by`: `statement`, `vpi`, `uvm`, `control`, `unknown`. `after`, optional (`bits`): the value right after the release. A force of a concatenation is one record for each signal in it |
-| `uvm.transaction` | A transaction | `name`, `type`, `parent` (the `n` of another record), `attributes`: a list of `name`, `value`, `format` (`hex`, `text`, `real`, `time`) |
-| `link` | A link (section 8) | |
+| `uvm.transaction` | A transaction | `name`, `type`. `parent`, optional: the `n` of another record. `attributes`, optional: a list of `name`, `value`, `format` (`hex`, `text`, `real`, `time`) |
+| `link` | A link | Section 8 |
 
 A tool may write a kind of its own. It names it with its own first word, and a reader shows it by the declared fields. The names `random`, `coverage`, `race`, `timing`, `ams`, `fmi` and `uvm` are kept for later versions of this text.
 
 `antecedents` is a list of `{"implication": 0, "at": "45"}`, in the order in which they were told: at this time, on the axis of the stream, a match of the antecedent of an implication ended. For `|=>` too it is the time of the match, not of the next clock event. The implications of a property are numbered from 0 in the order in which they are written, `#-#` and `#=#` among them. One attempt can have several matches, as in `start ##[1:4] req |=> ack`. An empty list says that there was none. Without the member, the recorder was not told. A writer may keep only the last of many, and then writes in `antecedents_left_out` (`int`) how many earlier ones are missing. The list does not say which match led to a failure; a program that works it out makes a link.
+
+![The attempt of samples/good/antecedent.ksdb that fails. It begins at 15. req is read as 1 at 25 and at 45, so the antecedent matches twice. The match at 25 has its ack at 35. The match at 45 has none at 55 or 65, and the attempt fails at 65.](../diagrams/antecedents.svg)
 
 VPI of IEEE 1800-2023 has no callback for a match of an antecedent. The log of `samples/good/antecedent.ksdb` comes from an extension of kirimasim, `cbKirimasimAssertionAntecedent`, that was approved on 2026-12-25 and is not in a release yet.
 
@@ -169,6 +223,8 @@ Recording forces through VPI misses `uvm_hdl_force` (tried with kirimasim 0.7.3)
 ## 8. Links
 
 A link is a record without a time. Its data has `from`, `to`, `relation`, `certainty` and `by`, the program that made it.
+
+![The four links of samples/good/assert-force.ksdb. Both failed attempts were running while the force was held. The first of them read tb.gnt at 325, and is the same as first_error in the result.](../diagrams/links.svg)
 
 `from` and `to` are each one of:
 
@@ -196,17 +252,19 @@ No feature exists yet. A new optional member needs no feature. A change after wh
 
 Opening ends in one of three ways. `complete`: closed, and every part and log could be read. `incomplete`: still open, or some part or log could not be read. `refused`: the database cannot be opened. A program that asks for records of a log that could not be read gets an error, not an empty list.
 
-A database is refused with the first of these that applies:
+![What a reader does. A database in one file is unpacked, or refused with archive. The manifest is checked, or refused with one of seven codes. Then each part and each log is read; what cannot be read is an error. A closed database without an error is complete. An open one, or one with an error, is incomplete.](../diagrams/reader-answers.svg)
+
+A database is refused with the first of these that applies. For the one-file form, `archive` comes before all others, since nothing else can be looked at before it is unpacked.
 
 | Code | When |
 | --- | --- |
-| `manifest-missing` | There is no regular file `manifest.json` |
+| `manifest-missing` | There is no regular file `manifest.json`, or it cannot be opened |
 | `manifest-json` | It is not a JSON object by section 2 |
 | `schema` | The schema is another one |
 | `feature` | An unknown feature is required |
 | `manifest-field` | A member is missing or has a wrong value, or names an axis or a part that is not there |
-| `path` | A path breaks the rules of section 3 |
-| `duplicate-id` | Two axes, two parts or two streams have one id, two parts have one path, or two streams have one part |
+| `path` | A path breaks the rules of section 3. Two paths that differ only in case are `duplicate-id` |
+| `duplicate-id` | Two axes, two parts or two streams have one id, two parts have one path (in upper or lower case), or two streams have one part |
 | `archive` | The one-file form cannot be unpacked, or holds a name that breaks the rules |
 
 `features` is checked before the other members, and a wrong value in it is `manifest-field`.
@@ -215,19 +273,33 @@ A part or a log cannot be read:
 
 | Code | When |
 | --- | --- |
-| `part-missing`, `part-size`, `part-digest` | The file is not there, or has another size or digest |
-| `log-gzip` | The file is not gzip |
+| `part-missing` | The file is not there, is no regular file, lies behind a symbolic link, or cannot be opened |
+| `part-size`, `part-digest` | The file has another size or digest |
+| `log-gzip` | The file is not gzip, or was cut |
 | `log-line` | A line is not a JSON object by section 2, or is too long |
 | `log-header` | The first line is missing or does not agree with the manifest |
 | `log-object` | A definition is wrong, or a record names an object that no line before it defines |
 | `log-number` | `n` is not the next number |
-| `log-time` | `at` is missing, is not a time of the axis, or `at`, `to` and `told` are not in this order; or `region` or `order` is wrong |
+| `log-time` | `at` is missing, is not a time of the axis or stands in a log without an axis, or `at`, `to` and `told` are not in this order; or `region` or `order` is wrong |
 | `log-field` | A declared field is missing or has another type, or `source` is wrong |
-| `log-end` | The last line is missing or cut, its number is wrong, or something follows it |
+| `log-end` | The last line is missing or cut, its number is wrong, the manifest gives another number of `records`, or something follows it |
 
-A log is judged line by line, and the first wrong line makes the whole log unreadable. In a record, the checks run in the order `log-number`, `log-object`, `log-time`, `log-field`. In an open database, a log may lack its last line, and a line without LF at the end is left out; the records before it are read.
+A log is judged line by line, and the first wrong line makes the whole log unreadable. In a record, the checks run in the order `log-number`, `log-object`, `log-time`, `log-field`. In an open database, a log may lack its last line or have no line yet, and a line without LF at the end is left out; the records before it are read.
 
-What does not stop the reading is said as a note: `not-closed`, `cut-line`, `feature-append`, `feature-optional`, `role-unknown`, `kind-unknown`, `kind-version`, `line-unknown`, `field-undeclared`, `ref-unknown` (an end of a link has a form that the reader does not know, or a wrong one), `ref-missing` (a link names a record or a part that is not there), and `file-unlisted` (a file that the manifest does not name).
+What does not stop the reading is said as a note:
+
+| Note | What it says |
+| --- | --- |
+| `not-closed` | The manifest says `open` |
+| `cut-line` | A log of an open database ended within a line, which was left out |
+| `feature-append`, `feature-optional` | The reader does not know a feature of that list |
+| `role-unknown` | It does not know the role of a part |
+| `kind-unknown`, `kind-version` | It does not know the kind of a log, or knows only an earlier version of it |
+| `line-unknown` | A line is none of those in section 6 |
+| `field-undeclared` | A record holds data that the header does not declare |
+| `ref-unknown` | An end of a link has a form that the reader does not know, or a wrong one |
+| `ref-missing` | A link names a record or a part that is not there |
+| `file-unlisted` | The folder holds a file that the manifest does not name |
 
 ## 11. What must not be in it
 
