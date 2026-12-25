@@ -10,6 +10,7 @@ Status on 2026-12-25: the format is approved but not frozen, so it may still cha
 | --- | --- |
 | [docs/spec/FORMAT.md](docs/spec/FORMAT.md) | The format |
 | [docs/notes/m0-proposal.md](docs/notes/m0-proposal.md) | What was chosen, tried and not confirmed |
+| [docs/notes/m1-proposal.md](docs/notes/m1-proposal.md) | Proposal for the program that makes a database from files that exist today. Not approved |
 | `samples/good`, `samples/bad` | Databases, each with the lines that a reader must say of it |
 | `samples/material` | The outputs of kirimasim that five of the samples are made from |
 | `tools/make_samples.py` | Makes the samples |

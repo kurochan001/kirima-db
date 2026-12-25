@@ -10,6 +10,7 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 | --- | --- |
 | [docs/spec/FORMAT.ja.md](docs/spec/FORMAT.ja.md) | 形式 |
 | [docs/notes/m0-proposal.ja.md](docs/notes/m0-proposal.ja.md) | 選んだこと、試したこと、未確認のこと |
+| [docs/notes/m1-proposal.ja.md](docs/notes/m1-proposal.ja.md) | 今あるファイルからデータベースを作るプログラムの提案。未承認 |
 | `samples/good`、`samples/bad` | 見本のデータベース。読み手が答えるべき行を、それぞれに付けてある |
 | `samples/material` | 見本のうち 5 つのもとにした、kirimasim の出力 |
 | `tools/make_samples.py` | 見本を作る |
