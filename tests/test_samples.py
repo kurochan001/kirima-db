@@ -183,6 +183,75 @@ class Samples(unittest.TestCase):
                     done = subprocess.run([*program, *(os.path.join(SAMPLES, a) for a in arguments)], capture_output=True, timeout=20)
                     self.assertEqual(done.returncode, code)
 
+    def test_the_list_of_the_samples(self):
+        """samples/README has one row for each sample, with its answer, and for a bad one its code."""
+        for name in ("README.md", "README.ja.md"):
+            with self.subTest(name), open(os.path.join(SAMPLES, name), encoding="utf-8") as file:
+                rows = [[cell.strip().strip("`") for cell in line.split("|")[1:-1]] for line in file if line.startswith("| `")]
+                listed = {row[0]: row[2:] for row in rows if row[2] in ("complete", "incomplete", "refused")}
+                found = {}
+                for folder in ("good", "bad"):
+                    for path, lines in self.cases(folder):
+                        answer = lines[0].split()[1:]
+                        code = [] if folder == "good" else [" ".join(answer[1:]) or lines[1].removeprefix("error ")]
+                        found[os.path.basename(path).removesuffix(".ksdb")] = [answer[0], *code]
+                self.assertEqual(listed, found)
+
+    def test_the_outputs_in_the_documents(self):
+        """Where a document shows what read_ksdb.py prints, it prints that. Lines left out are marked."""
+        shown = 0
+        for name in ("README.md", "README.ja.md", os.path.join("docs", "USER_MANUAL.md"), os.path.join("docs", "USER_MANUAL.ja.md")):
+            with open(os.path.join(HERE, name), encoding="utf-8") as file:
+                text = file.read()
+            for sample, output in re.findall(r"```sh\npython3 tools/read_ksdb\.py (samples/\S+)\n```\n(?:\n(?!```).+\n)*\n```text\n(.*?)```", text, re.S):
+                with self.subTest(name, sample=sample):
+                    printed = iter(read_ksdb.read(os.path.join(HERE, sample)))
+                    for line in output.splitlines():
+                        self.assertTrue(line == "\u2026" or line in printed, line)
+                    shown += 1
+        self.assertEqual(shown, 4)
+
+    def test_the_programs_in_the_manual(self):
+        """The two programs of the manual do what the manual shows, and both readers take the database."""
+        for name in ("USER_MANUAL.md", "USER_MANUAL.ja.md"):
+            with self.subTest(name), open(os.path.join(HERE, "docs", name), encoding="utf-8") as file:
+                text = file.read()
+                programs = re.findall(r"```python\n(.*?)```", text, re.S)
+                outputs = re.findall(r"```text\n(.*?)```", text, re.S)
+                self.assertEqual((len(programs), len(outputs)), (2, 3))
+                small = os.path.join(self.work, name + ".small.ksdb")
+                force, waveform = (os.path.join("samples", *path) for path in (("good", "assert-force.ksdb"), ("material", "force_bits.vcd")))
+                said = []
+                for number, (program, arguments) in enumerate(zip(programs, ((force,), (waveform, small)))):
+                    path = os.path.join(self.work, f"program{number}.py")
+                    with open(path, "w", encoding="utf-8") as out:
+                        out.write(program)
+                    done = subprocess.run([sys.executable, path, *arguments], cwd=HERE, capture_output=True, encoding="utf-8", timeout=60)
+                    self.assertEqual((done.returncode, done.stderr), (0, ""))
+                    said.append(done.stdout)
+                self.assertEqual(said, [outputs[1], ""])
+                self.assertEqual("\n".join(read_ksdb.read(small)) + "\n", outputs[2])
+                self.assertEqual(self.second(small), read_ksdb.read(small))
+
+    def test_the_kind_of_the_faq(self):
+        """The log with a kind of one's own is read, with one note."""
+        for name in ("FAQ.md", "FAQ.ja.md"):
+            with self.subTest(name), open(os.path.join(HERE, "docs", name), encoding="utf-8") as file:
+                log, = re.findall(r"```json\n(.*?)```", file.read(), re.S)
+                path = os.path.join(self.work, name + ".ksdb")
+                shutil.copytree(os.path.join(SAMPLES, "good", "assert-force.ksdb"), path)
+                with open(os.path.join(path, "manifest.json"), encoding="utf-8") as manifest:
+                    whole = json.load(manifest)
+                whole["parts"].append({"id": "stalls", "role": "stream", "path": "events/stalls.jsonl", "bytes": 0, "sha256": ""})
+                whole["streams"].append({"id": "stalls", "kind": "mytool.stall", "version": 1, "axis": "sim", "part": "stalls", "records": 1, "kept": "all"})
+                with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as manifest:
+                    json.dump(whole, manifest)
+                put(path, "events/stalls.jsonl", log.encode())
+                lines = read_ksdb.read(path)
+                self.assertEqual(lines[:2], ["open complete", "note kind-unknown stalls"])
+                self.assertIn('record stalls#0 at="1200" to="1450" object=interface["tb","dut","axi"] data={"cycles":25}', lines)
+                self.assertEqual(self.second(path), lines)
+
     def test_the_examples_in_the_text(self):
         for name in ("FORMAT.md", "FORMAT.ja.md"):
             with self.subTest(name), open(os.path.join(HERE, "docs", "spec", name), encoding="utf-8") as file:

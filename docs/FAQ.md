@@ -1,0 +1,206 @@
+# FAQ
+
+[日本語](FAQ.ja.md) · [README](../README.md) · [User manual](USER_MANUAL.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+
+Written on 2026-12-25 for version 1 of the format, which is approved and not frozen. The rules are in the [format](spec/FORMAT.md); where an answer here differs from it, the format holds. Words are explained in the [glossary](GLOSSARY.md).
+
+[Short answers](#short-answers) · [About the project](#about-the-project) · [The format](#the-format) · [Times and values](#times-and-values) · [Recording](#recording) · [Reading](#reading) · [Size and cost](#size-and-cost) · [Handing over, and safety](#handing-over-and-safety) · [Working on it](#working-on-it)
+
+## Short answers
+
+| Question | Answer |
+| --- | --- |
+| Can I use it today? | You can read databases and write small ones by hand. No tool writes them yet |
+| Is it a new waveform format? | No. The FST or VCD file goes in as it is |
+| Which simulators? | The format is not tied to one. Tried with kirimasim 0.7.3 only |
+| What if the simulation crashes? | The events up to the last whole line can be read |
+| One line of a log is wrong. What is lost? | That log. The other logs and files are read |
+| How large is it? | 2,000,000 attempts take 211 MB, and 12.8 MB with gzip |
+| Does it say whether the run passed? | No. It holds what a verdict rests on |
+| May I send it to others? | Yes, after a look at the paths that tools wrote into their files |
+
+## About the project
+
+### What can I use today?
+
+The [format](spec/FORMAT.md), 11 good and 35 bad [samples](../samples/README.md), and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
+
+### What does a run database add to a waveform?
+
+A waveform holds the values of signals. It does not say why a signal has a value, or what a tool concluded from it:
+
+| Question | A waveform alone | A run database |
+| --- | --- | --- |
+| Why is this signal 0? | It is 0 | A force held it there, from 300 to 380, from line 26 of `demo.sv` |
+| When did the failed attempt begin? | Not in it | `at` of the attempt |
+| Which value did the assertion read at the edge? | It has two at that time | The link names one, with `point` |
+| Is this x from the design, or was recording off? | It looks the same | `recorded` gives the spans |
+| Is this the waveform of this run? | Only its name says so | The manifest has its size and digest |
+
+### Is it a new waveform format?
+
+No. The waveform goes in as the file that the simulator wrote, FST or VCD, and your viewer opens it in the folder. The database adds what does not fit in it. The values of signals stay in one place: a log does not repeat them, but points to a signal and a time.
+
+### How does it differ from the result file of kirimasim, and from kirimasim-regress?
+
+| | Holds |
+| --- | --- |
+| `kirimasim.result/1`, one file for each run | How a run ended: the exit code, the counts of errors, the first error, the files |
+| Run database | All that one run left: this result file, the waveform, the coverage, and the events with links |
+| [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) | A plan and many runs: which run passed, by the rules of the plan, and which goals are met |
+
+Verdicts, goals and exclusions stay in kirimasim-regress. The database holds what they rest on ([section 11](spec/FORMAT.md#11-what-must-not-be-in-it)).
+
+### Does it work only with kirimasim?
+
+Nothing in the format asks for kirimasim. A waveform can come from any tool, and a tool can write kinds of events of its own. What was tried is narrower: the logs of the samples come from kirimasim 0.7.3 and UVM 2020.3.1, and the samples for SPICE and FMI are made up. Whether the time axes serve real SPICE and FMI runs is [not confirmed](notes/m0-proposal.md#not-confirmed).
+
+## The format
+
+### Why a folder, and not one file?
+
+The files of the tools stay as they are, so that viewers and scripts can open them where they lie. The logs grow while the run goes on, each at its own pace. And one file that is damaged leaves the others readable. For handing over, the folder can be packed as [one file](USER_MANUAL.md#hand-over-one-file).
+
+### Why JSON Lines, and not a binary format or SQLite?
+
+A log can be read without a tool of its own, with `grep` or ten lines of Python, and a program can pass over a line that it does not know. A line is there as soon as it is written, so a crash leaves the lines before it. A binary format is smaller before compression, but needs a program to look into it and a second description of each kind ([choice 1](notes/m0-proposal.md#the-seven-choices)). For fast search, a program may make an index, `index.sqlite`, from the logs. It can be deleted at any time.
+
+### Why do the digests stand in the manifest, and not in each file?
+
+The manifest is written last. A reader sees from one small file what must be there, and whether all of it is there. The digest of the manifest then names the whole database: two databases with one digest hold the same.
+
+### Why is a whole log unreadable after one wrong line?
+
+Since a part of the events would look like all of them. A program that counts failures would count too few, and not know it. The reader says which line is wrong, so that a person can still look at the file. In a database that is still open, a line that was cut at the end is no error: it is left out, and a note says so ([choice 3](notes/m0-proposal.md#the-seven-choices)).
+
+### What is the difference between keep and kept?
+
+| | Stands in | Says |
+| --- | --- | --- |
+| `keep` | The manifest, once | What the writer was asked to keep of the run: `summary`, `failure` or `all` |
+| `kept` | Each stream | Whether this log has every event of its kind (`all`) or not (`some`) |
+
+In the sample `assert-force`, `keep` is `failure`, and the stream `attempts` has `kept` `some`, since only the failed attempts are in it. The stream `counts` says how many others there were.
+
+### Can the format change?
+
+Yes, until it is frozen, and without a new number. Each change needs the approval of the maintainer. Before the freeze come measurements with larger designs ([list](notes/m0-proposal.md#what-to-measure-before-the-format-is-frozen)). Until then, keep the files that you make a database from. After the freeze, optional members and new kinds may come without a new number, and [section 9](spec/FORMAT.md#9-compatibility) says how an old reader treats them.
+
+## Times and values
+
+### Why are times strings and not numbers?
+
+A time counts steps of the precision, and a long run at a fine precision has more than 2^53 of them. JSON numbers above that lose digits in JavaScript and in other programs that read them as binary64. `kirimasim.result/1` writes its times in the same way. Times of SPICE and FMI are measured in seconds, and those are numbers.
+
+### Why does one time have two values?
+
+At a clock edge, a register changes. The assertion that is judged at this edge reads the value before the change, and a waveform holds the value after it:
+
+![The clock and the signal q. At each edge the property reads the value before the edge, sampled, and the waveform holds the opposite value, end.](diagrams/sampled-and-end.svg)
+
+So "q at 25" is not enough. A place that names a value of a simulation says `sampled` or `end` ([section 5](spec/FORMAT.md#two-values-at-one-time)).
+
+### My viewer shows another value than the one that the assertion read. Which is right?
+
+Both. A viewer shows at time `t` the value at the end of `t`. A link with `"point": "sampled"` means the last value before `t`: move the cursor to just before the edge. A few operands are not sampled at all, such as automatic variables of an assertion, and are read as they are (IEEE 1800-2023 16.5.1).
+
+### Can I compare the time of a formal trace with a time of a simulation?
+
+Not directly. Samples and ticks lie on different axes, and the format forbids to compare them. If the manifest has an entry in `maps`, it says where sample `k` lies: at `scale × k + offset`, with the point ([maps](spec/FORMAT.md#maps)).
+
+### Why are the records of a log not in the order of time?
+
+They stand in the order in which they were written. An attempt is written when it ends, so a long one comes after shorter ones that began later. Sort by `at` if you need the order in which they began.
+
+## Recording
+
+### How do events get into a database?
+
+For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). The recorder is not in this repository. M1 begins with the files that tools write today, and the events come after it.
+
+### Why are the forces of uvm_hdl_force missing?
+
+VPI does not report them: this was tried with kirimasim 0.7.3. A writer that knows of such a gap sets `kept` to `some`, so that nobody takes the log for all forces.
+
+### How can I record when an antecedent matched?
+
+VPI of IEEE 1800-2023 has no callback for it. kirimasim has an extension, `cbKirimasimAssertionAntecedent`. It was approved on 2026-12-25 and is not in a release yet. Without it, leave out `antecedents`: an empty list would say that there was no match ([section 7](spec/FORMAT.md#7-the-kinds-of-this-version)).
+
+### What is left when the simulation crashes?
+
+A folder whose manifest says `open`. A reader answers `incomplete` with the note `not-closed`, and reads each log up to its last whole line. A log that was already compressed and then cut cannot be read at all, so a writer compresses only when it closes the database. What is left of the waveform depends on the simulator.
+
+### What does recording cost?
+
+There are first numbers only, counted in instructions on small designs ([M0 proposal](notes/m0-proposal.md#what-to-measure-before-the-format-is-frozen)): writing an FST file took 36% more for 32 copies of picorv32, and a VPI recorder that counts passes and writes failures took 16% more for 100 small assertions. Ibex, CVA6 and a UVM environment are still to be measured.
+
+## Reading
+
+### What is the difference between incomplete and refused?
+
+| Answer | Means | What you can use |
+| --- | --- | --- |
+| `complete` | Closed, and every part and log could be read | All of it |
+| `incomplete` | Still open, or a part or a log could not be read | All that has no error |
+| `refused` | The manifest or the archive is wrong, or asks for something that the reader does not know | Nothing |
+
+### Does complete mean that everything was recorded?
+
+No. It means that everything that the manifest names could be read. What was recorded stands elsewhere: `kept` for events, `recorded` for the time and the scopes of a waveform. A signal that is not in the waveform may still be in the design. kirimasim, for example, does not write unpacked arrays into a waveform.
+
+### Why does the reader not say whether the run passed?
+
+A pass is a verdict, and depends on the rules of a plan. The database has the evidence: the result file with its exit code and counts of errors, and the attempts that failed. [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) judges.
+
+### My ZIP file is refused with archive. Why?
+
+Most often it has entries for folders, whose names end in `/`, or hidden files such as `.DS_Store`. Both break the rule for names. `zip -r` and the Finder add them. The [user manual](USER_MANUAL.md#hand-over-one-file) has a command that leaves them out.
+
+### What happens with a kind of event that the reader does not know?
+
+The reader shows its records by the fields that the header declares, and adds the note `kind-unknown`. The database is still `complete`.
+
+## Size and cost
+
+### How large does a log become?
+
+A made-up log of 2,000,000 attempts of 100 assertions, 80% of them vacuous, took 211 MB, or 106 bytes for a record, and 12.8 MB with gzip. A real run will differ. An assertion that passes at every clock edge fills a log fast. For this, `assert.count` holds one record for each result with its number, and `attempts` can hold the failures alone, as in the sample `assert-force`.
+
+### How much is kept of each run?
+
+By default, a run that passed keeps the result and the coverage, and a run that failed also keeps the waveform before the failure and all events ([section 12](spec/FORMAT.md#12-what-is-kept)). How long that waveform is, and how large a database may become, is not decided. It waits for the measurements.
+
+### Do I need the design file in every database?
+
+No. A part with `"external": true` has a digest and no path: it lies once in a store that several databases share. The sample `summary` shows one. How such a store is laid out is not part of the format yet.
+
+## Handing over, and safety
+
+### May I give a database to someone else?
+
+Look into it first. What the database itself writes has no name of a host or a user and no absolute path. The files of the tools are kept as they are, and may have some: the command line in the result file, the output path in the header of a VCD. The text of the sources is not in it, but the names of files, modules and signals are. A way to remove names is [not in this version](spec/FORMAT.md#13-not-in-this-version).
+
+### Is it safe to open a database from someone else?
+
+The two readers run nothing that lies in a database, and do not follow symbolic links. The one-file form is unpacked into a temporary folder after its names were checked; there is no limit for its size, so do not open an archive from someone whom you do not trust on a machine that matters. A digest shows that a file is the one that the manifest names. It does not show who wrote the manifest.
+
+## Working on it
+
+### Why are there two readers?
+
+To find where the text of the format can be read in two ways. They were written separately from the same text, in Python and in C++, and share no code. The tests compare their answers on every sample and on thousands of databases with small changes. When they differ, one of them is wrong, or the text is not clear.
+
+### How do I add a kind of event of my own?
+
+Name it with a first word of your own, such as `mytool.stall`, and declare its fields in the header. Every reader can show it, with the note `kind-unknown`. The words `random`, `coverage`, `race`, `timing`, `ams`, `fmi` and `uvm` are kept for later versions of the format.
+
+```json
+{"stream":"stalls","kind":"mytool.stall","version":1,"axis":"sim","fields":[{"name":"cycles","type":"int"}]}
+{"def":0,"type":"interface","path":["tb","dut","axi"]}
+{"n":0,"at":"1200","to":"1450","object":0,"data":{"cycles":25}}
+{"end":1}
+```
+
+### How do I check a database that my program wrote?
+
+Read it with both readers. They must print the same lines, and the first must be `open complete`. Look at the notes too: `field-undeclared` and `ref-missing` are most often slips of the writer. What the readers do not check is the meaning: a `result` that section 7 does not list passes without a word.

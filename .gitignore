@@ -1,2 +1,7 @@
 __pycache__/
 *.pyc
+# What the user manual makes here
+/*.ksdb
+/failures.py
+/small.py
+/ksdb_dump

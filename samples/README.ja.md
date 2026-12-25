@@ -1,0 +1,79 @@
+# 見本
+
+[English](README.md) · [README](../README.ja.md) · [ユーザーマニュアル](../docs/USER_MANUAL.ja.md) · [形式](../docs/spec/FORMAT.ja.md) · 英語版が正です。日本語版はそれに合わせて書き、食い違うときは英語版に従います。
+
+小さな実行データベースです。それぞれが 1 つのことを示します。`<name>.ksdb` の横に `<name>.expected` があります。良い見本では、読み手が出すべき行のすべてです。悪い見本では、`open`、`error`、`note` で始まる行です。どれも `tools/make_samples.py` が作り、出すべき行は、読み手からではなく自分の値から書きます。試験は、見本を作り直して比べます。
+
+[良い見本](#良い見本) · [悪い見本](#悪い見本) · [もとの素材](#もとの素材)
+
+## 良い見本
+
+読み手は、これらをすべて開けます。`python3 tools/read_ksdb.py samples/good/<name>.ksdb` で読みます。
+
+| 見本 | 示すこと | 答え |
+| --- | --- | --- |
+| `assert-force` | force のためにアサーションが 2 回失敗した、kirimasim 0.7.3 の実行。波形、結果、設計情報、カバレッジ、事象のログ 3 つ、リンク 4 つ | `complete` |
+| `sampled` | クロックのエッジごとに変わる信号。結果はすべてエッジの前の値で説明が付き、後の値では付かない。1 クロック遅れて知らされる試行もある | `complete` |
+| `antecedent` | 含意の前件が 2 度一致した試行 | `complete` |
+| `force-bits` | 信号の一部のビットへの force と、連結への force | `complete` |
+| `uvm` | UVM 2020.3.1 が記録した 6 つのトランザクション。親があり、ログは gzip | `complete` |
+| `summary` | `keep` が `summary`。結果と、共有の置き場所にある設計情報 | `complete` |
+| `one-file` | `assert-force` を 1 つの ZIP にしたもの | `complete` |
+| `axes` | すべての種類の軸、軸の対応、扱いに注意の要る名前。値は作り物 | `complete` |
+| `newer` | 後のプログラムが書きうるもの。今の読み手が知らない機能、役割、種類、行、項目、リンク。注記が 10 個 | `complete` |
+| `opened` | 書き手が動き始めたところ。1 つのログには見出しだけがあり、もう 1 つにはまだ何もない | `incomplete` |
+| `interrupted` | 書き手が行の途中で止まった | `incomplete` |
+
+## 悪い見本
+
+`archive-outside` のほかは、同じ小さなデータベースに誤りを 1 つずつ入れたものです。結果と、3 行目と 4 行目に記録のあるログ `attempts` を持ちます。コロンの後の数は、ログの行です。
+
+| 見本 | 誤り | 答え | 符号 |
+| --- | --- | --- | --- |
+| `archive-outside` | ZIP に `../outside.txt` という項目がある | `refused` | `archive` |
+| `manifest-missing` | `manifest.json` がない | `refused` | `manifest-missing` |
+| `manifest-cut` | 台帳の最後の括弧がない | `refused` | `manifest-json` |
+| `manifest-twice` | `state` が 2 つあり、値が違う | `refused` | `manifest-json` |
+| `schema-newer` | スキーマが `kirima-db.run/2` | `refused` | `schema` |
+| `feature-required` | どの読み手も知らない機能が必須になっている | `refused` | `feature` |
+| `field-missing` | 台帳に `keep` がない | `refused` | `manifest-field` |
+| `field-wrong` | `bytes` が文字列 | `refused` | `manifest-field` |
+| `axis-unknown` | ログが、存在しない軸を指す | `refused` | `manifest-field` |
+| `map-without-point` | サンプルからティックへの対応が、どちらの値かを示していない | `refused` | `manifest-field` |
+| `path-outside` | 部品のパスが `../result.json` | `refused` | `path` |
+| `path-absolute` | 部品のパスが `/tmp/result.json` | `refused` | `path` |
+| `path-case` | 2 つのパスが、大文字と小文字だけ違う | `refused` | `duplicate-id` |
+| `part-twice` | 2 つの部品の ID が同じ | `refused` | `duplicate-id` |
+| `part-missing` | 部品のファイルがない | `incomplete` | `part-missing result` |
+| `part-longer` | ファイルが 1 バイト長い | `incomplete` | `part-size result` |
+| `part-changed` | 大きさは同じで、中身が違う | `incomplete` | `part-digest result` |
+| `log-not-gzip` | 名前が `.gz` で終わるのに、圧縮していない | `incomplete` | `log-gzip attempts` |
+| `log-not-json` | 引用符が 1 つ足りない | `incomplete` | `log-line attempts:4` |
+| `log-nan` | 時刻が `NaN` | `incomplete` | `log-line attempts:4` |
+| `log-too-deep` | 1 行の入れ子が 65 段ある | `incomplete` | `log-line attempts:4` |
+| `log-other-stream` | 見出しが別のログを名乗る | `incomplete` | `log-header attempts:1` |
+| `log-object-unknown` | 記録が、定義していない対象を指す | `incomplete` | `log-object attempts:4` |
+| `log-gap` | `n` が 0 から 2 に飛ぶ | `incomplete` | `log-number attempts:4` |
+| `log-time-number` | ティックの時刻が、文字列ではなく数 | `incomplete` | `log-time attempts:4` |
+| `log-time-65-bits` | 時刻が 2^64 | `incomplete` | `log-time attempts:4` |
+| `log-time-backwards` | `to` が `at` より前 | `incomplete` | `log-time attempts:4` |
+| `log-told-early` | `told` が `to` より前 | `incomplete` | `log-time attempts:4` |
+| `log-order-54-bits` | `order` が 2^53 | `incomplete` | `log-time attempts:4` |
+| `log-field-missing` | 見出しで宣言した項目が、記録にない | `incomplete` | `log-field attempts:4` |
+| `log-no-end` | 最後の行がない | `incomplete` | `log-end attempts:5` |
+| `log-cut` | 最後の行に LF がない | `incomplete` | `log-end attempts:5` |
+| `log-end-count` | 最後の行は記録を 3 つと数えるが、2 つしかない | `incomplete` | `log-end attempts:5` |
+| `log-records-differ` | 台帳は記録を 3 つと数えるが、2 つしかない | `incomplete` | `log-end attempts:5` |
+| `log-after-end` | 最後の行の後ろに、もう 1 行ある | `incomplete` | `log-end attempts:6` |
+
+## もとの素材
+
+`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。
+
+| ファイル | もとにしたもの | 使う見本 |
+| --- | --- | --- |
+| `demo.sv`、`demo.fst`、`demo.jsonl`、`demo.coverage.json`、`result.json`、`design.json` | アサーション付きのアービターと、その出力への force | `assert-force`、`one-file`、`summary` |
+| `sampled.sv`、`sampled.vcd`、`sampled.jsonl` | 反転を繰り返す信号と、今の値と次の値についてのアサーション | `sampled` |
+| `antecedent.sv`、`antecedent.vcd`、`antecedent.jsonl` | 2 度出して 1 度しか答えのない要求 | `antecedent` |
+| `force_bits.sv`、`force_bits.vcd`、`force_bits.jsonl` | カウンターの一部への force | `force-bits` |
+| `uvm.jsonl` | アイテム 5 つのシーケンスを、UVM 2020.3.1 で記録したもの | `uvm` |

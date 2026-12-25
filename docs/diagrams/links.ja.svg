@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="388" viewBox="0 0 880 388" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-db Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">リンクが事象、信号、結果を結ぶ</title>
+  <desc id="desc">samples/good/assert-force.ksdb の 4 つのリンク。attempts#1 と attempts#0 は、どちらも active_during で forces#0 に結ばれ、certainty は derived。attempts#0 は、reads で時刻 325 の sampled の信号 tb.gnt に結ばれ、certainty は observed。attempts#0 は、same_as で部品 result の /first_error に結ばれ、certainty は derived。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .subtitle { font-size: 14.5px; fill: #475569; }
+    .node { font-size: 16px; font-weight: 650; }
+    .body { font-size: 14.5px; }
+    .label { font-size: 13.5px; fill: #475569; }
+    .strong { font-weight: 650; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; }
+    .code { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; font-size: 13px; }
+    .tag { font-size: 12.5px; font-weight: 650; fill: #ffffff; }
+    .line { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="880" height="388" rx="8" fill="#ffffff"/>
+  <text x="24" y="32" class="heading" text-anchor="start">リンクが事象、信号、結果を結ぶ</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">samples/good/assert-force.ksdb の 4 つのリンク</text>
+  <rect x="24" y="84" width="236" height="66" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="142" y="110.5" class="node" text-anchor="middle"><tspan class="mono">attempts#1</tspan></text>
+  <text x="142" y="133.5" class="body" text-anchor="middle">a_gnt の失敗、335〜375</text>
+  <rect x="24" y="206" width="236" height="66" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="142" y="232.5" class="node" text-anchor="middle"><tspan class="mono">attempts#0</tspan></text>
+  <text x="142" y="255.5" class="body" text-anchor="middle">a_gnt の失敗、285〜325</text>
+  <rect x="604" y="84" width="252" height="66" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="730" y="110.5" class="node" text-anchor="middle"><tspan class="mono">forces#0</tspan></text>
+  <text x="730" y="133.5" class="body" text-anchor="middle">tb.dut.gnt を 0 に、300〜380</text>
+  <rect x="604" y="206" width="252" height="66" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="730" y="232.5" class="node" text-anchor="middle"><tspan class="mono">tb.gnt</tspan></text>
+  <text x="730" y="255.5" class="body" text-anchor="middle">時刻 325 の sampled の値</text>
+  <rect x="604" y="292" width="252" height="66" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
+  <text x="730" y="318.5" class="node" text-anchor="middle"><tspan class="mono">result</tspan></text>
+  <text x="730" y="341.5" class="body" text-anchor="middle"><tspan class="mono">/first_error</tspan>：「no grant」</text>
+  <path d="M260 106 L595 106" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M604 106L595 110.6 595 101.4Z" fill="#475569"/>
+  <text x="432" y="98" class="body" text-anchor="middle"><tspan class="mono">active_during</tspan>, derived</text>
+  <path d="M260 222 L318 222 L318 134 L595 134" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M604 134L595 138.6 595 129.4Z" fill="#475569"/>
+  <text x="462" y="156" class="body" text-anchor="middle"><tspan class="mono">active_during</tspan>, derived</text>
+  <path d="M260 239 L595 239" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M604 239L595 243.6 595 234.4Z" fill="#475569"/>
+  <text x="462" y="231" class="body" text-anchor="middle"><tspan class="mono">reads</tspan>, observed</text>
+  <path d="M260 256 L318 256 L318 325 L595 325" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M604 325L595 329.6 595 320.4Z" fill="#475569"/>
+  <text x="462" y="317" class="body" text-anchor="middle"><tspan class="mono">same_as</tspan>, derived</text>
+  <path d="M24 311H58" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <text x="66" y="316" class="label" text-anchor="start">observed：ツールが知らせた</text>
+  <path d="M24 335H58" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="66" y="340" class="label" text-anchor="start">derived：規則で計算した</text>
+  <text x="24" y="376" class="label" text-anchor="start">3 つ目の certainty である candidate は、間違っているかもしれない。読み手はそれを原因として示してはならない</text>
+</svg>

@@ -1,0 +1,32 @@
+# Guide to the documents
+
+[日本語](README.ja.md) · [README of the project](../README.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+
+Choose by what you want to know. Where a document and the [format](spec/FORMAT.md) differ, the format holds.
+
+| You want to know | Read first | Then |
+| --- | --- | --- |
+| What a run database is, and what it is good for | [README](../README.md) | [FAQ: what it adds to a waveform](FAQ.md#what-does-a-run-database-add-to-a-waveform) |
+| How to read one | [User manual: read a database](USER_MANUAL.md#read-a-database) | [Follow a failure](USER_MANUAL.md#follow-a-failure) |
+| How to read one from a program | [User manual: read it from your own program](USER_MANUAL.md#read-it-from-your-own-program) | [Format](spec/FORMAT.md) |
+| How to write one | [User manual: write a small database](USER_MANUAL.md#write-a-small-database) | [Format, sections 4 and 6](spec/FORMAT.md#4-the-manifest) |
+| What a code of the reader means | [Format, section 10](spec/FORMAT.md#10-what-a-reader-says) | [User manual: when something is wrong](USER_MANUAL.md#when-something-is-wrong), and the [sample](../samples/README.md#bad) with that code |
+| Why one time has two values | [Format, section 5](spec/FORMAT.md#two-values-at-one-time) | [FAQ: times and values](FAQ.md#times-and-values) |
+| What a word means | [Glossary](GLOSSARY.md) | |
+| Why the format is as it is | [M0 proposal: the seven choices](notes/m0-proposal.md#the-seven-choices) | [FAQ: the format](FAQ.md#the-format) |
+| What comes next, and what is open | [M0 proposal: what comes next](notes/m0-proposal.md#what-comes-next) | [Review: open questions](notes/review-2026-12-25.md#open-questions) |
+
+## The documents
+
+- [Format](spec/FORMAT.md): the rules. It is approved and not frozen.
+- [User manual](USER_MANUAL.md): how to read, write, pack and check a database.
+- [FAQ](FAQ.md) and [glossary](GLOSSARY.md): questions with answers, and the words.
+- [Samples](../samples/README.md): what each of the small databases shows.
+- [Figures](diagrams/README.md): the SVG files and where they are used.
+
+## Notes
+
+The files in `notes/` are proposals and records with a date. They are not changed to follow later work.
+
+- [M0 proposal](notes/m0-proposal.md): the seven choices of the format, what was tried, and what to measure before the freeze.
+- [Review of 2026-12-25](notes/review-2026-12-25.md): what was found and corrected, and six open questions.

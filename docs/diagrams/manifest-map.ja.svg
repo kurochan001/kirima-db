@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="432" viewBox="0 0 880 432" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-db Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">台帳の項目と、それが指すもの</title>
+  <desc id="desc">左に台帳、右に 2 つのファイル。部品 waves は waves/demo.fst のパス、大きさ、ダイジェストを示し、部品 attempts は events/attempts.jsonl について同じことを示す。ログの項目 attempts は、部品 attempts を自分のログとして指す。部品 waves、ログの項目 attempts、recorded の項目は、時間軸 sim を指す。recorded の項目は、部品 waves も指す。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .subtitle { font-size: 14.5px; fill: #475569; }
+    .node { font-size: 16px; font-weight: 650; }
+    .body { font-size: 14.5px; }
+    .label { font-size: 13.5px; fill: #475569; }
+    .strong { font-weight: 650; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; }
+    .code { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; font-size: 13px; }
+    .tag { font-size: 12.5px; font-weight: 650; fill: #ffffff; }
+    .line { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="880" height="432" rx="8" fill="#ffffff"/>
+  <text x="24" y="32" class="heading" text-anchor="start">台帳の項目と、それが指すもの</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">samples/good/assert-force.ksdb から。8 つの部品のうち 2 つを示す</text>
+  <rect x="24" y="76" width="560" height="332" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="44" y="102" class="node mono" text-anchor="start">manifest.json</text>
+  <rect x="92" y="118" width="186" height="62" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="185" y="143" class="body strong mono" text-anchor="middle">axes</text>
+  <text x="185" y="165" class="body" text-anchor="middle"><tspan class="mono">sim</tspan>: ticks, 1ns</text>
+  <rect x="368" y="118" width="196" height="62" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="466" y="143" class="body strong mono" text-anchor="middle">recorded</text>
+  <text x="466" y="165" class="body" text-anchor="middle">0〜1060、スコープ tb</text>
+  <text x="92" y="215" class="body strong mono" text-anchor="start">parts</text>
+  <rect x="92" y="224" width="472" height="44" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="106" y="251" class="body" text-anchor="start"><tspan class="mono strong">waves</tspan>: waveform</text>
+  <rect x="92" y="276" width="472" height="44" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="106" y="303" class="body" text-anchor="start"><tspan class="mono strong">attempts</tspan>: stream</text>
+  <text x="92" y="353" class="body strong mono" text-anchor="start">streams</text>
+  <rect x="92" y="362" width="472" height="34" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="106" y="384" class="body" text-anchor="start"><tspan class="mono strong">attempts</tspan>: assert.attempt, 2 records, kept some</text>
+  <rect x="672" y="218" width="184" height="56" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
+  <text x="764" y="241.5" class="code strong" text-anchor="middle">waves/demo.fst</text>
+  <text x="764" y="260.5" class="label" text-anchor="middle">ファイル</text>
+  <rect x="672" y="284" width="184" height="56" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
+  <text x="764" y="307.5" class="code strong" text-anchor="middle">events/attempts.jsonl</text>
+  <text x="764" y="326.5" class="label" text-anchor="middle">ログ</text>
+  <path d="M564 246 L663 246" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M672 246L663 250.6 663 241.4Z" fill="#475569"/>
+  <path d="M564 304 L663 304" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M672 304L663 308.6 663 299.4Z" fill="#475569"/>
+  <text x="628" y="238" class="label" text-anchor="middle">path, bytes,</text>
+  <text x="628" y="262" class="label" text-anchor="middle">sha256</text>
+  <path d="M368 149 L287 149" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M278 149L287 144.4 287 153.6Z" fill="#475569"/>
+  <text x="323" y="141" class="label" text-anchor="middle">axis</text>
+  <path d="M466 180 L466 215" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M466 224L461.4 215 470.6 215Z" fill="#475569"/>
+  <text x="474" y="207" class="label" text-anchor="start">part</text>
+  <path d="M185 224 L185 189" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M185 180L189.6 189 180.4 189Z" fill="#475569"/>
+  <text x="193" y="207" class="label" text-anchor="start">axis</text>
+  <path d="M466 362 L466 329" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M466 320L470.6 329 461.4 329Z" fill="#475569"/>
+  <text x="474" y="346" class="label" text-anchor="start">part</text>
+  <path d="M92 379 L50 379 L50 149 L83 149" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M92 149L83 153.6 83 144.4Z" fill="#475569"/>
+  <text x="57" y="270" class="label" text-anchor="start">axis</text>
+</svg>

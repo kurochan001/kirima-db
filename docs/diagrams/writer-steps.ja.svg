@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="344" viewBox="0 0 880 344" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-db Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">open から closed まで</title>
+  <desc id="desc">書き手の 5 つの手順。1：状態が open の manifest.json を書く。2：事象をログに 1 行ずつ足す。3：各ログの最後の行を書き、必要なら圧縮する。4：大きさとダイジェストを入れた新しい台帳を、別のファイルに書く。5：それを manifest.json に重ねて改名する。手順 5 までは、読み手は注記 not-closed を付けて incomplete と答え、ログを最後の完全な行まで読む。その後は、データベースは閉じていて変わらない。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .subtitle { font-size: 14.5px; fill: #475569; }
+    .node { font-size: 16px; font-weight: 650; }
+    .body { font-size: 14.5px; }
+    .label { font-size: 13.5px; fill: #475569; }
+    .strong { font-weight: 650; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; }
+    .code { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; font-size: 13px; }
+    .tag { font-size: 12.5px; font-weight: 650; fill: #ffffff; }
+    .line { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="880" height="344" rx="8" fill="#ffffff"/>
+  <text x="24" y="32" class="heading" text-anchor="start">open から closed まで</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">閉じるのは 1 回の改名なので、半分だけ閉じた状態はない</text>
+  <rect x="24" y="84" width="156" height="92" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="102" y="113" class="node" text-anchor="middle">1. 開く</text>
+  <text x="102" y="135" class="body" text-anchor="middle">manifest.json</text>
+  <text x="102" y="157" class="body" text-anchor="middle">状態は open</text>
+  <rect x="193" y="84" width="156" height="92" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="271" y="113" class="node" text-anchor="middle">2. 記録する</text>
+  <text x="271" y="135" class="body" text-anchor="middle">事象 1 つに 1 行を</text>
+  <text x="271" y="157" class="body" text-anchor="middle">足し、LF で終える</text>
+  <path d="M180 130 L184 130" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M193 130L184 134.6 184 125.4Z" fill="#475569"/>
+  <rect x="362" y="84" width="156" height="92" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="440" y="113" class="node" text-anchor="middle">3. ログを終える</text>
+  <text x="440" y="135" class="body" text-anchor="middle">最後の行を書き、</text>
+  <text x="440" y="157" class="body" text-anchor="middle">必要なら圧縮</text>
+  <path d="M349 130 L353 130" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M362 130L353 134.6 353 125.4Z" fill="#475569"/>
+  <rect x="531" y="84" width="156" height="92" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="609" y="113" class="node" text-anchor="middle">4. まとめる</text>
+  <text x="609" y="135" class="body" text-anchor="middle">大きさなどを入れ、</text>
+  <text x="609" y="157" class="body" text-anchor="middle">新しい台帳を書く</text>
+  <path d="M518 130 L522 130" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M531 130L522 134.6 522 125.4Z" fill="#475569"/>
+  <rect x="700" y="84" width="156" height="92" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
+  <text x="778" y="113" class="node" text-anchor="middle">5. 改名する</text>
+  <text x="778" y="135" class="body" text-anchor="middle">manifest.json に</text>
+  <text x="778" y="157" class="body" text-anchor="middle">重ねる。closed</text>
+  <path d="M687 130 L691 130" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M700 130L691 134.6 691 125.4Z" fill="#475569"/>
+  <rect x="24" y="204" width="663" height="84" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="355.5" y="228" class="node" text-anchor="middle">ここまでのどこで書き手が止まっても</text>
+  <text x="355.5" y="251" class="body" text-anchor="middle">読み手は注記 <tspan class="mono">not-closed</tspan> を付けて <tspan class="mono">incomplete</tspan> と答え、</text>
+  <text x="355.5" y="274" class="body" text-anchor="middle">圧縮していないログを、最後の完全な行まで読む</text>
+  <rect x="700" y="204" width="156" height="84" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
+  <text x="778" y="239" class="node" text-anchor="middle"><tspan class="mono">complete</tspan></text>
+  <text x="778" y="263" class="body" text-anchor="middle">もう変わらない</text>
+  <path d="M693.5 72V300" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="24" y="322" class="label" text-anchor="start">試す：samples/good/opened.ksdb は手順 2 の始まりで、samples/good/interrupted.ksdb は手順 2 の行の途中で終わっている</text>
+</svg>

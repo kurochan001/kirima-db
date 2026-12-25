@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="404" viewBox="0 0 880 404" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirima-db Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">Two failed attempts, and the force that was held</title>
+  <desc id="desc">The signals clk, req and gnt of samples/good/assert-force.ksdb from 270 to 400 ns. req rises at 280 and at 330. gnt rises at 295, and a force holds it at 0 from 300 to 380. The attempt that begins at 285 reads gnt as 0 at 295, 305, 315 and 325, and fails at 325. The attempt that begins at 335 reads 0 at 345, 355, 365 and 375, and fails at 375. Links tie both attempts to the force.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .subtitle { font-size: 14.5px; fill: #475569; }
+    .node { font-size: 16px; font-weight: 650; }
+    .body { font-size: 14.5px; }
+    .label { font-size: 13.5px; fill: #475569; }
+    .strong { font-weight: 650; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; }
+    .code { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; font-size: 13px; }
+    .tag { font-size: 12.5px; font-weight: 650; fill: #ffffff; }
+    .line { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="880" height="404" rx="8" fill="#ffffff"/>
+  <text x="24" y="32" class="heading" text-anchor="start">Two failed attempts, and the force that was held</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">samples/good/assert-force.ksdb. a_gnt asks for gnt at one of the four clock edges after req rises</text>
+  <path d="M163.692 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="163.692" y="90" class="label" text-anchor="middle">275</text>
+  <path d="M219.077 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="219.077" y="90" class="label" text-anchor="middle">285</text>
+  <path d="M274.462 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="274.462" y="90" class="label" text-anchor="middle">295</text>
+  <path d="M329.846 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="329.846" y="90" class="label" text-anchor="middle">305</text>
+  <path d="M385.231 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="385.231" y="90" class="label" text-anchor="middle">315</text>
+  <path d="M440.615 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="440.615" y="90" class="label" text-anchor="middle">325</text>
+  <path d="M496 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="496" y="90" class="label" text-anchor="middle">335</text>
+  <path d="M551.385 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="551.385" y="90" class="label" text-anchor="middle">345</text>
+  <path d="M606.769 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="606.769" y="90" class="label" text-anchor="middle">355</text>
+  <path d="M662.154 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="662.154" y="90" class="label" text-anchor="middle">365</text>
+  <path d="M717.538 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="717.538" y="90" class="label" text-anchor="middle">375</text>
+  <path d="M772.923 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="772.923" y="90" class="label" text-anchor="middle">385</text>
+  <path d="M828.308 96V354" fill="none" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="828.308" y="90" class="label" text-anchor="middle">395</text>
+  <text x="24" y="90" class="label" text-anchor="start">time (ns)</text>
+  <text x="24" y="123" class="body mono" text-anchor="start">clk</text>
+  <text x="24" y="165" class="body mono" text-anchor="start">req</text>
+  <text x="24" y="209" class="body mono" text-anchor="start">gnt</text>
+  <path d="M136 128H163.692V108H191.385V128H219.077V108H246.769V128H274.462V108H302.154V128H329.846V108H357.538V128H385.231V108H412.923V128H440.615V108H468.308V128H496V108H523.692V128H551.385V108H579.077V128H606.769V108H634.462V128H662.154V108H689.846V128H717.538V108H745.231V128H772.923V108H800.615V128H828.308V108H856V128H856" fill="none" stroke="#64748b" stroke-width="1.6"/>
+  <path d="M136 170H191.385V148H302.154V170H468.308V148H800.615V170H856" fill="none" stroke="#1d4e89" stroke-width="2.2"/>
+  <path d="M136 214H274.462V190H302.154V214H772.923V190H828.308V214H856" fill="none" stroke="#1d4e89" stroke-width="2.2"/>
+  <circle cx="269.462" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="324.846" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="380.231" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="435.615" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="546.385" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="601.769" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="657.154" cy="214" r="4.4" fill="#b42318"/>
+  <circle cx="712.538" cy="214" r="4.4" fill="#b42318"/>
+  <rect x="302.154" y="234" width="443.077" height="28" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="523.692" y="253" class="body" text-anchor="middle"><tspan class="mono">forces#0</tspan>: tb.dut.gnt held at 0 (demo.sv, line 26)</text>
+  <text x="24" y="253" class="body mono" text-anchor="start">force</text>
+  <rect x="219.077" y="300" width="221.538" height="28" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="329.846" y="319" class="body" text-anchor="middle"><tspan class="mono">attempts#0</tspan>: fails at 325</text>
+  <path d="M368.615 300 L368.615 271" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M368.615 262L373.215 271 364.015 271Z" fill="#475569"/>
+  <rect x="496" y="300" width="221.538" height="28" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="606.769" y="319" class="body" text-anchor="middle"><tspan class="mono">attempts#1</tspan>: fails at 375</text>
+  <path d="M562.462 300 L562.462 271" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M562.462 262L567.062 271 557.862 271Z" fill="#475569"/>
+  <text x="24" y="319" class="body" text-anchor="start">attempts</text>
+  <text x="387.231" y="285" class="code" text-anchor="start">active_during</text>
+  <text x="568.462" y="285" class="code" text-anchor="start">active_during</text>
+  <circle cx="30" cy="376" r="4.4" fill="#b42318"/>
+  <text x="42" y="381" class="label" text-anchor="start">What the assertion reads: gnt before the clock edge. gnt rose at 295, but the force had pulled it to 0 before the edge at 305.</text>
+</svg>
