@@ -4,12 +4,12 @@
 
 kirima-db は、実行データベースの形式を定めます。実行データベースは、[kirimasim](https://github.com/kurochan001/kirimasim) や周りのツールの 1 回の実行で得たものを持つフォルダーです。波形、結果、カバレッジは、ツールが書いたまま入れます。そこに入らないアサーションの試行、トランザクション、force は、ログとして入れ、リンクで結びます。
 
-2026-12-25 の状態：形式の草案（未承認）と、それを確かめる見本と 2 つの読み手があります。リリースはまだなく、実行データベースを書くツールもまだありません。
+2026-12-25 の状態：形式は承認済みですが、まだ凍結していないので、変わることがあります。形式を確かめる見本と 2 つの読み手があります。リリースはまだなく、実行データベースを書くツールもまだありません。
 
 | パス | 内容 |
 | --- | --- |
 | [docs/spec/FORMAT.ja.md](docs/spec/FORMAT.ja.md) | 形式 |
-| [docs/notes/m0-proposal.ja.md](docs/notes/m0-proposal.ja.md) | 決めてほしいこと、試したこと、未確認のこと |
+| [docs/notes/m0-proposal.ja.md](docs/notes/m0-proposal.ja.md) | 選んだこと、試したこと、未確認のこと |
 | `samples/good`、`samples/bad` | 見本のデータベース。読み手が答えるべき行を、それぞれに付けてある |
 | `samples/material` | 見本のうち 5 つのもとにした、kirimasim の出力 |
 | `tools/make_samples.py` | 見本を作る |

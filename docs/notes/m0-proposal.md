@@ -2,7 +2,7 @@
 
 [日本語](m0-proposal.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: proposed on 2026-12-25, not approved. It asks for approval of [FORMAT](../spec/FORMAT.md), and lists what to measure before the format is frozen.
+Status: approved on 2026-12-25 by the maintainer, with the recommended answer to each of the seven choices. [FORMAT](../spec/FORMAT.md) holds the rules. The format is not frozen: this text lists what to measure before that.
 
 ## What is decided
 
@@ -13,9 +13,9 @@ The maintainer decided on 2026-12-25:
 - Its name ends in `.ksdb`.
 - By default, a run that passed keeps a summary, and a run that failed keeps the waveform before the failure and all events.
 
-## What this proposal asks
+## The seven choices
 
-| No. | Choice | Recommended | The other way |
+| No. | Choice | Chosen | The other way |
 | --- | --- | --- | --- |
 | 1 | How events are stored | JSON Lines, compressed when closed | A binary format. Smaller before compression, but needs a tool to look into, and a second description of each kind |
 | 2 | Where the digests stand | In the manifest, which is written last | In each file. A reader would have to open every file to see whether the set is whole |
@@ -49,6 +49,6 @@ From these come the length of the waveform and the largest size that `failure` k
 - That the names in an FST file always lead to one path of names. kirimasim's P13 is to write that rule.
 - That the name kirima-db and the ending `.ksdb` are free everywhere. For the ending, a few searches and two lists of file name endings showed no other use.
 
-## After approval
+## What comes next
 
 M1 writes a run database from files that exist today: the result, the waveform, the coverage, the design, and the results of formal verification and of kirimasim-unr. It needs Python only, and no change to kirimasim. It gets a proposal of its own, with the rules for contributors.

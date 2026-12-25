@@ -4,12 +4,12 @@
 
 kirima-db defines a run database: a folder that holds what one run of [kirimasim](https://github.com/kurochan001/kirimasim) or of a tool around it gave. The waveform, the result and the coverage go in as the tools write them. Attempts of assertions, transactions and forces, which do not fit in those files, go in as logs, with links between them.
 
-Status on 2026-12-25: a draft of the format, not approved, with samples and two readers that check it. There is no release, and no tool writes a run database yet.
+Status on 2026-12-25: the format is approved but not frozen, so it may still change. Samples and two readers check it. There is no release, and no tool writes a run database yet.
 
 | Path | Content |
 | --- | --- |
 | [docs/spec/FORMAT.md](docs/spec/FORMAT.md) | The format |
-| [docs/notes/m0-proposal.md](docs/notes/m0-proposal.md) | What is asked, tried and not confirmed |
+| [docs/notes/m0-proposal.md](docs/notes/m0-proposal.md) | What was chosen, tried and not confirmed |
 | `samples/good`, `samples/bad` | Databases, each with the lines that a reader must say of it |
 | `samples/material` | The outputs of kirimasim that five of the samples are made from |
 | `tools/make_samples.py` | Makes the samples |

@@ -1,8 +1,8 @@
-# FORMAT: the run database, draft of version 1
+# FORMAT: the run database, version 1
 
 [日本語](FORMAT.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: draft of 2026-12-25, not approved. The schema name is `kirima-db.run/1`. Until it is approved, it may change without a new number. The choices and what is not confirmed are in the [M0 proposal](../notes/m0-proposal.md).
+Status: approved on 2026-12-25, not frozen. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
 
 "Must" is a rule that a program can check. The two readers in `tools/` check every rule that has a code in section 10, and `samples/` has an example of each.
 
@@ -113,7 +113,7 @@ A recorder must not read a signal in a callback of an assertion and store it as 
 
 ### Maps
 
-A map says that time `t` on `from` lies at `scale × t + offset` on `to`. Both axes are `ticks` or `samples`. A map from `samples` to `ticks` also has `point`: which value at that time is the value of the sample. kirimasim-unr replays sample `k` with its clock edge at `10k + 5`, which is `"scale": 10, "offset": 5, "point": "sampled"`. The trace that InFormal writes holds sample `k` from `10k` on, which is `"scale": 10, "offset": 0, "point": "end"`. A map by a table, for SPICE and FMI, is not in this draft.
+A map says that time `t` on `from` lies at `scale × t + offset` on `to`. Both axes are `ticks` or `samples`. A map from `samples` to `ticks` also has `point`: which value at that time is the value of the sample. kirimasim-unr replays sample `k` with its clock edge at `10k + 5`, which is `"scale": 10, "offset": 5, "point": "sampled"`. The trace that InFormal writes holds sample `k` from `10k` on, which is `"scale": 10, "offset": 0, "point": "end"`. A map by a table, for SPICE and FMI, is not in this version.
 
 ## 6. Logs
 
@@ -245,6 +245,6 @@ Verdicts, goals and exclusions belong to kirimasim-regress. A database holds wha
 
 The length of the waveform and the largest size are not decided. They need the measurements that the [M0 proposal](../notes/m0-proposal.md) lists.
 
-## 13. Not in this draft
+## 13. Not in this version
 
 Randomization, the first time that a coverage point was hit, maps by a table, extensions with programs, the content of the index, how the names of a waveform file correspond to paths of names, and removing names before a database is handed over.
