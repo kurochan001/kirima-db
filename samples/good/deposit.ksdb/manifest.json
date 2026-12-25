@@ -1,0 +1,41 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "forces",
+   "role": "stream",
+   "path": "events/forces.jsonl",
+   "bytes": 370,
+   "sha256": "91744f8d98af615b338972f76865c680926610824bd2a743c27982ffc142e321"
+  }
+ ],
+ "streams": [
+  {
+   "id": "forces",
+   "kind": "force",
+   "version": 1,
+   "axis": "sim",
+   "part": "forces",
+   "records": 1,
+   "kept": "all"
+  }
+ ]
+}

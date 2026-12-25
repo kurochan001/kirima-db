@@ -13,8 +13,8 @@ Choose by what you want to know. Where a document and the [format](spec/FORMAT.m
 | What a code of the reader means | [Format, section 10](spec/FORMAT.md#10-what-a-reader-says) | [User manual: when something is wrong](USER_MANUAL.md#when-something-is-wrong), and the [sample](../samples/README.md#bad) with that code |
 | Why one time has two values | [Format, section 5](spec/FORMAT.md#two-values-at-one-time) | [FAQ: times and values](FAQ.md#times-and-values) |
 | What a word means | [Glossary](GLOSSARY.md) | |
-| Why the format is as it is | [M0 proposal: the seven choices](notes/m0-proposal.md#the-seven-choices) | [FAQ: the format](FAQ.md#the-format) |
-| What comes next, and what is open | [M0 proposal: what comes next](notes/m0-proposal.md#what-comes-next) | [Review: open questions](notes/review-2026-12-25.md#open-questions) |
+| Why the format is as it is | [M0 proposal: the seven choices](notes/m0-proposal.md#the-seven-choices) | [Review: six questions](notes/review-2026-12-25.md#six-questions-and-their-answers), and [FAQ: the format](FAQ.md#the-format) |
+| What comes next | [M0 proposal: what comes next](notes/m0-proposal.md#what-comes-next) | [M0 proposal: what to measure](notes/m0-proposal.md#what-to-measure-before-the-format-is-frozen) before the format is frozen |
 
 ## The documents
 
@@ -29,4 +29,4 @@ Choose by what you want to know. Where a document and the [format](spec/FORMAT.m
 The files in `notes/` are proposals and records with a date. They are not changed to follow later work.
 
 - [M0 proposal](notes/m0-proposal.md): the seven choices of the format, what was tried, and what to measure before the freeze.
-- [Review of 2026-12-25](notes/review-2026-12-25.md): what was found and corrected, and six open questions.
+- [Review of 2026-12-25](notes/review-2026-12-25.md): what was found and corrected, and six questions about the format with their answers.

@@ -110,7 +110,9 @@ class Db:
 
     def expected(self, state="complete", notes=()):
         parts = [f"part {p['id']} {p['role']} {'external' if p.get('external') else 'ok'}" for p in self.m["parts"]]
-        return [f"open {state}", *(f"note {n}" for n in sorted(notes)), *parts, *self.expect_streams]
+        spans = [f"span {r['part']} {r['axis']} from={spelled(r['from'])} to={spelled(r['to'])} scopes={spelled(r['scopes'])}"
+                 for r in self.m.get("recorded", [])]
+        return [f"open {state}", *(f"note {n}" for n in sorted(notes)), *parts, *spans, *self.expect_streams]
 
 
 def rows(name):
@@ -214,6 +216,54 @@ def force_bits():
             record = records[held.pop(key)]
             record["to"], record["data"]["after"] = str(r["t"]), r["v"]
     db.stream("forces", "force", records, axis="sim", objects=objects)
+    db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": "0", "to": "78", "scopes": [["tb"]]}]
+    return db.seal()
+
+
+def deposit():
+    """A deposit gives a signal a value and does not hold it, so its record has no `to`. The values are made up."""
+    db = Db()
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.stream("forces", "force", axis="sim", objects=[{"type": "signal", "path": ["tb", "dut", "count"], "range": [3, 0]}],
+              records=[{"at": "20", "object": 0, "data": {"action": "deposit", "value": "1001", "by": "vpi"}}])
+    return db.seal()
+
+
+def paused():
+    """A waveform with $dumpoff at 40 and $dumpon at 70, in the form in which kirimasim writes them. The values are made up."""
+    db = Db()
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("waves", "waveform", "waves/paused.vcd", b"""$date
+$end
+$version
+\tmade up
+$end
+$timescale
+\t1 ns
+$end
+$scope module tb $end
+$var reg 1 ! q $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0!
+$end
+#20
+1!
+#40
+0!
+$dumpoff
+x!
+$end
+#70
+$dumpon
+1!
+$end
+#90
+0!
+""", axis="sim")
+    db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": a, "to": b, "scopes": [["tb"]]} for a, b in (("0", "39"), ("70", "100"))]
     return db.seal()
 
 
@@ -302,6 +352,20 @@ def newer():
     return db.seal()
 
 
+def slips():
+    """What a writer can get wrong and a reader still reads: it notes a value, a parent and pointers, and a waveform without a span."""
+    db = Db()
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("waves", "waveform", "waves/run.vcd", material("force_bits.vcd"), axis="sim")
+    db.part("result", "result", "attachments/result.json", material("result.json"))
+    db.stream("attempts", "assert.attempt", axis="sim", records=[{"at": "10", "to": "20", "data": {"result": "failed"}}])
+    db.stream("transactions", "uvm.transaction", axis="sim", records=[{"at": "10", "to": "20", "data": {"name": "t", "type": "item", "parent": 7}}])
+    db.stream("links", "link", [
+        {"data": {"from": {"record": "attempts#0"}, "to": {"part": "result", "pointer": pointer}, "relation": "same_as", "certainty": certainty,
+                  "by": "t"}} for pointer, certainty in (("/no/such", "guess"), ("first_error", "derived"))])
+    return db.seal()
+
+
 def summary():
     """What `summary` keeps, with the design in a shared store. The result is the one of assert-force."""
     db = Db(keep="summary")
@@ -354,6 +418,7 @@ def bad():
     manifest("field-missing", lambda m: m.pop("keep"), "manifest-field")
     manifest("field-wrong", lambda m: m["parts"][0].update(bytes="3"), "manifest-field")
     manifest("axis-unknown", lambda m: m["streams"][0].update(axis="simulation"), "manifest-field")
+    manifest("part-without-stream", lambda m: m["streams"].clear(), "manifest-field")
     manifest("map-without-point", lambda m: (m["axes"].append({"id": "formal", "kind": "samples"}), m.update(
         maps=[{"from": "formal", "to": "sim", "scale": 10, "offset": 5}])), "manifest-field")
     manifest("path-outside", lambda m: m["parts"][0].update(path="../result.json"), "path")
@@ -392,13 +457,18 @@ def bad():
     return made
 
 
-def archive(folder, path, extra=()):
-    names = sorted(os.path.relpath(os.path.join(r, f), folder).replace(os.sep, "/") for r, _, fs in os.walk(folder) for f in fs)
-    names.sort(key=lambda n: n != "manifest.json")
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as out:
+def archive(folder, path, extra=(), folders=False, way=zipfile.ZIP_STORED):
+    files = {}
+    for root, _, names in os.walk(folder):
+        at = "" if root == folder else os.path.relpath(root, folder).replace(os.sep, "/") + "/"
+        if at and folders:
+            files[at] = b""
         for name in names:
-            with open(os.path.join(folder, name), "rb") as file:
-                out.writestr(zipfile.ZipInfo(name), file.read())
+            with open(os.path.join(root, name), "rb") as file:
+                files[at + name] = file.read()
+    with zipfile.ZipFile(path, "w") as out:
+        for name in sorted(files, key=lambda n: (n != "manifest.json", n)):
+            out.writestr(zipfile.ZipInfo(name), files[name], way)
         for name, raw in extra:
             out.writestr(zipfile.ZipInfo(name), raw)
 
@@ -416,12 +486,16 @@ def make(root):
         "sampled": (sampled(), "complete", ()),
         "antecedent": (antecedent(), "complete", ()),
         "force-bits": (force_bits(), "complete", ()),
+        "deposit": (deposit(), "complete", ()),
+        "paused": (paused(), "complete", ()),
         "uvm": (uvm(), "complete", ()),
         "summary": (summary(), "complete", ()),
         "axes": (axes(), "complete", [f"kind-unknown {s}" for s in ("steps", "samples", "points", "events", "sweep", "untimed")]),
         "newer": (newer(), "complete", ("feature-append signed-manifest", "feature-optional thumbnails", "role-unknown preview",
                                         "kind-unknown races", "kind-version forces", "line-unknown forces", "field-undeclared forces",
-                                        "ref-unknown links", "ref-missing links", "file-unlisted other/readme.txt")),
+                                        "ref-unknown links", "ref-missing links", "value-unknown links", "file-unlisted other/readme.txt")),
+        "slips": (slips(), "complete", ("span-unknown waves", "value-unknown attempts", "ref-missing transactions", "value-unknown links",
+                                        "ref-missing links", "ref-unknown links")),
         "interrupted": (interrupted(), "incomplete", ("not-closed manifest", "cut-line attempts")),
         "opened": (opened(), "incomplete", ("not-closed manifest",)),
     }
@@ -430,11 +504,15 @@ def make(root):
         say("good", name, db.expected(state, notes))
     archive(os.path.join(root, "good", "assert-force.ksdb"), os.path.join(root, "good", "one-file.ksdb"))
     say("good", "one-file", good["assert-force"][0].expected())
+    archive(os.path.join(root, "good", "summary.ksdb"), os.path.join(root, "good", "one-file-folders.ksdb"), folders=True)
+    say("good", "one-file-folders", good["summary"][0].expected())
     for name, (db, manifest, lines) in bad().items():
         db.write(os.path.join(root, "bad", name + ".ksdb"), manifest)
         say("bad", name, lines)
     archive(os.path.join(root, "good", "summary.ksdb"), os.path.join(root, "bad", "archive-outside.ksdb"), [("../outside.txt", b"x")])
     say("bad", "archive-outside", ["open refused archive"])
+    archive(os.path.join(root, "good", "summary.ksdb"), os.path.join(root, "bad", "archive-bzip2.ksdb"), way=zipfile.ZIP_BZIP2)
+    say("bad", "archive-bzip2", ["open refused archive"])
 
 
 if __name__ == "__main__":

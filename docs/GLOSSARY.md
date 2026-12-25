@@ -20,7 +20,7 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Digest | The SHA-256 of the bytes of a file, as 64 hexadecimal digits. It shows that a file is the one that is meant, and not who made it |
 | `open`, `closed` | The two states of a database. It is `open` while its writer works, and `closed` after the last step. A closed one does not change |
 | `keep` | What the writer was asked to keep of the run: `summary`, `failure` or `all` |
-| Recorded span | An entry of `recorded`: from when to when, and for which scopes, a waveform was recorded |
+| Recorded span | An entry of `recorded`: from when to when, both ends included, and for which scopes, a waveform was recorded |
 | One-file form | The folder packed as one ZIP file with the same name ending, for handing it over |
 | Index | `index.sqlite`, made from the rest for fast search. It can be deleted and made again |
 | Extension | What is worked out later, beside a closed database, in the folder `extensions`. Its content is not defined yet |
@@ -74,7 +74,7 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | `killed` | The attempt was ended from outside, for example by `$assertkill` |
 | `pending` | The attempt had not ended when the run ended |
 | Force, release | A force puts a value on a signal and holds it against the design, until the release |
-| Deposit | A value put on a signal without holding it. The design may change it at once |
+| Deposit | A value put on a signal without holding it. The design may change it at once. Its record has no `to` |
 | Transaction | A piece of work that a testbench follows as one thing, such as a bus transfer, with a beginning, an end and attributes |
 | `assert.count` | A record that counts how often an assertion had one result, in place of a record for each attempt |
 
@@ -87,7 +87,7 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Certainty | How sure the link is: `observed`, `derived` or `candidate` |
 | `observed` | A tool reported it |
 | `derived` | A program worked it out from the records by a fixed rule |
-| `candidate` | It may be wrong. A reader must not show it as a cause |
+| `candidate` | It may be wrong. A reader must not show it as a cause. A link whose certainty the reader does not know counts as one |
 | Pointer | A place in a JSON file, such as `/first_error` (RFC 6901) |
 
 ## Reading

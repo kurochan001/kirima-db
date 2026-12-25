@@ -289,6 +289,28 @@ std::vector<string> split(const string& s) {
     }
     return out;
 }
+// The names in a pointer of RFC 6901, with ~1 for / and ~0 for ~ taken back. None when it is no such pointer.
+std::optional<std::vector<string>> steps(const Json* v) {
+    if (!isStr(v) || (!v->text.empty() && v->text[0] != '/')) return {};
+    auto out = split(v->text);
+    out.erase(out.begin());  // what stands before the first /
+    for (auto& name : out)
+        for (std::size_t at = 0; (at = name.find('~', at)) != string::npos; ++at) {
+            const char c = at + 1 < name.size() ? name[at + 1] : ' ';
+            if (c != '0' && c != '1') return {};
+            name.replace(at, 2, c == '0' ? "~" : "/");
+        }
+    return out;
+}
+const Json* follow(const Json* v, const std::vector<string>& names) {
+    for (const auto& name : names) {
+        if (v && v->kind == Json::List) {
+            const auto n = ticks(name);
+            v = n && *n < v->list.size() ? &v->list[*n] : nullptr;
+        } else v = v ? v->get(name) : nullptr;
+    }
+    return v;
+}
 bool goodPath(const string& s) {
     if (s.empty() || s.size() > 240) return false;
     for (const auto& part : split(s)) {
@@ -421,6 +443,20 @@ std::optional<string> gunzip(const string& in) {  // every member of the file
 struct Fault { string code; std::size_t line = 0; };
 struct Field { string type; bool optional; };
 
+// Whether sections 7 and 8 give this value for a member of the data, or say nothing of the member.
+bool listed(const string& kind, const string& member, const Json& v) {
+    static const std::set<string> results{"pass", "vacuous", "fail", "disabled", "killed", "pending"};
+    static const std::map<std::pair<string, string>, std::set<string>> values{
+        {{"assert.attempt", "result"}, results},
+        {{"assert.count", "result"}, results},
+        {{"force", "action"}, {"force", "assign", "deposit"}},
+        {{"force", "by"}, {"statement", "vpi", "uvm", "control", "unknown"}},
+        {{"link", "relation"}, {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"}},
+        {{"link", "certainty"}, {"observed", "derived", "candidate"}}};
+    const auto of = values.find({kind, member});
+    return of == values.end() || (isStr(&v) && of->second.contains(v.text));
+}
+
 class Reader {
 public:
     explicit Reader(fs::path folder) : folder_(std::move(folder)) {}
@@ -445,6 +481,7 @@ public:
             if (!external(p)) try {
                     string content = bytes(p);
                     if (role == "stream") raw[id] = std::move(content);  // the others are only checked
+                    sound_.insert(id);
                     state = "ok";
                 } catch (const Fault& f) {
                     errors_.emplace(f.code, id);
@@ -452,6 +489,15 @@ public:
                 }
             out.push_back("part " + id + " " + role + " " + state);
         }
+        std::set<string> spans;
+        if (m_.get("recorded"))
+            for (const auto& r : m_.get("recorded")->list) {
+                spans.insert(r.get("part")->text);
+                out.push_back("span " + r.get("part")->text + " " + r.get("axis")->text + " from=" + spell(*r.get("from")) + " to=" +
+                              spell(*r.get("to")) + (r.get("scopes") ? " scopes=" + spell(*r.get("scopes")) : ""));
+            }
+        for (const auto& [id, p] : parts_)
+            if (p->get("role")->text == "waveform" && !spans.contains(id)) notes_.emplace("span-unknown", id);
         std::vector<std::pair<string, Json>> links;
         static const std::map<string, int> kinds{{"assert.attempt", 1}, {"assert.count", 1}, {"force", 1}, {"uvm.transaction", 1}, {"link", 1}};
         for (const auto& s : m_.get("streams")->list) {
@@ -502,6 +548,8 @@ private:
     std::map<string, string> axes_;
     std::map<string, const Json*> parts_;
     std::map<string, std::size_t> counts_;
+    std::set<string> sound_;                       // the parts that could be read
+    std::map<string, std::optional<Json>> values_;  // those that a pointer leads into, when they are JSON
     std::set<std::pair<string, string>> errors_, notes_;
     std::vector<Json> objects_, records_;
 
@@ -567,6 +615,7 @@ private:
             unique = streams.insert(s.get("id")->text).second && unique;
             unique = used.insert(s.get("part")->text).second && unique;
         }
+        for (const auto& p : m_.get("parts")->list) need(p.get("role")->text != "stream" || used.contains(p.get("id")->text));
         if (m_.get("recorded"))
             for (const auto& r : m_.get("recorded")->list) {
                 need(isStr(r.get("part")) && parts_.contains(r.get("part")->text) && axis(r.get("axis")));
@@ -656,7 +705,7 @@ private:
                 throw Fault{"log-line", number};
             }
             if (number == 1) header(stream, v, fields);
-            else if (v.get("n")) record(id, v, time, fields, number);
+            else if (v.get("n")) record(stream, v, time, fields, number);
             else if (v.get("def")) {
                 const auto n = integer(v.get("def"));
                 if (!n || std::size_t(*n) != objects_.size() || !ident(v.get("type")) || !names(v.get("path")) ||
@@ -672,6 +721,10 @@ private:
         if (closed_ && number == 0) throw Fault{"log-header", 1};
         if (closed_ && !ended) throw Fault{"log-end", number + 1};
         if (closed_ && std::size_t(*integer(stream.get("records"))) != records_.size()) throw Fault{"log-end", number};
+        if (stream.get("kind")->text != "uvm.transaction") return;
+        for (const auto& r : records_)  // now that all are there: a parent ends after its children
+            if (const Json* parent = r.get("data") ? r.get("data")->get("parent") : nullptr)
+                if (const auto n = integer(parent); !n || std::size_t(*n) >= records_.size()) notes_.emplace("ref-missing", id);
     }
 
     static void header(const Json& stream, const Json& v, std::map<string, Field>& fields) {
@@ -690,7 +743,8 @@ private:
         if (!ok) throw Fault{"log-header", 1};
     }
 
-    void record(const string& id, const Json& v, const string* time, const std::map<string, Field>& fields, std::size_t line) {
+    void record(const Json& stream, const Json& v, const string* time, const std::map<string, Field>& fields, std::size_t line) {
+        const string &id = stream.get("id")->text, &kind = stream.get("kind")->text;
         const auto n = integer(v.get("n"));
         if (!n || std::size_t(*n) != records_.size()) throw Fault{"log-number", line};
         if (v.get("object")) {
@@ -717,8 +771,10 @@ private:
             if (d ? !fits(f.type, *d) : !f.optional) throw Fault{"log-field", line};
         }
         if (data)
-            for (const auto& [name, d] : data->dict)
+            for (const auto& [name, d] : data->dict) {
                 if (!fields.contains(name)) notes_.emplace("field-undeclared", id);
+                if (!listed(kind, name, d)) notes_.emplace("value-unknown", id);
+            }
         records_.push_back(v);
     }
 
@@ -730,6 +786,18 @@ private:
         return ref.get("point") ? point(ref.get("point")) : *kind != "ticks";
     }
 
+    // Whether a pointer leads to something in a part. One into a part that is external or could not be read is let through.
+    bool found(const string& part, const std::vector<string>& names) {
+        if (!sound_.contains(part)) return true;
+        const auto [at, first] = values_.try_emplace(part);
+        if (first) try {
+                at->second = Parser(bytes(*parts_[part])).all();
+            } catch (const Bad&) {  // no JSON
+            } catch (const Fault&) {
+            }
+        return at->second && follow(&*at->second, names);
+    }
+
     void reference(const string& id, const Json* ref) {
         if (ref && isStr(ref->get("record"))) {
             const string& r = ref->get("record")->text;
@@ -738,7 +806,10 @@ private:
             const auto s = counts_.find(r.substr(0, mark));
             if (!n || s == counts_.end() || *n >= s->second) notes_.emplace("ref-missing", id);
         } else if (ref && isStr(ref->get("part"))) {
-            if (!parts_.contains(ref->get("part")->text)) notes_.emplace("ref-missing", id);
+            const string& part = ref->get("part")->text;
+            const auto names = ref->get("pointer") ? steps(ref->get("pointer")) : std::vector<string>{};
+            if (!names) notes_.emplace("ref-unknown", id);
+            else if (!parts_.contains(part) || (ref->get("pointer") && !found(part, *names))) notes_.emplace("ref-missing", id);
         } else if (!ref || !(signal(*ref) || source(ref->get("source")) || digest(ref->get("run"))))
             notes_.emplace("ref-unknown", id);
     }

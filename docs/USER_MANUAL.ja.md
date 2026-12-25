@@ -28,6 +28,7 @@ open complete
 part waves waveform ok
 part design design ok
 …
+span waves sim from="0" to="1060" scopes=[["tb"]]
 stream attempts assert.attempt 2 records, kept some
 record attempts#0 at="285" to="325" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
 record attempts#1 at="335" to="375" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
@@ -45,6 +46,7 @@ record forces#0 at="300" to="380" object=signal["tb","dut","gnt"] data={"action"
 | `error <code> <where>` | 読めなかった部品やログ。`attempts:4` は、ログ `attempts` の 4 行目 |
 | `note <code> <where>` | 読むのを妨げないこと |
 | `part <id> <role> <state>` | ファイル 1 つ。状態は `ok`、`unreadable`、ほかの場所にあるファイルなら `external` |
+| `span <part> <axis> from=… to=…` | 波形を、いつからいつまで記録したか。両端も入る |
 | `stream <id> <kind> <n> records, kept <kept>` | ログ 1 つ。`kept some` は、書き手が一部の事象を省いたことを示す |
 | `record <id>#<n> …` | 事象 1 つ。時刻、対象、データ |
 
@@ -153,7 +155,8 @@ attempts#1: tb.a_gnt from 335 to 375
 | ログは LF だけで行に分ける | Python の `str.splitlines` は U+0085 などでも分ける。そうした文字は名前の中にありうる |
 | 時刻は、桁数に限りのない整数として読む | 2^64 − 1 まである。JavaScript の `Number` が正確なのは 2^53 まで |
 | 対象のパスは、一覧のまま持つ | 名前に点が入ることがある。上のプログラムがつなぐのは、表示のためだけ |
-| `candidate` のリンクを、原因として示さない | 間違っているかもしれない |
+| `candidate` のリンクと、確かさを知らないリンクを、原因として示さない | 間違っているかもしれない |
+| x を信じる前に、`recorded` を見る | `$dumpoff` はどの信号も x と書く。設計の x と同じに見える |
 | 知らないメンバー、種類、行は読み飛ばす | 後の版の書き手が足すことがある（[互換性](spec/FORMAT.ja.md#9-互換性)） |
 
 ## 小さなデータベースを書く
@@ -186,6 +189,7 @@ manifest = {
         {"id": "forces", "role": "stream", "path": "events/forces.jsonl"},
     ],
     "streams": [{"id": "forces", "kind": "force", "version": 1, "axis": "sim", "part": "forces", "kept": "all"}],
+    "recorded": [{"part": "waves", "axis": "sim", "from": "0", "to": "78"}],  # the run ended at 78
 }
 log = [
     {"stream": "forces", "kind": "force", "version": 1, "axis": "sim", "fields": [
@@ -227,6 +231,7 @@ python3 tools/read_ksdb.py small.ksdb
 open complete
 part waves waveform ok
 part forces stream ok
+span waves sim from="0" to="78"
 stream forces force 1 records, kept all
 record forces#0 at="22" to="42" object=signal["tb","d","n"][3,0] data={"action":"force","by":"statement","value":"1010"}
 ```
@@ -239,7 +244,7 @@ record forces#0 at="22" to="42" object=signal["tb","d","n"][3,0] data={"action":
 
 ```sh
 cp -r samples/good/assert-force.ksdb run.ksdb
-(cd run.ksdb && zip -X -D -r ../one.ksdb manifest.json . -x '.*' '*/.*')
+(cd run.ksdb && zip -X -r ../one.ksdb manifest.json . -x '.*' '*/.*')
 python3 tools/read_ksdb.py one.ksdb
 unzip one.ksdb -d back.ksdb
 ```
@@ -247,7 +252,6 @@ unzip one.ksdb -d back.ksdb
 | 指定 | 理由 |
 | --- | --- |
 | `.` の前の `manifest.json` | 台帳を ZIP の最初に置くため |
-| `-D` | フォルダーを表す項目を入れない。その名前は `/` で終わり、読み手が `archive` で断る |
 | `-x '.*' '*/.*'` | 隠しファイルを入れない。macOS の Finder が残す `.DS_Store` は、名前がパスの決まりに反する |
 | `-X` | 手元のマシンのユーザーやグループの番号を入れない |
 
@@ -260,12 +264,15 @@ unzip one.ksdb -d back.ksdb
 | `refused manifest-missing` | パスは、`manifest.json` のあるフォルダーを指しているか。その上のフォルダーではないか |
 | `refused manifest-json` | ファイルを編集していないか。コピーの途中で切れていないか。`python3 -m json.tool` で誤りの場所が分かる。ただし、同じメンバーが 2 つあることは分からない |
 | `refused schema`、`refused feature` | もっと新しいプログラムが書いたもの。新しい読み手を使う |
-| `refused manifest-field` | メンバーがないか、値が誤っているか、ない軸や部品を指している。書き手の誤り |
+| `refused manifest-field` | メンバーがないか、値が誤っているか、ない軸や部品を指している。または、`parts` にあるログが `streams` にない。書き手の誤り |
 | `refused path`、`refused duplicate-id` | [3 節](spec/FORMAT.ja.md#3-フォルダー)のパスと ID の決まり。書き手の誤り |
-| `refused archive` | `-D` を付けずに作ったか、隠しファイルがあるか、パスワード付きの ZIP。[まとめ直す](#1-つのファイルにして渡す) |
+| `refused archive` | 隠しファイルがあるか、パスワード付きか、deflate ではない圧縮を使った ZIP。[まとめ直す](#1-つのファイルにして渡す) |
 | `error part-missing`、`part-size`、`part-digest` | ファイルが移されたか、編集されたか、コピーが途中で終わっている。元のファイルを使う |
 | `error log-…` | コロンの後の数が行。書き手の誤りか、変えた後でダイジェストまで合わせたもの |
 | `note not-closed` | 書き手がまだ動いているか、途中で止まった。最後の完全な行までの記録は使える |
+| `note span-unknown` | 波形をいつからいつまで記録したかを、書き手が示していない。波形の x は、記録を止めた間のものかもしれない |
+| `note value-unknown` | 書き手の書き間違いか、もっと新しいプログラム。失敗を数えるプログラムが、事象を見落とすことがある |
+| `note ref-missing`、`ref-unknown` | 何も指していないリンクや親。書き手の書き間違いか、途中で切れたログや読めなかったログを指している |
 | `note file-unlisted` | `.DS_Store` のような、書き手の知らないファイル |
 | `note kind-unknown`、`role-unknown` など | もっと新しいプログラムか、独自の種類。残りは読めている |
 
@@ -296,7 +303,7 @@ python3 -m unittest tests/test_samples.py
 
 | 読んだもの | Python | C++ |
 | --- | --- | --- |
-| 試行 200 万件のログ。211 MB、gzip で 12.8 MB | 50 秒、メモリー 4.5 GiB | 8 秒、3.7 GiB |
+| 試行 200 万件のログ。211 MB、gzip で 12.8 MB | 1 分ほど、メモリー 4.5 GiB | 8 秒、3.7 GiB |
 | 1 GiB の波形のダイジェスト | 0.8 秒、20 MiB | 8.5 秒、3.2 GiB |
 
 大きなログを扱うプログラムでは、[上のプログラム](#自分のプログラムで読む)のように 1 行ずつ読み、要るものだけを持ってください。

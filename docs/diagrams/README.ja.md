@@ -10,6 +10,7 @@ SVG ファイルがもとのファイルです。直接編集してください�
 | [force-and-failure](force-and-failure.ja.svg) | 失敗した 2 つの試行と、そのとき効いていた force。見本 `assert-force` から | [README](../../README.ja.md)、[ユーザーマニュアル](../USER_MANUAL.ja.md#失敗をたどる) |
 | [manifest-map](manifest-map.ja.svg) | 台帳の項目が指すもの | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳) |
 | [writer-steps](writer-steps.ja.svg) | open から closed までの 5 つの手順 | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳)、[ユーザーマニュアル](../USER_MANUAL.ja.md#小さなデータベースを書く) |
+| [spans](spans.ja.svg) | 途中で止めた波形が持つもの。見本 `paused` から | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳)、[FAQ](../FAQ.ja.md#40-で-dumpoff-したのになぜ区間は-39-で終わるのですか) |
 | [sampled-and-end](sampled-and-end.ja.svg) | クロックのエッジでの、信号の 2 つの値。見本 `sampled` から | [形式の 5 節](../spec/FORMAT.ja.md#同じ時刻の-2-つの値)、[FAQ](../FAQ.ja.md#なぜ-1-つの時刻に値が-2-つあるのですか) |
 | [maps](maps.ja.svg) | 形式検証のサンプルが、2 つの波形のどこにあるか | [形式の 5 節](../spec/FORMAT.ja.md#軸の対応) |
 | [log-lines](log-lines.ja.svg) | ログの 4 種類の行 | [形式の 6 節](../spec/FORMAT.ja.md#6-ログ) |

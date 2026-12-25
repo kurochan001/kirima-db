@@ -1,0 +1,4 @@
+{"stream":"links","kind":"link","version":1,"fields":[{"name":"from","type":"json"},{"name":"to","type":"json"},{"name":"relation","type":"text"},{"name":"certainty","type":"text"},{"name":"by","type":"text"}]}
+{"n":0,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","pointer":"/no/such"},"relation":"same_as","certainty":"guess","by":"t"}}
+{"n":1,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","pointer":"first_error"},"relation":"same_as","certainty":"derived","by":"t"}}
+{"end":2}

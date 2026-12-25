@@ -16,21 +16,26 @@ A reader opens all of these. Read one with `python3 tools/read_ksdb.py samples/g
 | `sampled` | A signal that changes at each clock edge. The value before the edge explains every result, and the one after it never does. Some attempts are told one clock late | `complete` |
 | `antecedent` | An attempt in which the antecedent of an implication matched twice | `complete` |
 | `force-bits` | Forces of some bits of a signal, and of a concatenation | `complete` |
+| `deposit` | A `deposit`, which gives a signal a value and does not hold it: its record has no `to`. The values are made up | `complete` |
+| `paused` | A waveform with `$dumpoff` at 40 and `$dumpon` at 70, and the two spans that `recorded` gives for it. The values are made up | `complete` |
 | `uvm` | Six transactions that UVM 2020.3.1 recorded, with a parent, in a log with gzip | `complete` |
 | `summary` | `keep` is `summary`: the result, and a design that lies in a shared store | `complete` |
 | `one-file` | `assert-force` as one ZIP file | `complete` |
+| `one-file-folders` | `summary` as one ZIP file that also has an entry for a folder, as `zip -r` makes them | `complete` |
 | `axes` | Every kind of axis, a map between two of them, and names that need care. The values are made up | `complete` |
-| `newer` | What a later program may write: features, a role, kinds, a line, a field and links that a reader of today does not know. Ten notes | `complete` |
+| `newer` | What a later program may write: features, a role, kinds, a line, a field and links that a reader of today does not know. Eleven notes | `complete` |
+| `slips` | What a writer can get wrong and a reader still reads: a result and a certainty that the format does not list, a parent and two pointers that lead to nothing, and a waveform without a span. Six notes | `complete` |
 | `opened` | The writer has just begun. One log has only its header, and the other nothing yet | `incomplete` |
 | `interrupted` | The writer was stopped within a line | `incomplete` |
 
 ## Bad
 
-All but `archive-outside` are one small database with one fault in it: a result, and a log `attempts` with two records in lines 3 and 4. The number after the colon is the line of the log.
+All but the two with the code `archive` are one small database with one fault in it: a result, and a log `attempts` with two records in lines 3 and 4. The number after the colon is the line of the log.
 
 | Sample | Fault | Answer | Code |
 | --- | --- | --- | --- |
 | `archive-outside` | A ZIP file with an entry `../outside.txt` | `refused` | `archive` |
+| `archive-bzip2` | A ZIP file whose entries are compressed with bzip2 | `refused` | `archive` |
 | `manifest-missing` | No `manifest.json` | `refused` | `manifest-missing` |
 | `manifest-cut` | The last bracket of the manifest is gone | `refused` | `manifest-json` |
 | `manifest-twice` | `state` stands twice, with two values | `refused` | `manifest-json` |
@@ -39,6 +44,7 @@ All but `archive-outside` are one small database with one fault in it: a result,
 | `field-missing` | The manifest has no `keep` | `refused` | `manifest-field` |
 | `field-wrong` | `bytes` is a string | `refused` | `manifest-field` |
 | `axis-unknown` | The stream names an axis that is not there | `refused` | `manifest-field` |
+| `part-without-stream` | The log is in `parts`, and no stream names it | `refused` | `manifest-field` |
 | `map-without-point` | A map from samples to ticks does not say which value it means | `refused` | `manifest-field` |
 | `path-outside` | The path of a part is `../result.json` | `refused` | `path` |
 | `path-absolute` | The path of a part is `/tmp/result.json` | `refused` | `path` |
@@ -72,8 +78,8 @@ All but `archive-outside` are one small database with one fault in it: a result,
 
 | Files | From | Used by |
 | --- | --- | --- |
-| `demo.sv`, `demo.fst`, `demo.jsonl`, `demo.coverage.json`, `result.json`, `design.json` | An arbiter with an assertion, and a force on its output | `assert-force`, `one-file`, `summary` |
+| `demo.sv`, `demo.fst`, `demo.jsonl`, `demo.coverage.json`, `result.json`, `design.json` | An arbiter with an assertion, and a force on its output | `assert-force`, `one-file`, `summary`, `one-file-folders`, `slips` |
 | `sampled.sv`, `sampled.vcd`, `sampled.jsonl` | A signal that toggles, one assertion on its present and one on its future value | `sampled` |
 | `antecedent.sv`, `antecedent.vcd`, `antecedent.jsonl` | A request that is made twice and answered once | `antecedent` |
-| `force_bits.sv`, `force_bits.vcd`, `force_bits.jsonl` | Forces of parts of a counter | `force-bits` |
+| `force_bits.sv`, `force_bits.vcd`, `force_bits.jsonl` | Forces of parts of a counter | `force-bits`, `slips` |
 | `uvm.jsonl` | A sequence with five items, recorded through UVM 2020.3.1 | `uvm` |

@@ -1,0 +1,56 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/paused.vcd",
+   "axis": "sim",
+   "bytes": 212,
+   "sha256": "db6b087ed806055c87e34008738a3a2e7f24788d99cea664eee90f8deb1c32d2"
+  }
+ ],
+ "streams": [],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "39",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  },
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "70",
+   "to": "100",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  }
+ ]
+}

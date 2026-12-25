@@ -22,12 +22,21 @@ MAX_DEPTH = 64
 FEATURES = {"required": set(), "append": set(), "optional": set()}
 ROLES = {"stream", "waveform", "design", "result", "coverage", "formal", "log", "attachment"}
 KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "uvm.transaction": 1, "link": 1}
+RESULTS = {"pass", "vacuous", "fail", "disabled", "killed", "pending"}
+LISTED = {  # the values that sections 7 and 8 give for a member of the data
+    "assert.attempt": {"result": RESULTS},
+    "assert.count": {"result": RESULTS},
+    "force": {"action": {"force", "assign", "deposit"}, "by": {"statement", "vpi", "uvm", "control", "unknown"}},
+    "link": {"relation": {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"},
+             "certainty": {"observed", "derived", "candidate"}},
+}
 RESERVED = ("index.sqlite", "extensions")
 COMPONENT = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*\Z")
 IDENT = re.compile(r"[a-z][a-z0-9_-]*\Z")
 KIND = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*\Z")
 TICKS = re.compile(r"(0|[1-9][0-9]{0,19})\Z")
 PRECISION = re.compile(r"(1|10|100)(s|ms|us|ns|ps|fs)\Z")
+POINTER = re.compile(r"(/([^~/]|~[01])*)*\Z")
 DIGEST = re.compile(r"[0-9a-f]{64}\Z")
 
 
@@ -139,6 +148,19 @@ def gunzip(raw):
     return b"".join(out)
 
 
+def leads(value, pointer):
+    """Whether a pointer of RFC 6901 leads to something in a JSON value."""
+    for name in pointer.split("/")[1:]:
+        name = name.replace("~1", "/").replace("~0", "~")
+        if isinstance(value, dict) and name in value:
+            value = value[name]
+        elif isinstance(value, list) and TICKS.match(name) and int(name) < len(value):
+            value = value[int(name)]
+        else:
+            return False
+    return True
+
+
 def good_names(value):
     return isinstance(value, list) and len(value) > 0 and all(isinstance(v, str) and v for v in value)
 
@@ -169,7 +191,7 @@ TYPES = {
 class Reader:
     def __init__(self, folder):
         self.folder, self.lines, self.errors, self.notes = folder, [], [], []
-        self.records = {}
+        self.records, self.sound, self.values = {}, set(), {}
 
     def error(self, code, where):
         self.errors.append((code, where))
@@ -246,6 +268,7 @@ class Reader:
                  and not parts[s["part"]].get("external", False))
             need(s.get("kept") in ("all", "some"))
             need(not closed or is_int(s.get("records")))
+        need({p["id"] for p in m["parts"] if p["role"] == "stream"} <= {s["part"] for s in m["streams"]})  # no log is passed over
         for r in m.get("recorded", []):
             need(isinstance(r.get("part"), str) and r["part"] in parts and isinstance(r.get("axis"), str) and r["axis"] in axes)
             first, last = (time_key(axes[r["axis"]], r.get(k)) for k in ("from", "to"))
@@ -267,8 +290,8 @@ class Reader:
         self.m, self.axes, self.parts, self.closed = m, axes, parts, closed
 
     # -- the files ------------------------------------------------------------
-    def part_bytes(self, part):
-        """The bytes of a log. Another part is checked in pieces and not kept, since a waveform may be large."""
+    def part_bytes(self, part, keep):
+        """The bytes of a part, when they are to be kept. It is checked in pieces, since a waveform may be large."""
         path = self.folder
         for name in part["path"].split("/"):
             path = os.path.join(path, name)
@@ -282,7 +305,7 @@ class Reader:
                 while piece := file.read(1 << 20):
                     size += len(piece)
                     digest.update(piece)
-                    if part["role"] == "stream":
+                    if keep:
                         kept.append(piece)
         except OSError:
             raise Fault("part-missing") from None
@@ -311,7 +334,7 @@ class Reader:
         name = stream["id"]
         whole, _, rest = raw.rpartition(b"\n")
         lines = whole.split(b"\n") if raw.count(b"\n") else []
-        kind = self.axes.get(stream.get("axis"))
+        kind, listed = self.axes.get(stream.get("axis")), LISTED.get(stream["kind"], {}).items()
         fields, objects, records, ended = None, {}, [], False
         for number, line in enumerate(lines, 1):
             if ended:
@@ -327,7 +350,7 @@ class Reader:
             if number == 1:
                 fields = self.header(stream, v)
             elif "n" in v:
-                records.append(self.record(name, v, kind, fields, objects, len(records), number))
+                records.append(self.record(name, v, kind, fields, listed, objects, len(records), number))
             elif "def" in v:
                 if not (is_int(v["def"]) and int(v["def"].text) == len(objects) and isinstance(v.get("type"), str) and IDENT.match(v["type"])
                         and good_names(v.get("path")) and ("source" not in v or good_source(v["source"]))
@@ -348,6 +371,10 @@ class Reader:
             raise Fault("log-header" if not lines else "log-end", len(lines) + 1)
         if self.closed and int(stream["records"].text) != len(records):
             raise Fault("log-end", len(lines))
+        if stream["kind"] == "uvm.transaction":  # a parent may be written after its children
+            parents = [r["data"]["parent"] for r in records if "parent" in r.get("data", {})]
+            if not all(is_int(p) and int(p.text) < len(records) for p in parents):
+                self.note("ref-missing", name)
         return objects, records
 
     def header(self, stream, v):
@@ -363,7 +390,7 @@ class Reader:
             raise Fault("log-header", 1)
         return fields
 
-    def record(self, name, v, kind, fields, objects, count, number):
+    def record(self, name, v, kind, fields, listed, objects, count, number):
         if not is_int(v["n"]) or int(v["n"].text) != count:
             raise Fault("log-number", number)
         if "object" in v and not (is_int(v["object"]) and int(v["object"].text) in objects):
@@ -395,6 +422,9 @@ class Reader:
                 raise Fault("log-field", number)
         if set(data) - set(fields):
             self.note("field-undeclared", name)
+        for key, values in listed:
+            if key in data and not (isinstance(data[key], str) and data[key] in values):
+                self.note("value-unknown", name)
         return v
 
     # -- links ----------------------------------------------------------------
@@ -407,6 +437,17 @@ class Reader:
         point = ref.get("point") in POINTS if "point" in ref else kind != "ticks"
         return kind is not None and time_key(kind, ref.get("at")) is not None and point
 
+    def found(self, id, pointer):
+        """Whether a pointer leads to something in a part. Not looked for in a part that is external or could not be read."""
+        if id not in self.sound:
+            return True
+        if id not in self.values:
+            try:
+                self.values[id] = [parse(self.part_bytes(self.parts[id], True))]
+            except (Fault, ValueError):  # no JSON
+                self.values[id] = []
+        return any(leads(value, pointer) for value in self.values[id])
+
     def reference(self, name, ref):
         if isinstance(ref, dict):
             if isinstance(ref.get("record"), str):
@@ -415,7 +456,10 @@ class Reader:
                     self.note("ref-missing", name)
                 return
             if isinstance(ref.get("part"), str):
-                if ref["part"] not in self.parts:
+                pointer = ref.get("pointer", "")
+                if not isinstance(pointer, str) or not POINTER.match(pointer):
+                    self.note("ref-unknown", name)
+                elif ref["part"] not in self.parts or "pointer" in ref and not self.found(ref["part"], pointer):
                     self.note("ref-missing", name)
                 return
             if self.signal(ref) or good_source(ref.get("source")) or \
@@ -444,12 +488,20 @@ class Reader:
             state = "external"
             if not part.get("external", False):
                 try:
-                    raw[part["id"]] = self.part_bytes(part)
+                    raw[part["id"]] = self.part_bytes(part, part["role"] == "stream")
+                    self.sound.add(part["id"])
                     state = "ok"
                 except Fault as fault:
                     self.error(fault.code, part["id"])
                     state = "unreadable"
             out.append(f"part {part['id']} {part['role']} {state}")
+        spans = m.get("recorded", [])
+        for r in spans:
+            out.append(f"span {r['part']} {r['axis']} from={text_of(r['from'])} to={text_of(r['to'])}"
+                       + (f" scopes={text_of(r['scopes'])}" if "scopes" in r else ""))
+        for part in m["parts"]:
+            if part["role"] == "waveform" and part["id"] not in {r["part"] for r in spans}:
+                self.note("span-unknown", part["id"])
         for s in m["streams"]:
             if KINDS.get(s["kind"]) is None:
                 self.note("kind-unknown", s["id"])
@@ -494,10 +546,12 @@ def read(path):
     with tempfile.TemporaryDirectory() as folder:
         try:
             with zipfile.ZipFile(path) as archive:
-                names = [i.filename for i in archive.infolist()]
-                if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names):
+                files = [i for i in archive.infolist() if not i.filename.endswith("/")]  # a folder needs no entry
+                names = [i.filename for i in files]
+                if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names) or \
+                        any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in files):
                     return ["open refused archive"]
-                archive.extractall(folder)
+                archive.extractall(folder, files)
         except Exception:  # each way of compression raises errors of its own for damaged data
             return ["open refused archive"]
         return Reader(folder).read()

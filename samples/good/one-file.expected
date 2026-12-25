@@ -7,6 +7,7 @@ part attempts stream ok
 part counts stream ok
 part forces stream ok
 part links stream ok
+span waves sim from="0" to="1060" scopes=[["tb"]]
 stream attempts assert.attempt 2 records, kept some
 record attempts#0 at="285" to="325" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
 record attempts#1 at="335" to="375" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}

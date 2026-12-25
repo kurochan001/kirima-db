@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-db Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">The times of a record</title>
-  <desc id="desc">Four records on a time axis from 0 to 60. An attempt has at 15 and to 45. A force that is still held when recording ends has at 25, and to is null. An attempt with $future_gclk is judged for the clock edge at 25, so at and to are 25, and told is 35, the next edge. An event without a length has at 40 and no to.</desc>
+  <desc id="desc">Four records on a time axis from 0 to 60. An attempt has at 15 and to 45. A force that is still held when recording ends has at 25, and to is null. An attempt with $future_gclk is judged for the clock edge at 25, so at and to are 25, and told is 35, the next edge. A deposit is not held, so it has at 40 and no to.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
     .heading { font-size: 21px; font-weight: 650; }
@@ -48,7 +48,7 @@
   <circle cx="517" cy="227" r="6" fill="#1d4e89"/><circle cx="607" cy="227" r="5" fill="#ffffff" stroke="#1d4e89" stroke-width="2"/>
   <text x="505" y="232" class="code strong" text-anchor="end">at, to</text>
   <text x="619" y="232" class="code strong" text-anchor="start">told</text>
-  <text x="24" y="281" class="body" text-anchor="start">An event without a length</text>
+  <text x="24" y="281" class="body" text-anchor="start">A deposit, which is not held</text>
   <path d="M652 269l8 8-8 8-8-8Z" fill="#6d5bae"/>
   <text x="638" y="282" class="code strong" text-anchor="end">at</text>
 </svg>

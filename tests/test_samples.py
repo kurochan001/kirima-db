@@ -61,7 +61,9 @@ VALUES = [None, True, False, 0, 1, -1, 2, 3, 7, 1.5, -0.0, 2**53 - 1, 2**53, -(2
           "18446744073709551616", "1ns", "2ns", "100fs", "sim", "formal", "steps", "result", "waves", "links", "open", "closed", "all", "ticks",
           "seconds", "link", "force", "sampled", "end", "posedge", "a.b", "a..b", "A", "a/b", "/a", "a/../b", "tb", "01xz", "\u0000", "é", [], {}, [""], ["tb"], [0.5, 1], [1, 0.5], [3, 0], [1, 2, 3],
           {"record": "forces#0"}, {"record": "forces#00"}, {"part": "result"}, {"signal": []}, {"signal": ["tb"], "axis": "sim", "at": "5"}, {"signal": ["tb"], "axis": "sim", "at": "5", "point": "end"},
-          {"signal": ["tb"], "axis": "formal", "at": 5}, {"path": ["tb"], "edge": "posedge"}, {"file": "a", "line": 0}]
+          {"signal": ["tb"], "axis": "formal", "at": 5}, {"path": ["tb"], "edge": "posedge"}, {"file": "a", "line": 0},
+          "fail", "failed", "deposit", "vpi", "reads", "candidate", "stream", "waveform", "39", "/args/0", "/args/00", "/first_error/time~1", "/~2", "/", "first_error",
+          {"part": "result", "pointer": "/first_error/time/steps"}, {"part": "result", "pointer": "/0"}, {"part": "waves", "pointer": ""}, {"part": "attempts", "pointer": 0}]
 
 
 def places(value, found):
@@ -92,7 +94,8 @@ def change_value(rng, raw, whole):
     if rng.random() < 0.2:
         del holder[key]
     elif rng.random() < 0.1 and isinstance(holder, dict):
-        holder[rng.choice(("at", "to", "n", "def", "end", "object", "source", "axis", "path", "told", "range", "point", "clock"))] = rng.choice(VALUES)
+        holder[rng.choice(("at", "to", "n", "def", "end", "object", "source", "axis", "path", "told", "range", "point", "clock",
+                           "parent", "pointer", "part", "role", "scopes", "result", "action", "by", "certainty"))] = rng.choice(VALUES)
     else:
         holder[key] = rng.choice(VALUES)
     lines[at] = json.dumps(value, ensure_ascii=False).encode()
@@ -173,6 +176,26 @@ class Samples(unittest.TestCase):
             to = link["to"]
             self.assertEqual(value(int(to["at"]), to["point"]) == "1", passed)
             self.assertEqual(value(int(to["at"]), "end") == "1", not passed)
+
+    def test_a_pause(self):
+        """The ends of a span have their value in the waveform, and what lies next to a span has x."""
+        folder = os.path.join(SAMPLES, "good", "paused.ksdb")
+        with open(os.path.join(folder, "manifest.json"), encoding="utf-8") as file:
+            before, after = json.load(file)["recorded"]
+        with open(os.path.join(folder, "waves", "paused.vcd"), encoding="utf-8") as file:
+            text = file.read()
+        changes, time = [], 0
+        for line in text[text.index("$enddefinitions"):].splitlines():
+            if line.startswith("#"):
+                time = int(line[1:])
+            elif line[1:] == "!":
+                changes.append((time, line[0]))
+
+        def end(at):
+            return [value for time, value in changes if time <= at][-1]
+
+        self.assertEqual([end(int(t)) for t in (before["from"], before["to"], after["from"], after["to"])], ["0", "1", "1", "0"])
+        self.assertEqual([end(int(t)) for t in (int(before["to"]) + 1, int(after["from"]) - 1)], ["x", "x"])
 
     def test_exit_codes(self):
         """Both programs end with the answer, and with 3 when they are called in a wrong way."""
@@ -268,7 +291,7 @@ class Samples(unittest.TestCase):
                 with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as out:
                     json.dump(whole, out)
                 lines = read_ksdb.read(path)
-                self.assertEqual((lines[0], len(lines)), ("open complete", 5), lines)
+                self.assertEqual((lines[0], len(lines)), ("open complete", 6), lines)
                 self.assertEqual(self.second(path), lines)
 
     def test_every_code_has_a_sample(self):
@@ -333,6 +356,33 @@ class Samples(unittest.TestCase):
                 if name != "one-file":
                     self.assertEqual(self.second(path), expected)
 
+    def test_where_a_pointer_leads(self):
+        """RFC 6901, in a part that is JSON. What leads to nothing is noted, and so is what is no pointer."""
+        path = os.path.join(self.work, "pointer.ksdb")
+        shutil.copytree(os.path.join(SAMPLES, "good", "slips.ksdb"), path)
+        put(path, "attachments/result.json", json.dumps({"list": [5, {"x": None}], "a/b": 1, "m~n": {"": 2}, "~1": 3, "z": 4}).encode())
+        with open(os.path.join(path, "links", "links.jsonl"), encoding="utf-8") as file:
+            header = file.readline()
+        with open(os.path.join(path, "manifest.json"), encoding="utf-8") as file:
+            manifest = json.load(file)
+        manifest["streams"][2]["records"] = 1
+        manifest["parts"].append({"id": "design", "role": "design", "external": True, "bytes": 1, "sha256": "0" * 64})
+        with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as file:
+            json.dump(manifest, file)
+        for part, pointers, note in (
+                ("result", ("", "/list", "/list/0", "/list/1/x", "/a~1b", "/m~0n/", "/~01", "/z"), None),
+                ("result", ("/", "/lis", "/list/2", "/list/-", "/list/00", "/list/-1", "/list/0/0", "/list/" + "9" * 5000, "/a/b", "/~1", "/z\0"), "ref-missing"),
+                ("result", ("list", "~0", "/~", "/m~n", "/a~2", 0, None, ["list"]), "ref-unknown"),
+                ("waves", ("", "/0"), "ref-missing"), ("attempts", ("/stream",), "ref-missing"), ("gone", ("/z",), "ref-missing"), ("gone", ("z",), "ref-unknown"),
+                ("design", ("", "/no"), None), ("design", ("no",), "ref-unknown")):
+            for pointer in pointers:
+                with self.subTest(part, pointer=str(pointer)[:20]):
+                    link = {"from": {"part": "result"}, "to": {"part": part, "pointer": pointer}, "relation": "reads", "certainty": "observed", "by": "t"}
+                    put(path, "links/links.jsonl", (header + json.dumps({"n": 0, "data": link}) + '\n{"end":1}\n').encode())
+                    lines = read_ksdb.read(path)
+                    self.assertEqual([x for x in lines if x.startswith("note") and x.endswith(" links")], [f"note {note} links"] if note else [])
+                    self.assertEqual(self.second(path), lines)
+
     def test_a_zero_in_a_name(self):
         """A name in JSON may hold U+0000, and does not end there."""
         path = os.path.join(self.work, "zero.ksdb")
@@ -371,8 +421,8 @@ class Samples(unittest.TestCase):
                 self.assertEqual("error log-gzip transactions" not in lines, good)
                 self.assertEqual(self.second(path), lines)
 
-    def test_a_damaged_archive(self):
-        """In whatever way an archive is packed and damaged, there is an answer."""
+    def test_archives(self):
+        """Stored and deflate are read. In whatever way an archive is packed and damaged, there is an answer."""
         rng, path = random.Random(SEED), os.path.join(self.work, "damaged.ksdb")
         with zipfile.ZipFile(os.path.join(SAMPLES, "good", "one-file.ksdb")) as archive:
             files = [(entry.filename, archive.read(entry)) for entry in archive.infolist()]
@@ -381,6 +431,10 @@ class Samples(unittest.TestCase):
             with zipfile.ZipFile(packed, "w") as archive:
                 for name, raw in files:
                     archive.writestr(zipfile.ZipInfo(name), raw, way)
+            with open(path, "wb") as file:
+                file.write(packed.getvalue())
+            known = way in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+            self.assertEqual(read_ksdb.read(path)[0], "open complete" if known else "open refused archive")
             for _ in range(200):
                 raw = bytearray(packed.getvalue())
                 raw[rng.randrange(len(raw))] ^= 1 << rng.randrange(8)
@@ -428,7 +482,7 @@ class Samples(unittest.TestCase):
         rng, seen = random.Random(SEED), {}
         pieces = [b'"', b"{", b"}", b"[", b"]", b",", b":", b"\n", b"0", b"-1", b"1.5", b"1e3", b"9007199254740992", b"null", b"true", b'""',
                   b'"sim"', b'"at":', b'"to":', b'"n":', b'"def":', b'"end":', b'"told":', b'"point":', b'"range":', b"\\u0000", b"\\ud800", b"\xff", b" ", b"-0", b"/", b"..", b"#"]
-        names = ["axes", "newer", "assert-force", "interrupted", "sampled", "force-bits", "antecedent", "uvm"]
+        names = ["axes", "newer", "slips", "assert-force", "interrupted", "sampled", "force-bits", "antecedent", "uvm", "paused"]
         for turn in range(CHANGES):
             source = os.path.join(SAMPLES, "good", rng.choice(names) + ".ksdb")
             path = os.path.join(self.work, "changed.ksdb")

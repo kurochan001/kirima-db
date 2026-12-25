@@ -16,21 +16,26 @@
 | `sampled` | クロックのエッジごとに変わる信号。結果はすべてエッジの前の値で説明が付き、後の値では付かない。1 クロック遅れて知らされる試行もある | `complete` |
 | `antecedent` | 含意の前件が 2 度一致した試行 | `complete` |
 | `force-bits` | 信号の一部のビットへの force と、連結への force | `complete` |
+| `deposit` | 信号に値を与えて保たない `deposit`。記録に `to` はない。値は作り物 | `complete` |
+| `paused` | `$dumpoff` が 40、`$dumpon` が 70 の波形と、`recorded` が示す 2 つの区間。値は作り物 | `complete` |
 | `uvm` | UVM 2020.3.1 が記録した 6 つのトランザクション。親があり、ログは gzip | `complete` |
 | `summary` | `keep` が `summary`。結果と、共有の置き場所にある設計情報 | `complete` |
 | `one-file` | `assert-force` を 1 つの ZIP にしたもの | `complete` |
+| `one-file-folders` | `summary` を 1 つの ZIP にしたもの。`zip -r` が作るような、フォルダーの項目もある | `complete` |
 | `axes` | すべての種類の軸、軸の対応、扱いに注意の要る名前。値は作り物 | `complete` |
-| `newer` | 後のプログラムが書きうるもの。今の読み手が知らない機能、役割、種類、行、項目、リンク。注記が 10 個 | `complete` |
+| `newer` | 後のプログラムが書きうるもの。今の読み手が知らない機能、役割、種類、行、項目、リンク。注記が 11 個 | `complete` |
+| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果と確かさ、何も指さない親と 2 つのポインター、区間のない波形。注記が 6 個 | `complete` |
 | `opened` | 書き手が動き始めたところ。1 つのログには見出しだけがあり、もう 1 つにはまだ何もない | `incomplete` |
 | `interrupted` | 書き手が行の途中で止まった | `incomplete` |
 
 ## 悪い見本
 
-`archive-outside` のほかは、同じ小さなデータベースに誤りを 1 つずつ入れたものです。結果と、3 行目と 4 行目に記録のあるログ `attempts` を持ちます。コロンの後の数は、ログの行です。
+符号が `archive` の 2 つのほかは、同じ小さなデータベースに誤りを 1 つずつ入れたものです。結果と、3 行目と 4 行目に記録のあるログ `attempts` を持ちます。コロンの後の数は、ログの行です。
 
 | 見本 | 誤り | 答え | 符号 |
 | --- | --- | --- | --- |
 | `archive-outside` | ZIP に `../outside.txt` という項目がある | `refused` | `archive` |
+| `archive-bzip2` | 項目を bzip2 で圧縮した ZIP | `refused` | `archive` |
 | `manifest-missing` | `manifest.json` がない | `refused` | `manifest-missing` |
 | `manifest-cut` | 台帳の最後の括弧がない | `refused` | `manifest-json` |
 | `manifest-twice` | `state` が 2 つあり、値が違う | `refused` | `manifest-json` |
@@ -39,6 +44,7 @@
 | `field-missing` | 台帳に `keep` がない | `refused` | `manifest-field` |
 | `field-wrong` | `bytes` が文字列 | `refused` | `manifest-field` |
 | `axis-unknown` | ログが、存在しない軸を指す | `refused` | `manifest-field` |
+| `part-without-stream` | ログが `parts` にあり、どのログの項目も指していない | `refused` | `manifest-field` |
 | `map-without-point` | サンプルからティックへの対応が、どちらの値かを示していない | `refused` | `manifest-field` |
 | `path-outside` | 部品のパスが `../result.json` | `refused` | `path` |
 | `path-absolute` | 部品のパスが `/tmp/result.json` | `refused` | `path` |
@@ -72,8 +78,8 @@
 
 | ファイル | もとにしたもの | 使う見本 |
 | --- | --- | --- |
-| `demo.sv`、`demo.fst`、`demo.jsonl`、`demo.coverage.json`、`result.json`、`design.json` | アサーション付きのアービターと、その出力への force | `assert-force`、`one-file`、`summary` |
+| `demo.sv`、`demo.fst`、`demo.jsonl`、`demo.coverage.json`、`result.json`、`design.json` | アサーション付きのアービターと、その出力への force | `assert-force`、`one-file`、`summary`、`one-file-folders`、`slips` |
 | `sampled.sv`、`sampled.vcd`、`sampled.jsonl` | 反転を繰り返す信号と、今の値と次の値についてのアサーション | `sampled` |
 | `antecedent.sv`、`antecedent.vcd`、`antecedent.jsonl` | 2 度出して 1 度しか答えのない要求 | `antecedent` |
-| `force_bits.sv`、`force_bits.vcd`、`force_bits.jsonl` | カウンターの一部への force | `force-bits` |
+| `force_bits.sv`、`force_bits.vcd`、`force_bits.jsonl` | カウンターの一部への force | `force-bits`、`slips` |
 | `uvm.jsonl` | アイテム 5 つのシーケンスを、UVM 2020.3.1 で記録したもの | `uvm` |

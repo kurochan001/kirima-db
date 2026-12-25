@@ -1,6 +1,7 @@
 open complete
 part waves waveform ok
 part attempts stream ok
+span waves sim from="0" to="150" scopes=[["tb"]]
 stream attempts assert.attempt 15 records, kept all
 record attempts#0 at="5" to="5" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
 record attempts#1 at="25" to="25" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}

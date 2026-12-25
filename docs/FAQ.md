@@ -23,7 +23,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), 11 good and 35 bad [samples](../samples/README.md), and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
 
 ### What does a run database add to a waveform?
 
@@ -104,6 +104,14 @@ So "q at 25" is not enough. A place that names a value of a simulation says `sam
 
 Both. A viewer shows at time `t` the value at the end of `t`. A link with `"point": "sampled"` means the last value before `t`: move the cursor to just before the edge. A few operands are not sampled at all, such as automatic variables of an assertion, and are read as they are (IEEE 1800-2023 16.5.1).
 
+### Why does the span end at 39 when $dumpoff ran at 40?
+
+Since the waveform no longer has the value at the end of 40. `$dumpoff` writes x for every variable at the end of its time, so what a viewer shows at 40 is that x. The last value that the file still gives is the one at the end of 39, and it is also the one that an assertion reads at 40.
+
+![The signal q in the design and in the waveform. $dumpoff runs at 40 and $dumpon at 70; in between the waveform holds x. The spans go from 0 to 39 and from 70 to 100.](diagrams/spans.svg)
+
+`$dumpon` writes the values at the end of its time, so the next span begins with it, at 70 ([section 4](spec/FORMAT.md#4-the-manifest)).
+
 ### Can I compare the time of a formal trace with a time of a simulation?
 
 Not directly. Samples and ticks lie on different axes, and the format forbids to compare them. If the manifest has an entry in `maps`, it says where sample `k` lies: at `scale × k + offset`, with the point ([maps](spec/FORMAT.md#maps)).
@@ -154,7 +162,7 @@ A pass is a verdict, and depends on the rules of a plan. The database has the ev
 
 ### My ZIP file is refused with archive. Why?
 
-Most often it has entries for folders, whose names end in `/`, or hidden files such as `.DS_Store`. Both break the rule for names. `zip -r` and the Finder add them. The [user manual](USER_MANUAL.md#hand-over-one-file) has a command that leaves them out.
+Most often it has hidden files, such as the `.DS_Store` of the Finder, whose names break the rule for paths. A password and another way of compression than deflate, such as LZMA, are refused too. The [user manual](USER_MANUAL.md#hand-over-one-file) has a command that makes a file which every reader takes.
 
 ### What happens with a kind of event that the reader does not know?
 
@@ -203,4 +211,4 @@ Name it with a first word of your own, such as `mytool.stall`, and declare its f
 
 ### How do I check a database that my program wrote?
 
-Read it with both readers. They must print the same lines, and the first must be `open complete`. Look at the notes too: `field-undeclared` and `ref-missing` are most often slips of the writer. What the readers do not check is the meaning: a `result` that section 7 does not list passes without a word.
+Read it with both readers. They must print the same lines, and the first must be `open complete`. Look at the notes too: `field-undeclared`, `value-unknown`, `ref-missing` and `span-unknown` are most often slips of the writer. What the readers do not check is the meaning: a `pass` where the assertion failed reads as well as a `fail`.

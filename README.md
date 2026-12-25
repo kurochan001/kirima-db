@@ -27,7 +27,7 @@ After a run fails, what is known about it is spread over several files. The wave
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
 
-The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found and corrected, and six questions about the format that are still open.
+The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found and corrected, and six questions about the format with their answers.
 
 ## Try it
 

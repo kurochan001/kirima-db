@@ -1,0 +1,19 @@
+open complete
+note ref-missing links
+note ref-missing transactions
+note ref-unknown links
+note span-unknown waves
+note value-unknown attempts
+note value-unknown links
+part waves waveform ok
+part result result ok
+part attempts stream ok
+part transactions stream ok
+part links stream ok
+stream attempts assert.attempt 1 records, kept all
+record attempts#0 at="10" to="20" data={"result":"failed"}
+stream transactions uvm.transaction 1 records, kept all
+record transactions#0 at="10" to="20" data={"name":"t","parent":7,"type":"item"}
+stream links link 2 records, kept all
+record links#0 data={"by":"t","certainty":"guess","from":{"record":"attempts#0"},"relation":"same_as","to":{"part":"result","pointer":"/no/such"}}
+record links#1 data={"by":"t","certainty":"derived","from":{"record":"attempts#0"},"relation":"same_as","to":{"part":"result","pointer":"first_error"}}

@@ -10,6 +10,7 @@ The SVG files are the sources: edit them directly. Each has its own styles and a
 | [force-and-failure](force-and-failure.svg) | Two failed attempts and the force that was held, from the sample `assert-force` | [README](../../README.md), [user manual](../USER_MANUAL.md#follow-a-failure) |
 | [manifest-map](manifest-map.svg) | What the members of a manifest name | [Format, section 4](../spec/FORMAT.md#4-the-manifest) |
 | [writer-steps](writer-steps.svg) | The five steps from open to closed | [Format, section 4](../spec/FORMAT.md#4-the-manifest), [user manual](../USER_MANUAL.md#write-a-small-database) |
+| [spans](spans.svg) | What a waveform with a pause holds, from the sample `paused` | [Format, section 4](../spec/FORMAT.md#4-the-manifest), [FAQ](../FAQ.md#why-does-the-span-end-at-39-when-dumpoff-ran-at-40) |
 | [sampled-and-end](sampled-and-end.svg) | The two values of a signal at a clock edge, from the sample `sampled` | [Format, section 5](../spec/FORMAT.md#two-values-at-one-time), [FAQ](../FAQ.md#why-does-one-time-have-two-values) |
 | [maps](maps.svg) | Where a sample of formal verification lies in two waveforms | [Format, section 5](../spec/FORMAT.md#maps) |
 | [log-lines](log-lines.svg) | The four kinds of line in a log | [Format, section 6](../spec/FORMAT.md#6-logs) |

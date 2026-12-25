@@ -45,5 +45,18 @@
    "records": 4,
    "kept": "all"
   }
+ ],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "78",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  }
  ]
 }

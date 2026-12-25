@@ -1,0 +1,87 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/run.vcd",
+   "axis": "sim",
+   "bytes": 669,
+   "sha256": "4e6ee8e825b70f0885c5a799d427ed7177ff09982bd66c16291d5860718cfdaf"
+  },
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 965,
+   "sha256": "a5a51ee85a33d048d0e5cbb428ef29e06a1d1d1f1c2e2ee799d752ecc20c4785"
+  },
+  {
+   "id": "attempts",
+   "role": "stream",
+   "path": "events/attempts.jsonl",
+   "bytes": 345,
+   "sha256": "3f4cb53a160d909d86df7f2475ed74abdb824f18b28cdc97d7874c1f64a2c96d"
+  },
+  {
+   "id": "transactions",
+   "role": "stream",
+   "path": "events/transactions.jsonl",
+   "bytes": 329,
+   "sha256": "7a2c5b7760d318a329b2e74fade62f6065bc1fffd99bd8f82dc2883a87691fa7"
+  },
+  {
+   "id": "links",
+   "role": "stream",
+   "path": "links/links.jsonl",
+   "bytes": 510,
+   "sha256": "11ae549e68136193937de38945b822b90f5e0842e120d7330fe7fa60f32ed057"
+  }
+ ],
+ "streams": [
+  {
+   "id": "attempts",
+   "kind": "assert.attempt",
+   "version": 1,
+   "axis": "sim",
+   "part": "attempts",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "transactions",
+   "kind": "uvm.transaction",
+   "version": 1,
+   "axis": "sim",
+   "part": "transactions",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "links",
+   "kind": "link",
+   "version": 1,
+   "part": "links",
+   "records": 2,
+   "kept": "all"
+  }
+ ]
+}

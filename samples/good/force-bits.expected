@@ -1,6 +1,7 @@
 open complete
 part waves waveform ok
 part forces stream ok
+span waves sim from="0" to="78" scopes=[["tb"]]
 stream forces force 4 records, kept all
 record forces#0 at="22" to="42" object=signal["tb","d","n"][3,0] data={"action":"force","after":"0100","by":"statement","value":"1010"}
 record forces#1 at="45" to="50" object=signal["tb","d","n"][7,7] data={"action":"force","after":"0","by":"statement","value":"1"}

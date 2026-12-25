@@ -28,6 +28,7 @@ open complete
 part waves waveform ok
 part design design ok
 …
+span waves sim from="0" to="1060" scopes=[["tb"]]
 stream attempts assert.attempt 2 records, kept some
 record attempts#0 at="285" to="325" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
 record attempts#1 at="335" to="375" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
@@ -45,6 +46,7 @@ The first line is the answer. The others say what stands behind it:
 | `error <code> <where>` | A part or a log that could not be read. `attempts:4` is line 4 of the log `attempts` |
 | `note <code> <where>` | Something that does not stop the reading |
 | `part <id> <role> <state>` | A file. The state is `ok`, `unreadable`, or `external` for a file that lies elsewhere |
+| `span <part> <axis> from=… to=…` | From when to when a waveform was recorded, both ends included |
 | `stream <id> <kind> <n> records, kept <kept>` | A log. `kept some` says that the writer left events out |
 | `record <id>#<n> …` | One event: its times, its object, its data |
 
@@ -153,7 +155,8 @@ What a program of your own has to mind:
 | Split a log at LF only | `str.splitlines` of Python splits at U+0085 and others too, and these may stand in a name |
 | Read times as whole numbers of any size | They go up to 2^64 − 1. A `Number` of JavaScript is exact only up to 2^53 |
 | Keep the path of an object as a list | A name may hold a dot. The program above joins the names only to print them |
-| Do not show a link with `candidate` as a cause | It may be wrong |
+| Do not show a link with `candidate`, or with a certainty that you do not know, as a cause | It may be wrong |
+| Look at `recorded` before you trust an x | `$dumpoff` writes x for every signal, and the x of the design looks the same |
 | Pass over members, kinds and lines that you do not know | A later writer may add them ([compatibility](spec/FORMAT.md#9-compatibility)) |
 
 ## Write a small database
@@ -186,6 +189,7 @@ manifest = {
         {"id": "forces", "role": "stream", "path": "events/forces.jsonl"},
     ],
     "streams": [{"id": "forces", "kind": "force", "version": 1, "axis": "sim", "part": "forces", "kept": "all"}],
+    "recorded": [{"part": "waves", "axis": "sim", "from": "0", "to": "78"}],  # the run ended at 78
 }
 log = [
     {"stream": "forces", "kind": "force", "version": 1, "axis": "sim", "fields": [
@@ -227,6 +231,7 @@ python3 tools/read_ksdb.py small.ksdb
 open complete
 part waves waveform ok
 part forces stream ok
+span waves sim from="0" to="78"
 stream forces force 1 records, kept all
 record forces#0 at="22" to="42" object=signal["tb","d","n"][3,0] data={"action":"force","by":"statement","value":"1010"}
 ```
@@ -239,7 +244,7 @@ A folder can be packed as one file, a ZIP archive with the same name ending:
 
 ```sh
 cp -r samples/good/assert-force.ksdb run.ksdb
-(cd run.ksdb && zip -X -D -r ../one.ksdb manifest.json . -x '.*' '*/.*')
+(cd run.ksdb && zip -X -r ../one.ksdb manifest.json . -x '.*' '*/.*')
 python3 tools/read_ksdb.py one.ksdb
 unzip one.ksdb -d back.ksdb
 ```
@@ -247,7 +252,6 @@ unzip one.ksdb -d back.ksdb
 | Option | Why |
 | --- | --- |
 | `manifest.json` before `.` | The manifest comes first in the archive |
-| `-D` | No entries for folders. Their names end in `/`, and a reader answers `archive` |
 | `-x '.*' '*/.*'` | No hidden files. The Finder of macOS leaves `.DS_Store`, whose name breaks the rule for paths |
 | `-X` | No user and group numbers of your machine |
 
@@ -260,12 +264,15 @@ Before you give a database to someone, look at what the tools wrote into their f
 | `refused manifest-missing` | Is the path the folder that holds `manifest.json`, and not the one above it? |
 | `refused manifest-json` | Was the file edited, or cut while it was copied? `python3 -m json.tool` shows the place, but not a member that stands twice |
 | `refused schema`, `refused feature` | A newer program wrote the database. Take a newer reader |
-| `refused manifest-field` | A member is missing, has a wrong value, or names an axis or a part that is not there. The writer has an error |
+| `refused manifest-field` | A member is missing, has a wrong value, or names an axis or a part that is not there. Or a log is in `parts` and not in `streams`. The writer has an error |
 | `refused path`, `refused duplicate-id` | The rules for paths and ids in [section 3](spec/FORMAT.md#3-the-folder). The writer has an error |
-| `refused archive` | An archive made without `-D`, with hidden files, or with a password. [Pack it again](#hand-over-one-file) |
+| `refused archive` | An archive with hidden files, with a password, or compressed in another way than deflate. [Pack it again](#hand-over-one-file) |
 | `error part-missing`, `part-size`, `part-digest` | The file was moved, edited, or not copied to its end. Take the original |
 | `error log-…` | The number after the colon is the line. The writer has an error, or the file was changed and its digest made right again |
 | `note not-closed` | The writer is still running, or it was stopped. The records up to the last whole line are good |
+| `note span-unknown` | The writer did not say what the waveform covers. An x in it may be a pause |
+| `note value-unknown` | A slip of the writer, or a newer program. A program that counts failures may miss events |
+| `note ref-missing`, `ref-unknown` | A link or a parent that leads to nothing: a slip of the writer, or a log that was cut or could not be read |
 | `note file-unlisted` | A file that the writer does not know of, such as `.DS_Store` |
 | `note kind-unknown`, `role-unknown`, … | A newer program, or a kind of your own. The rest is read |
 
@@ -296,7 +303,7 @@ The readers are there to check the format. They keep all records in memory, and 
 
 | What was read | Python | C++ |
 | --- | --- | --- |
-| A log of 2,000,000 attempts, 211 MB, or 12.8 MB with gzip | 50 s, 4.5 GiB of memory | 8 s, 3.7 GiB |
+| A log of 2,000,000 attempts, 211 MB, or 12.8 MB with gzip | About a minute, 4.5 GiB of memory | 8 s, 3.7 GiB |
 | A waveform of 1 GiB, for its digest | 0.8 s, 20 MiB | 8.5 s, 3.2 GiB |
 
 A program that works with large logs should take them line by line, as [the program above](#read-it-from-your-own-program) reads them, and keep only what it needs.

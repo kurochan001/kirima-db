@@ -1,0 +1,4 @@
+open complete
+part forces stream ok
+stream forces force 1 records, kept all
+record forces#0 at="20" object=signal["tb","dut","count"][3,0] data={"action":"deposit","by":"vpi","value":"1001"}
