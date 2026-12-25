@@ -1,0 +1,41 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "transactions",
+   "role": "stream",
+   "path": "events/transactions.jsonl.gz",
+   "bytes": 381,
+   "sha256": "60eea788dd0477aaf5c814360dc3f24b6227bb45494dcd22ef019ac738495e6a"
+  }
+ ],
+ "streams": [
+  {
+   "id": "transactions",
+   "kind": "uvm.transaction",
+   "version": 1,
+   "axis": "sim",
+   "part": "transactions",
+   "records": 6,
+   "kept": "all"
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [
+   "signed-manifest"
+  ],
+  "optional": [
+   "thumbnails"
+  ]
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns",
+   "color": "blue"
+  }
+ ],
+ "parts": [
+  {
+   "id": "preview",
+   "role": "thumbnail",
+   "path": "other/preview.bin",
+   "bytes": 2,
+   "sha256": "b413f47d13ee2fe6c845b2ee141af81de858df4ec549a58b7970bb96645bc8d2"
+  },
+  {
+   "id": "races",
+   "role": "stream",
+   "path": "events/races.jsonl",
+   "bytes": 288,
+   "sha256": "afae274dd6cc88162936607c2f281ed1fe669901f749e6ebc2f9ea46e0e3cb9e"
+  },
+  {
+   "id": "forces",
+   "role": "stream",
+   "path": "events/forces.jsonl",
+   "bytes": 341,
+   "sha256": "3dcd104d143594a6e2f255c11cb710e11ad42ed72d71474ee6cc837ec6a8a483"
+  },
+  {
+   "id": "links",
+   "role": "stream",
+   "path": "links/links.jsonl",
+   "bytes": 449,
+   "sha256": "6543e333f853a15d36e84e48fe194ffd0ec368ccef600a6bb70d06f8f9847c6a"
+  }
+ ],
+ "streams": [
+  {
+   "id": "races",
+   "kind": "race.pair",
+   "version": 1,
+   "axis": "sim",
+   "part": "races",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "forces",
+   "kind": "force",
+   "version": 2,
+   "axis": "sim",
+   "part": "forces",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "links",
+   "kind": "link",
+   "version": 1,
+   "part": "links",
+   "records": 2,
+   "kept": "all"
+  }
+ ],
+ "note": "a member that this version does not know"
+}

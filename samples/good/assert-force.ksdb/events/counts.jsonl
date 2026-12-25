@@ -1,0 +1,6 @@
+{"stream":"counts","kind":"assert.count","version":1,"axis":"sim","fields":[{"name":"result","type":"text"},{"name":"count","type":"uint"}]}
+{"def":0,"type":"assertion","path":["tb","a_gnt"],"source":{"file":"demo.sv","line":13}}
+{"n":0,"at":"55","to":"1045","object":0,"data":{"result":"pass","count":"18"}}
+{"n":1,"at":"25","to":"1055","object":0,"data":{"result":"vacuous","count":"84"}}
+{"n":2,"at":"5","to":"15","object":0,"data":{"result":"disabled","count":"2"}}
+{"end":3}

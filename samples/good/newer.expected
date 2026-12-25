@@ -1,0 +1,22 @@
+open complete
+note feature-append signed-manifest
+note feature-optional thumbnails
+note field-undeclared forces
+note file-unlisted other/readme.txt
+note kind-unknown races
+note kind-version forces
+note line-unknown forces
+note ref-missing links
+note ref-unknown links
+note role-unknown preview
+part preview thumbnail ok
+part races stream ok
+part forces stream ok
+part links stream ok
+stream races race.pair 1 records, kept all
+record races#0 at="5" data={"first":"w"}
+stream forces force 1 records, kept all
+record forces#0 at="1" to=null data={"action":"force","by":"statement","reason":"a new field","value":"1"}
+stream links link 2 records, kept all
+record links#0 data={"by":"t","certainty":"candidate","from":{"record":"forces#0"},"relation":"x","to":{"cell":"A1"}}
+record links#1 data={"by":"t","certainty":"candidate","from":{"record":"forces#1"},"relation":"x","to":{"part":"gone"}}

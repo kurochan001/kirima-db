@@ -1,0 +1,10 @@
+{"stream":"forces","kind":"force","version":1,"axis":"sim","fields":[{"name":"action","type":"text"},{"name":"value","type":"bits"},{"name":"by","type":"text"},{"name":"after","type":"bits","optional":true}]}
+{"def":0,"type":"signal","path":["tb","d","n"],"range":[3,0]}
+{"def":1,"type":"signal","path":["tb","d","n"],"range":[7,7]}
+{"def":2,"type":"signal","path":["tb","d","n"],"range":[1,0]}
+{"def":3,"type":"signal","path":["tb","d","m"]}
+{"n":0,"at":"22","to":"42","object":0,"source":{"file":"force_bits.sv","line":7},"data":{"action":"force","value":"1010","by":"statement","after":"0100"}}
+{"n":1,"at":"45","to":"50","object":1,"source":{"file":"force_bits.sv","line":7},"data":{"action":"force","value":"1","by":"statement","after":"0"}}
+{"n":2,"at":"52","to":"58","object":2,"source":{"file":"force_bits.sv","line":7},"data":{"action":"force","value":"10","by":"statement","after":"10"}}
+{"n":3,"at":"52","to":"58","object":3,"source":{"file":"force_bits.sv","line":7},"data":{"action":"force","value":"1","by":"statement","after":"0"}}
+{"end":4}

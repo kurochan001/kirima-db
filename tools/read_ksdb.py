@@ -1,0 +1,480 @@
+# Copyright (c) 2026 The kirima-db Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""Reads a run database (docs/spec/FORMAT.md) and prints what it holds.
+
+A reader for checking the format, with the standard library only. The other one,
+reader_cpp/ksdb_dump.cpp, was written from the same text and prints the same lines.
+"""
+import gzip
+import hashlib
+import json
+import math
+import os
+import re
+import stat
+import sys
+import tempfile
+import zipfile
+import zlib
+
+SCHEMA = "kirima-db.run/1"
+BIG = 2**53 - 1
+MAX_LINE = 1 << 20
+MAX_DEPTH = 64
+FEATURES = {"required": set(), "append": set(), "optional": set()}
+ROLES = {"stream", "waveform", "design", "result", "coverage", "formal", "log", "attachment"}
+KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "uvm.transaction": 1, "link": 1}
+RESERVED = ("index.sqlite", "extensions")
+COMPONENT = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*\Z")
+IDENT = re.compile(r"[a-z][a-z0-9_-]*\Z")
+KIND = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*\Z")
+TICKS = re.compile(r"(0|[1-9][0-9]{0,19})\Z")
+PRECISION = re.compile(r"(1|10|100)(s|ms|us|ns|ps|fs)\Z")
+DIGEST = re.compile(r"[0-9a-f]{64}\Z")
+
+
+class Number(float):
+    """A JSON number that keeps its text."""
+
+    def __new__(cls, text):
+        self = super().__new__(cls, text)
+        self.text = text
+        return self
+
+
+class Fault(Exception):
+    def __init__(self, code, line=None):
+        super().__init__(code)
+        self.code, self.line = code, line
+
+
+def _pairs(pairs):
+    made = dict(pairs)
+    if len(made) != len(pairs):
+        raise ValueError("a member twice")
+    return made
+
+
+def _refuse(text):
+    raise ValueError(text)
+
+
+def _depth_and_text(value, depth=0):
+    if isinstance(value, str):
+        value.encode("utf-8")  # a lone surrogate is an error
+    elif isinstance(value, Number):
+        if not math.isfinite(value):
+            raise ValueError("a number out of range")
+    elif isinstance(value, (dict, list)):
+        if depth >= MAX_DEPTH:
+            raise ValueError("too deep")
+        for key in value if isinstance(value, dict) else ():
+            key.encode("utf-8")
+        for part in value.values() if isinstance(value, dict) else value:
+            _depth_and_text(part, depth + 1)
+
+
+def parse(raw):
+    """One JSON text, by the rules of FORMAT.md section 2. ValueError if it is not one."""
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs, parse_constant=_refuse,
+                           parse_float=Number, parse_int=Number)
+    except RecursionError:
+        raise ValueError("too deep") from None
+    _depth_and_text(value)
+    return value
+
+
+def is_int(value, low=0, high=BIG):
+    return isinstance(value, Number) and re.fullmatch(r"-?[0-9]+", value.text) is not None and low <= int(value.text) <= high
+
+
+def text_of(value):
+    """The one spelling of a value in what this program prints."""
+    if isinstance(value, dict):
+        return "{" + ",".join(text_of(k) + ":" + text_of(value[k]) for k in sorted(value, key=lambda k: k.encode())) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(map(text_of, value)) + "]"
+    if isinstance(value, Number):
+        return value.text
+    if isinstance(value, str):
+        return '"' + "".join("\\" + c if c in '"\\' else f"\\u{ord(c):04x}" if ord(c) < 32 else c for c in value) + '"'
+    return {None: "null", True: "true", False: "false"}[value]
+
+
+def time_key(kind, value):
+    """What a time is compared by, or None when it is not a time of this kind of axis."""
+    if kind == "ticks":
+        return int(value) if isinstance(value, str) and TICKS.match(value) and int(value) < 2**64 else None
+    if kind == "samples":
+        return int(value.text) if is_int(value) else None
+    if kind in ("seconds", "quantity"):
+        return float(value) if isinstance(value, Number) else None
+    if kind == "superdense" and isinstance(value, list) and len(value) == 2 and isinstance(value[0], Number) and is_int(value[1]):
+        return (float(value[0]), int(value[1].text))
+    return None
+
+
+def good_path(path):
+    return isinstance(path, str) and 0 < len(path) <= 240 and all(COMPONENT.match(c) for c in path.split("/"))
+
+
+def good_names(value):
+    return isinstance(value, list) and len(value) > 0 and all(isinstance(v, str) and v for v in value)
+
+
+def good_source(value):
+    return (isinstance(value, dict) and isinstance(value.get("file"), str) and not value["file"].startswith("/")
+            and ".." not in value["file"].split("/") and is_int(value.get("line"), 1)
+            and ("column" not in value or is_int(value["column"], 1)))
+
+
+def good_range(value):
+    return isinstance(value, list) and len(value) == 2 and all(is_int(v, -BIG) for v in value)
+
+
+POINTS = ("sampled", "end")
+
+TYPES = {
+    "text": lambda v: isinstance(v, str),
+    "int": lambda v: is_int(v, -BIG),
+    "uint": lambda v: isinstance(v, str) and TICKS.match(v) is not None and int(v) < 2**64,
+    "number": lambda v: isinstance(v, Number),
+    "bool": lambda v: isinstance(v, bool),
+    "bits": lambda v: isinstance(v, str) and re.fullmatch(r"[01xz]+", v) is not None,
+    "json": lambda v: True,
+}
+
+
+class Reader:
+    def __init__(self, folder):
+        self.folder, self.lines, self.errors, self.notes = folder, [], [], []
+        self.records = {}
+
+    def error(self, code, where):
+        self.errors.append((code, where))
+
+    def note(self, code, where):
+        if (code, where) not in self.notes:
+            self.notes.append((code, where))
+
+    # -- the manifest ---------------------------------------------------------
+    def manifest(self):
+        path = os.path.join(self.folder, "manifest.json")
+        if os.path.islink(path) or not os.path.isfile(path):
+            raise Fault("manifest-missing")
+        with open(path, "rb") as file:
+            raw = file.read()
+        try:
+            m = parse(raw)
+        except ValueError:
+            raise Fault("manifest-json") from None
+        if not isinstance(m, dict):
+            raise Fault("manifest-json")
+        if m.get("schema") != SCHEMA:
+            raise Fault("schema")
+        features = m.get("features")
+        if not isinstance(features, dict) or any(
+                not isinstance(features.get(k), list) or not all(isinstance(f, str) and IDENT.match(f) for f in features[k]) for k in FEATURES):
+            raise Fault("manifest-field")
+        if set(features["required"]) - FEATURES["required"]:
+            raise Fault("feature")
+
+        def need(ok):
+            if not ok:
+                raise Fault("manifest-field")
+
+        need(m.get("state") in ("open", "closed"))
+        need(m.get("keep") in ("summary", "failure", "all"))
+        writer = m.get("writer")
+        need(isinstance(writer, dict) and all(isinstance(writer.get(k), str) and writer[k] for k in ("name", "version")))
+        need(all(isinstance(m.get(k), list) and all(isinstance(e, dict) for e in m[k]) for k in ("axes", "parts", "streams")))
+        need(all(isinstance(m.get(k, []), list) and all(isinstance(e, dict) for e in m.get(k, [])) for k in ("maps", "recorded")))
+        closed = m["state"] == "closed"
+        for part in m["parts"]:
+            need(isinstance(part.get("id"), str) and IDENT.match(part["id"]))
+            need(isinstance(part.get("role"), str) and IDENT.match(part["role"]))
+            need(isinstance(part.get("external", False), bool))
+            outside = part.get("external", False)
+            need("path" not in part if outside else isinstance(part.get("path"), str))
+            if closed or outside:
+                need(is_int(part.get("bytes")) and isinstance(part.get("sha256"), str) and DIGEST.match(part["sha256"]))
+        axes = {}
+        for axis in m["axes"]:
+            need(isinstance(axis.get("id"), str) and IDENT.match(axis["id"]))
+            kind = axis.get("kind")
+            need(kind in ("ticks", "samples", "seconds", "superdense", "quantity"))
+            need(kind != "ticks" or isinstance(axis.get("precision"), str) and PRECISION.match(axis["precision"]))
+            need(kind != "quantity" or all(isinstance(axis.get(k), str) and axis[k] for k in ("quantity", "unit")))
+            clock = axis.get("clock")
+            need("clock" not in axis or isinstance(clock, dict) and good_names(clock.get("path")) and clock.get("edge") in ("posedge", "negedge"))
+            axes.setdefault(axis["id"], kind)
+        parts = {}
+        for part in m["parts"]:
+            parts.setdefault(part["id"], part)
+        for part in m["parts"]:
+            need("axis" not in part or isinstance(part["axis"], str) and part["axis"] in axes)
+        for s in m["streams"]:
+            need(isinstance(s.get("id"), str) and IDENT.match(s["id"]))
+            need(isinstance(s.get("kind"), str) and KIND.match(s["kind"]))
+            need(is_int(s.get("version"), 1))
+            need("axis" not in s or isinstance(s["axis"], str) and s["axis"] in axes)
+            need(isinstance(s.get("part"), str) and s["part"] in parts and parts[s["part"]]["role"] == "stream"
+                 and not parts[s["part"]].get("external", False))
+            need(s.get("kept") in ("all", "some"))
+            need(not closed or is_int(s.get("records")))
+        for r in m.get("recorded", []):
+            need(isinstance(r.get("part"), str) and r["part"] in parts and isinstance(r.get("axis"), str) and r["axis"] in axes)
+            first, last = (time_key(axes[r["axis"]], r.get(k)) for k in ("from", "to"))
+            need(first is not None and last is not None and first <= last)
+            need("scopes" not in r or isinstance(r["scopes"], list) and all(good_names(n) for n in r["scopes"]))
+        for t in m.get("maps", []):
+            need(all(isinstance(t.get(k), str) and axes.get(t[k]) in ("ticks", "samples") for k in ("from", "to")))
+            need(is_int(t.get("scale"), 1) and is_int(t.get("offset"), -BIG))
+            need(t.get("point") in POINTS if "point" in t or (axes[t["from"]], axes[t["to"]]) == ("samples", "ticks") else True)
+        if any(not good_path(p["path"]) for p in m["parts"] if "path" in p):
+            raise Fault("path")
+        paths = [p["path"].lower() for p in m["parts"] if "path" in p]
+        if any(p.split("/")[0] in RESERVED + ("manifest.json",) for p in paths):
+            raise Fault("path")
+        used = [s["part"] for s in m["streams"]]
+        for ids in ([a["id"] for a in m["axes"]], [p["id"] for p in m["parts"]], [s["id"] for s in m["streams"]], paths, used):
+            if len(set(ids)) != len(ids):
+                raise Fault("duplicate-id")
+        self.m, self.axes, self.parts, self.closed = m, axes, parts, closed
+
+    # -- the files ------------------------------------------------------------
+    def part_bytes(self, part):
+        path = self.folder
+        for name in part["path"].split("/"):
+            path = os.path.join(path, name)
+            if os.path.islink(path):
+                raise Fault("part-missing")
+        if not os.path.isfile(path):
+            raise Fault("part-missing")
+        with open(path, "rb") as file:
+            raw = file.read()
+        if "bytes" in part and is_int(part["bytes"]) and len(raw) != int(part["bytes"].text):
+            raise Fault("part-size")
+        if "sha256" in part and hashlib.sha256(raw).hexdigest() != part["sha256"]:
+            raise Fault("part-digest")
+        return raw
+
+    def unlisted(self):
+        listed = {p["path"] for p in self.m["parts"] if "path" in p}
+        for root, folders, files in os.walk(self.folder):
+            for name in files + [f for f in folders if os.path.islink(os.path.join(root, f))]:
+                path = os.path.relpath(os.path.join(root, name), self.folder).replace(os.sep, "/")
+                if path not in listed and path != "manifest.json" and path.split("/")[0] not in RESERVED:
+                    self.note("file-unlisted", path)
+
+    # -- a log ----------------------------------------------------------------
+    def log(self, stream, raw):
+        path = self.parts[stream["part"]]["path"]
+        if path.endswith(".gz"):
+            try:
+                raw = gzip.decompress(raw)
+            except (OSError, EOFError, zlib.error):
+                raise Fault("log-gzip") from None
+        name = stream["id"]
+        whole, _, rest = raw.rpartition(b"\n")
+        lines = whole.split(b"\n") if raw.count(b"\n") else []
+        kind = self.axes.get(stream.get("axis"))
+        fields, objects, records, ended = None, {}, [], False
+        for number, line in enumerate(lines, 1):
+            if ended:
+                raise Fault("log-end", number)
+            try:
+                if len(line) > MAX_LINE:
+                    raise ValueError("too long")
+                v = parse(line)
+                if not isinstance(v, dict):
+                    raise ValueError("no object")
+            except ValueError:
+                raise Fault("log-line", number) from None
+            if number == 1:
+                fields = self.header(stream, v)
+            elif "n" in v:
+                records.append(self.record(name, v, kind, fields, objects, len(records), number))
+            elif "def" in v:
+                if not (is_int(v["def"]) and int(v["def"].text) == len(objects) and isinstance(v.get("type"), str) and IDENT.match(v["type"])
+                        and good_names(v.get("path")) and ("source" not in v or good_source(v["source"]))
+                        and ("range" not in v or good_range(v["range"]))):
+                    raise Fault("log-object", number)
+                objects[len(objects)] = v
+            elif "end" in v:
+                if not is_int(v["end"]) or int(v["end"].text) != len(records):
+                    raise Fault("log-end", number)
+                ended = True
+            else:
+                self.note("line-unknown", name)
+        if rest:
+            if self.closed:
+                raise Fault("log-end", len(lines) + 1)
+            self.note("cut-line", name)
+        if self.closed and not ended:
+            raise Fault("log-header" if not lines else "log-end", len(lines) + 1)
+        if self.closed and int(stream["records"].text) != len(records):
+            raise Fault("log-end", len(lines))
+        return objects, records
+
+    def header(self, stream, v):
+        ok = v.get("stream") == stream["id"] and v.get("kind") == stream["kind"] and v.get("axis") == stream.get("axis")
+        ok = ok and is_int(v.get("version"), 1) and int(v["version"].text) == int(stream["version"].text) and isinstance(v.get("fields"), list)
+        fields = {}
+        for f in v["fields"] if ok else ():
+            ok = ok and (isinstance(f, dict) and isinstance(f.get("name"), str) and f["name"] and f["name"] not in fields
+                         and isinstance(f.get("type"), str) and f["type"] in TYPES and isinstance(f.get("optional", False), bool))
+            if ok:
+                fields[f["name"]] = f
+        if not ok:
+            raise Fault("log-header", 1)
+        return fields
+
+    def record(self, name, v, kind, fields, objects, count, number):
+        if not is_int(v["n"]) or int(v["n"].text) != count:
+            raise Fault("log-number", number)
+        if "object" in v and not (is_int(v["object"]) and int(v["object"].text) in objects):
+            raise Fault("log-object", number)
+        first = time_key(kind, v["at"]) if "at" in v else None
+        if ("at" in v) != (kind is not None) or ("at" in v and first is None) or ("at" not in v and ("to" in v or "told" in v)):
+            raise Fault("log-time", number)
+        last = first
+        if v.get("to") is not None:
+            last = time_key(kind, v["to"])
+            if last is None or last < first:
+                raise Fault("log-time", number)
+        if "told" in v:
+            told = time_key(kind, v["told"])
+            if told is None or told < last:
+                raise Fault("log-time", number)
+        if ("region" in v and not (isinstance(v["region"], str) and v["region"])) or ("order" in v and not is_int(v["order"])):
+            raise Fault("log-time", number)
+        if "source" in v and not good_source(v["source"]):
+            raise Fault("log-field", number)
+        data = v.get("data", {})
+        if not isinstance(data, dict):
+            raise Fault("log-field", number)
+        for key, f in fields.items():
+            if key in data:
+                if not TYPES[f["type"]](data[key]):
+                    raise Fault("log-field", number)
+            elif not f.get("optional", False):
+                raise Fault("log-field", number)
+        if set(data) - set(fields):
+            self.note("field-undeclared", name)
+        return v
+
+    # -- links ----------------------------------------------------------------
+    def signal(self, ref):
+        if not good_names(ref.get("signal")) or "range" in ref and not good_range(ref["range"]):
+            return False
+        if "axis" not in ref and "at" not in ref:
+            return "point" not in ref
+        kind = self.axes.get(ref["axis"]) if isinstance(ref.get("axis"), str) else None
+        point = ref.get("point") in POINTS if "point" in ref else kind != "ticks"
+        return kind is not None and time_key(kind, ref.get("at")) is not None and point
+
+    def reference(self, name, ref):
+        if isinstance(ref, dict):
+            if isinstance(ref.get("record"), str):
+                stream, _, n = ref["record"].partition("#")
+                if stream not in self.records or not TICKS.match(n) or int(n) >= self.records[stream]:
+                    self.note("ref-missing", name)
+                return
+            if isinstance(ref.get("part"), str):
+                if ref["part"] not in self.parts:
+                    self.note("ref-missing", name)
+                return
+            if self.signal(ref) or good_source(ref.get("source")) or \
+                    isinstance(ref.get("run"), str) and DIGEST.match(ref["run"]):
+                return
+        self.note("ref-unknown", name)
+
+    # -- all ------------------------------------------------------------------
+    def read(self):
+        try:
+            self.manifest()
+        except Fault as fault:
+            return [f"open refused {fault.code}"]
+        m, out, links = self.m, [], []
+        if not self.closed:
+            self.note("not-closed", "manifest")
+        for kind in ("append", "optional"):
+            for f in m["features"][kind]:
+                if f not in FEATURES[kind]:
+                    self.note("feature-" + kind, f)
+        self.unlisted()
+        raw = {}
+        for part in m["parts"]:
+            if part["role"] not in ROLES:
+                self.note("role-unknown", part["id"])
+            state = "external"
+            if not part.get("external", False):
+                try:
+                    raw[part["id"]] = self.part_bytes(part)
+                    state = "ok"
+                except Fault as fault:
+                    self.error(fault.code, part["id"])
+                    state = "unreadable"
+            out.append(f"part {part['id']} {part['role']} {state}")
+        for s in m["streams"]:
+            if KINDS.get(s["kind"]) is None:
+                self.note("kind-unknown", s["id"])
+            elif int(s["version"].text) > KINDS[s["kind"]]:
+                self.note("kind-version", s["id"])
+            if s["part"] not in raw:
+                out.append(f"stream {s['id']} {s['kind']} unreadable")
+                continue
+            try:
+                objects, records = self.log(s, raw[s["part"]])
+            except Fault as fault:
+                self.error(fault.code, s["id"] + (f":{fault.line}" if fault.line else ""))
+                out.append(f"stream {s['id']} {s['kind']} unreadable")
+                continue
+            self.records[s["id"]] = len(records)
+            out.append(f"stream {s['id']} {s['kind']} {len(records)} records, kept {s['kept']}")
+            for r in records:
+                line = f"record {s['id']}#{r['n'].text}"
+                for key in ("at", "to", "told", "region", "order"):
+                    if key in r:
+                        line += f" {key}={text_of(r[key])}"
+                if "object" in r:
+                    o = objects[int(r["object"].text)]
+                    line += f" object={o['type']}{text_of(o['path'])}{text_of(o['range']) if 'range' in o else ''}"
+                out.append(line + " data=" + text_of(r.get("data", {})))
+                if s["kind"] == "link":
+                    links.append((s["id"], r))
+        for name, r in links:
+            for key in ("from", "to"):
+                self.reference(name, r.get("data", {}).get(key))
+        state = "complete" if self.closed and not self.errors else "incomplete"
+        return [f"open {state}"] + [f"error {c} {w}" for c, w in sorted(self.errors)] + \
+            [f"note {c} {w}" for c, w in sorted(self.notes, key=lambda n: (n[0], n[1].encode()))] + out
+
+
+def read(path):
+    """The lines for a database: a folder, or a file (a ZIP archive of one)."""
+    if os.path.isdir(path):
+        return Reader(path).read()
+    if not os.path.lexists(path) or not stat.S_ISREG(os.lstat(path).st_mode):
+        return ["open refused manifest-missing"]
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            with zipfile.ZipFile(path) as archive:
+                names = [i.filename for i in archive.infolist()]
+                if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names):
+                    return ["open refused archive"]
+                archive.extractall(folder)
+        except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError, NotImplementedError):
+            return ["open refused archive"]
+        return Reader(folder).read()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: read_ksdb.py <name>.ksdb")
+    lines = read(sys.argv[1])
+    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
+    print("\n".join(lines))
+    sys.exit(0 if lines[0] == "open complete" else 2 if lines[0].startswith("open refused") else 1)

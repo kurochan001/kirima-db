@@ -1,0 +1,4 @@
+{"stream":"links","kind":"link","version":1,"fields":[{"name":"from","type":"json"},{"name":"to","type":"json"},{"name":"relation","type":"text"},{"name":"certainty","type":"text"},{"name":"by","type":"text"}]}
+{"n":0,"data":{"from":{"record":"forces#0"},"to":{"cell":"A1"},"relation":"x","certainty":"candidate","by":"t"}}
+{"n":1,"data":{"from":{"record":"forces#1"},"to":{"part":"gone"},"relation":"x","certainty":"candidate","by":"t"}}
+{"end":2}

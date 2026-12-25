@@ -1,0 +1,9 @@
+{"k":"force","t":22,"l":7,"f":"force_bits.sv","x":"tb.d.n","range":[3,0],"v":"1010"}
+{"k":"release","t":42,"l":7,"f":"force_bits.sv","x":"tb.d.n","range":[3,0],"v":"0100"}
+{"k":"force","t":45,"l":7,"f":"force_bits.sv","x":"tb.d.n","range":[7,7],"v":"1"}
+{"k":"release","t":50,"l":7,"f":"force_bits.sv","x":"tb.d.n","range":[7,7],"v":"0"}
+{"k":"force","t":52,"l":7,"f":"force_bits.sv","x":"tb.d.n","range":[1,0],"v":"10"}
+{"k":"force","t":52,"l":7,"f":"force_bits.sv","x":"tb.d.m","v":"1"}
+{"k":"release","t":58,"l":7,"f":"force_bits.sv","x":"tb.d.n","range":[1,0],"v":"10"}
+{"k":"release","t":58,"l":7,"f":"force_bits.sv","x":"tb.d.m","v":"0"}
+{"k":"end","n":8}

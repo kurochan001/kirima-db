@@ -1,0 +1,8 @@
+{"stream":"links","kind":"link","version":1,"fields":[{"name":"from","type":"json"},{"name":"to","type":"json"},{"name":"relation","type":"text"},{"name":"certainty","type":"text"},{"name":"by","type":"text"}]}
+{"n":0,"data":{"from":{"record":"attempts#0"},"to":{"signal":["tb","q"],"axis":"sim","at":"5","point":"sampled"},"relation":"reads","certainty":"derived","by":"make_samples"}}
+{"n":1,"data":{"from":{"record":"attempts#1"},"to":{"signal":["tb","q"],"axis":"sim","at":"15","point":"sampled"},"relation":"reads","certainty":"derived","by":"make_samples"}}
+{"n":2,"data":{"from":{"record":"attempts#3"},"to":{"signal":["tb","q"],"axis":"sim","at":"25","point":"sampled"},"relation":"reads","certainty":"derived","by":"make_samples"}}
+{"n":3,"data":{"from":{"record":"attempts#5"},"to":{"signal":["tb","q"],"axis":"sim","at":"35","point":"sampled"},"relation":"reads","certainty":"derived","by":"make_samples"}}
+{"n":4,"data":{"from":{"record":"attempts#7"},"to":{"signal":["tb","q"],"axis":"sim","at":"45","point":"sampled"},"relation":"reads","certainty":"derived","by":"make_samples"}}
+{"n":5,"data":{"from":{"record":"attempts#9"},"to":{"signal":["tb","q"],"axis":"sim","at":"55","point":"sampled"},"relation":"reads","certainty":"derived","by":"make_samples"}}
+{"end":6}

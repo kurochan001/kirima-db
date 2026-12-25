@@ -1,0 +1,19 @@
+open complete
+part waves waveform ok
+part attempts stream ok
+stream attempts assert.attempt 15 records, kept all
+record attempts#0 at="5" to="5" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#1 at="25" to="25" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#2 at="35" to="35" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#3 at="45" to="45" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#4 at="55" to="55" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#5 at="15" to="65" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[{"at":"25","implication":0},{"at":"45","implication":0}],"expression":"ack","result":"fail"}
+record attempts#6 at="65" to="65" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#7 at="75" to="75" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#8 at="95" to="95" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#9 at="105" to="105" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#10 at="115" to="115" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#11 at="85" to="125" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[{"at":"95","implication":0}],"result":"pass"}
+record attempts#12 at="125" to="125" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#13 at="135" to="135" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}
+record attempts#14 at="145" to="145" region="Observed" object=assertion["tb","a_ack"] data={"antecedents":[],"result":"vacuous"}

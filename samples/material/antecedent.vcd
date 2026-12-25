@@ -1,0 +1,100 @@
+$date
+	2026-12-25 02:08:52 UTC
+$end
+$version
+	kirimasim 0.7.3
+	--wave=antecedent.vcd
+$end
+$timescale
+	1 ns
+$end
+$scope module tb $end
+$var reg 1 ! clk $end
+$var reg 1 " start $end
+$var reg 1 # req $end
+$var reg 1 $ ack $end
+$scope begin a_ack $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0!
+0"
+0#
+0$
+$end
+#5
+1!
+#10
+0!
+1"
+#15
+1!
+#20
+0!
+0"
+1#
+#25
+1!
+#30
+0!
+0#
+1$
+#35
+1!
+#40
+0!
+1#
+0$
+#45
+1!
+#50
+0!
+0#
+#55
+1!
+#60
+0!
+#65
+1!
+#70
+0!
+#75
+1!
+#80
+0!
+1"
+#85
+1!
+#90
+0!
+0"
+1#
+#95
+1!
+#100
+0!
+0#
+1$
+#105
+1!
+#110
+0!
+0$
+#115
+1!
+#120
+0!
+#125
+1!
+#130
+0!
+#135
+1!
+#140
+0!
+#145
+1!
+#150
+0!

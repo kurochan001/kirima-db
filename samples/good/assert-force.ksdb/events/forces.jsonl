@@ -1,0 +1,4 @@
+{"stream":"forces","kind":"force","version":1,"axis":"sim","fields":[{"name":"action","type":"text"},{"name":"value","type":"bits"},{"name":"by","type":"text"},{"name":"after","type":"bits","optional":true}]}
+{"def":0,"type":"signal","path":["tb","dut","gnt"]}
+{"n":0,"at":"300","to":"380","object":0,"source":{"file":"demo.sv","line":26},"data":{"action":"force","value":"0","by":"statement","after":"0"}}
+{"end":1}

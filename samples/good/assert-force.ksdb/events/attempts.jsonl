@@ -1,0 +1,5 @@
+{"stream":"attempts","kind":"assert.attempt","version":1,"axis":"sim","fields":[{"name":"result","type":"text"},{"name":"expression","type":"text","optional":true},{"name":"antecedents","type":"json","optional":true},{"name":"antecedents_left_out","type":"int","optional":true}]}
+{"def":0,"type":"assertion","path":["tb","a_gnt"],"source":{"file":"demo.sv","line":13}}
+{"n":0,"at":"285","to":"325","region":"Observed","object":0,"data":{"result":"fail","expression":"gnt"}}
+{"n":1,"at":"335","to":"375","region":"Observed","object":0,"data":{"result":"fail","expression":"gnt"}}
+{"end":2}

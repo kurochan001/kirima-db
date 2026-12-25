@@ -1,0 +1,14 @@
+{"k":"attempt","r":"fail","t1":5,"t0":5,"a":"tb.a_q","l":8,"f":"sampled.sv","e":"q"}
+{"k":"attempt","r":"pass","t1":15,"t0":15,"a":"tb.a_q"}
+{"k":"attempt","r":"pass","t1":5,"told":15,"t0":5,"a":"tb.a_future"}
+{"k":"force","t":22,"l":11,"f":"sampled.sv","x":"tb.d.n","v":"10100101"}
+{"k":"attempt","r":"fail","t1":25,"t0":25,"a":"tb.a_q","l":8,"f":"sampled.sv","e":"q"}
+{"k":"attempt","r":"pass","t1":15,"told":25,"t0":15,"a":"tb.a_future"}
+{"k":"attempt","r":"pass","t1":35,"t0":35,"a":"tb.a_q"}
+{"k":"attempt","r":"pass","t1":25,"told":35,"t0":25,"a":"tb.a_future"}
+{"k":"release","t":42,"l":11,"f":"sampled.sv","x":"tb.d.n","v":"10100101"}
+{"k":"attempt","r":"fail","t1":45,"t0":45,"a":"tb.a_q","l":8,"f":"sampled.sv","e":"q"}
+{"k":"attempt","r":"pass","t1":35,"told":45,"t0":35,"a":"tb.a_future"}
+{"k":"attempt","r":"pass","t1":55,"t0":55,"a":"tb.a_q"}
+{"k":"attempt","r":"pass","t1":45,"told":55,"t0":45,"a":"tb.a_future"}
+{"k":"end","n":13}

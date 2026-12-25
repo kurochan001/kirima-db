@@ -1,0 +1,6 @@
+{"stream":"links","kind":"link","version":1,"fields":[{"name":"from","type":"json"},{"name":"to","type":"json"},{"name":"relation","type":"text"},{"name":"certainty","type":"text"},{"name":"by","type":"text"}]}
+{"n":0,"data":{"from":{"record":"attempts#0"},"to":{"record":"forces#0"},"relation":"active_during","certainty":"derived","by":"make_samples"}}
+{"n":1,"data":{"from":{"record":"attempts#1"},"to":{"record":"forces#0"},"relation":"active_during","certainty":"derived","by":"make_samples"}}
+{"n":2,"data":{"from":{"record":"attempts#0"},"to":{"signal":["tb","gnt"],"axis":"sim","at":"325","point":"sampled"},"relation":"reads","certainty":"observed","by":"make_samples"}}
+{"n":3,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","pointer":"/first_error"},"relation":"same_as","certainty":"derived","by":"make_samples"}}
+{"end":4}

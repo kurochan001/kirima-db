@@ -1,0 +1,3 @@
+{"stream":"untimed","kind":"example.step","version":1,"fields":[{"name":"note","type":"text"},{"name":"x","type":"number","optional":true},{"name":"flag","type":"bool","optional":true},{"name":"bits","type":"bits","optional":true},{"name":"whole","type":"int","optional":true}]}
+{"n":0,"data":{"note":"no time"}}
+{"end":1}

@@ -1,0 +1,38 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "open",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "10ps"
+  }
+ ],
+ "parts": [
+  {
+   "id": "attempts",
+   "role": "stream",
+   "path": "events/attempts.jsonl"
+  }
+ ],
+ "streams": [
+  {
+   "id": "attempts",
+   "kind": "assert.attempt",
+   "version": 1,
+   "axis": "sim",
+   "part": "attempts",
+   "kept": "some"
+  }
+ ]
+}

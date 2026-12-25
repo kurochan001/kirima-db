@@ -1,0 +1,6 @@
+{"stream":"steps","kind":"example.step","version":1,"axis":"sim","fields":[{"name":"note","type":"text"},{"name":"x","type":"number","optional":true},{"name":"flag","type":"bool","optional":true},{"name":"bits","type":"bits","optional":true},{"name":"whole","type":"int","optional":true}]}
+{"def":0,"type":"signal","path":["tb","g[3]","a.b","名前","q\"\\"]}
+{"def":1,"type":"signal","path":["tb","s"],"source":{"file":"","line":1}}
+{"n":0,"at":"18446744073709551615","to":null,"region":"Re-NBA","order":7,"object":0,"data":{"note":"last tick\nof 64 bits","bits":"01xz"}}
+{"n":1,"at":"0","to":"0","object":1,"data":{"note":"","flag":false,"whole":-9007199254740991}}
+{"end":2}

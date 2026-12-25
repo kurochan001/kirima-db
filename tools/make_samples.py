@@ -1,0 +1,423 @@
+# Copyright (c) 2026 The kirima-db Authors
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+"""Makes samples/good and samples/bad, with what a reader must say of each.
+
+The expected lines come from the values that are written here, not from a reader.
+The same input gives the same bytes. usage: make_samples.py <folder>
+"""
+import gzip
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import zipfile
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MATERIAL = os.path.join(HERE, "samples", "material")
+
+
+def material(name):
+    with open(os.path.join(MATERIAL, name), "rb") as file:
+        return file.read()
+
+
+def compact(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def spelled(value):
+    """The spelling of the readers: sorted names, and \\u00XX for a control character."""
+    if isinstance(value, dict):
+        return "{" + ",".join(spelled(k) + ":" + spelled(value[k]) for k in sorted(value, key=lambda k: k.encode())) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(map(spelled, value)) + "]"
+    if isinstance(value, str):
+        inside = "".join(f"\\u{ord(c):04x}" if c in "\n\t" else compact(c)[1:-1] for c in value)
+        return f'"{inside}"'
+    return compact(value)
+
+
+FIELDS = {
+    "assert.attempt": [("result", "text", 0), ("expression", "text", 1), ("antecedents", "json", 1), ("antecedents_left_out", "int", 1)],
+    "assert.count": [("result", "text", 0), ("count", "uint", 0)],
+    "force": [("action", "text", 0), ("value", "bits", 0), ("by", "text", 0), ("after", "bits", 1)],
+    "uvm.transaction": [("name", "text", 0), ("type", "text", 0), ("parent", "int", 1), ("attributes", "json", 1)],
+    "link": [("from", "json", 0), ("to", "json", 0), ("relation", "text", 0), ("certainty", "text", 0), ("by", "text", 0)],
+}
+
+
+class Db:
+    def __init__(self, keep="all", state="closed"):
+        self.files, self.logs, self.expect_streams = {}, {}, []
+        self.m = {"schema": "kirima-db.run/1", "state": state, "keep": keep,
+                  "writer": {"name": "make_samples", "version": "1"},
+                  "features": {"required": [], "append": [], "optional": []},
+                  "axes": [], "parts": [], "streams": []}
+
+    def axis(self, **axis):
+        self.m["axes"].append(axis)
+
+    def part(self, id, role, path, raw, **more):
+        self.files[path] = raw
+        self.m["parts"].append({"id": id, "role": role, "path": path, **more})
+
+    def stream(self, id, kind, records, axis=None, objects=(), kept="all", path=None, version=1, fields=None,
+               before_end=(), end=True, cut=b""):
+        path = path or f"{'links' if kind == 'link' else 'events'}/{id}.jsonl"
+        header = {"stream": id, "kind": kind, "version": version, **({"axis": axis} if axis else {}),
+                  "fields": [{"name": n, "type": t, **({"optional": True} if o else {})} for n, t, o in fields or FIELDS[kind]]}
+        lines = [header, *({"def": i, **o} for i, o in enumerate(objects)), *({"n": i, **r} for i, r in enumerate(records)), *before_end]
+        lines += [{"end": len(records)}] if end else []
+        raw = "".join(compact(line) + "\n" for line in lines).encode() + cut
+        if path.endswith(".gz"):
+            packed = io.BytesIO()
+            with gzip.GzipFile(fileobj=packed, mode="wb", mtime=0, filename="") as out:
+                out.write(raw)
+            raw = packed.getvalue()
+        self.part(id, "stream", path, raw)
+        self.m["streams"].append({"id": id, "kind": kind, "version": version, **({"axis": axis} if axis else {}), "part": id,
+                                  "records": len(records), "kept": kept})
+        said = [f"stream {id} {kind} {len(records)} records, kept {kept}"]
+        for i, r in enumerate(records):
+            line = f"record {id}#{i}" + "".join(f" {k}={spelled(r[k])}" for k in ("at", "to", "told", "region", "order") if k in r)
+            if "object" in r:
+                o = objects[r["object"]]
+                line += f" object={o['type']}{spelled(o['path'])}{spelled(o['range']) if 'range' in o else ''}"
+            said.append(line + " data=" + spelled(r["data"]))
+        self.expect_streams += said
+
+    def seal(self):
+        for part in self.m["parts"]:
+            if "path" in part and part["path"] in self.files and self.m["state"] == "closed":
+                raw = self.files[part["path"]]
+                part.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        if self.m["state"] == "open":
+            for s in self.m["streams"]:
+                s.pop("records", None)
+        return self
+
+    def write(self, folder, manifest=None):
+        shutil.rmtree(folder, ignore_errors=True)
+        for path, raw in {**self.files, "manifest.json": manifest or (json.dumps(self.m, ensure_ascii=False, indent=1) + "\n").encode()}.items():
+            if raw is None:
+                continue
+            os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
+            with open(os.path.join(folder, path), "wb") as file:
+                file.write(raw)
+
+    def expected(self, state="complete", notes=()):
+        parts = [f"part {p['id']} {p['role']} {'external' if p.get('external') else 'ok'}" for p in self.m["parts"]]
+        return [f"open {state}", *(f"note {n}" for n in sorted(notes)), *parts, *self.expect_streams]
+
+
+def rows(name):
+    return [json.loads(line) for line in material(name).decode().splitlines()]
+
+
+def assert_force():
+    """A run of kirimasim 0.7.3 in which a force makes an assertion fail."""
+    db, log = Db(keep="failure"), rows("demo.jsonl")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("waves", "waveform", "waves/demo.fst", material("demo.fst"), axis="sim")
+    db.part("design", "design", "design/demo.json", material("design.json"))
+    db.part("result", "result", "attachments/result.json", material("result.json"))
+    db.part("coverage", "coverage", "attachments/coverage.json", material("demo.coverage.json"))
+    gnt = [{"type": "assertion", "path": ["tb", "a_gnt"], "source": {"file": "demo.sv", "line": 13}}]
+    attempts = [r for r in log if r["k"] == "attempt"]
+    db.stream("attempts", "assert.attempt", axis="sim", objects=gnt, kept="some", records=[
+        {"at": str(r["t0"]), "to": str(r["t1"]), "region": "Observed", "object": 0, "data": {"result": "fail", "expression": r["e"]}}
+        for r in attempts if r["r"] == "fail"])
+    counts = []
+    for result in ("pass", "vacuous", "disabled"):
+        of = [r for r in attempts if r["r"] == result]
+        counts.append({"at": str(min(r["t1"] for r in of)), "to": str(max(r["t1"] for r in of)), "object": 0,
+                       "data": {"result": result, "count": str(len(of))}})
+    db.stream("counts", "assert.count", axis="sim", objects=gnt, records=counts)
+    on, off = (next(r for r in log if r["k"] == k) for k in ("force", "release"))
+    db.stream("forces", "force", axis="sim", objects=[{"type": "signal", "path": on["x"].split(".")}], records=[
+        {"at": str(on["t"]), "to": str(off["t"]), "object": 0, "source": {"file": on["f"], "line": on["l"]},
+         "data": {"action": "force", "value": on["v"], "by": "statement", "after": off["v"]}}])
+    links = [{"data": {"from": {"record": f"attempts#{i}"}, "to": {"record": "forces#0"}, "relation": "active_during",
+                       "certainty": "derived", "by": "make_samples"}} for i in range(2)]
+    links.append({"data": {"from": {"record": "attempts#0"}, "to": {"signal": ["tb", "gnt"], "axis": "sim", "at": "325", "point": "sampled"},
+                           "relation": "reads", "certainty": "observed", "by": "make_samples"}})
+    links.append({"data": {"from": {"record": "attempts#0"}, "to": {"part": "result", "pointer": "/first_error"},
+                           "relation": "same_as", "certainty": "derived", "by": "make_samples"}})
+    db.stream("links", "link", links)
+    db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": "0", "to": "1060", "scopes": [["tb"]]}]
+    return db.seal()
+
+
+def sampled():
+    """At a clock edge a signal has two values. A property reads the one before the edge.
+
+    Every attempt of a_q rests on q as sampled, and the value at the end of the same time is the other one.
+    The attempts of a_future are told one clock after the time that they are judged for."""
+    db, log = Db(), rows("sampled.jsonl")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("waves", "waveform", "waves/sampled.vcd", material("sampled.vcd"), axis="sim")
+    names = ["a_q", "a_future"]
+    lines = {"a_q": 8, "a_future": 9}
+    attempts = [r for r in log if r["k"] == "attempt"]
+    records = []
+    for r in attempts:
+        record = {"at": str(r["t0"]), "to": str(r["t1"])}
+        if "told" in r:
+            record["told"] = str(r["told"])
+        data = {"result": r["r"], **({"expression": r["e"]} if "e" in r else {})}
+        records.append({**record, "region": "Observed", "object": names.index(r["a"].split(".")[1]), "data": data})
+    db.stream("attempts", "assert.attempt", records, axis="sim", kept="some", objects=[  # one had not ended
+        {"type": "assertion", "path": ["tb", n], "source": {"file": "sampled.sv", "line": lines[n]}} for n in names])
+    db.stream("links", "link", [
+        {"data": {"from": {"record": f"attempts#{i}"}, "to": {"signal": ["tb", "q"], "axis": "sim", "at": str(r["t1"]), "point": "sampled"},
+                  "relation": "reads", "certainty": "derived", "by": "make_samples"}} for i, r in enumerate(attempts) if r["a"] == "tb.a_q"])
+    db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": "0", "to": "62", "scopes": [["tb"]]}]
+    return db.seal()
+
+
+def antecedent():
+    """One attempt in which the antecedent matched twice. The second match is the one without an answer.
+
+    The log comes from kirimasim 0.7.3 with its extension of VPI, cbKirimasimAssertionAntecedent, before a release had it."""
+    db, log = Db(), rows("antecedent.jsonl")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("waves", "waveform", "waves/antecedent.vcd", material("antecedent.vcd"), axis="sim")
+    records = [{"at": str(r["t0"]), "to": str(r["t1"]), "region": "Observed", "object": 0,
+                "data": {"result": r["r"], **({"expression": r["e"]} if "e" in r else {}),
+                         "antecedents": [{"implication": i, "at": str(t)} for i, t in r["ante"]]}}
+               for r in log if r["k"] == "attempt"]
+    db.stream("attempts", "assert.attempt", records, axis="sim", objects=[
+        {"type": "assertion", "path": ["tb", "a_ack"], "source": {"file": "antecedent.sv", "line": 6}}])
+    db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": "0", "to": "150", "scopes": [["tb"]]}]
+    return db.seal()
+
+
+def force_bits():
+    """Forces of some bits, and of a concatenation, which is one record for each signal in it."""
+    db, log = Db(), rows("force_bits.jsonl")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("waves", "waveform", "waves/force_bits.vcd", material("force_bits.vcd"), axis="sim")
+    objects, records, held = [], [], {}
+    for r in log[:-1]:
+        thing = {"type": "signal", "path": r["x"].split("."), **({"range": r["range"]} if "range" in r else {})}
+        if thing not in objects:
+            objects.append(thing)
+        key = objects.index(thing)
+        if r["k"] == "force":
+            held[key] = len(records)
+            records.append({"at": str(r["t"]), "to": None, "object": key, "source": {"file": r["f"], "line": r["l"]},
+                            "data": {"action": "force", "value": r["v"], "by": "statement"}})
+        else:
+            record = records[held.pop(key)]
+            record["to"], record["data"]["after"] = str(r["t"]), r["v"]
+    db.stream("forces", "force", records, axis="sim", objects=objects)
+    return db.seal()
+
+
+def uvm():
+    """Transactions that UVM 2020.3.1 recorded through its own interface, in a compressed log."""
+    db, log = Db(), rows("uvm.jsonl")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    opened = [r for r in log if r["k"] == "tr_open"]
+    number = {r["id"]: i for i, r in enumerate(opened)}
+    closed = {r["id"]: str(r["t"]) for r in log if r["k"] == "tr_close"}
+    parent = {r["to"]: number[r["from"]] for r in log if r["k"] == "tr_link"}
+    records = []
+    for r in opened:
+        data = {"name": r["name"], "type": r["type"]}
+        if r["id"] in parent:
+            data["parent"] = parent[r["id"]]
+        attributes = [{"name": a["n"], "value": a["v"], "format": "text" if a["n"] == "label" else "hex"}
+                      for a in log if a["k"] == "attr" and a["id"] == r["id"]]
+        records.append({"at": str(r["t"]), "to": closed.get(r["id"]), "object": 0, "data": {**data, "attributes": attributes}})
+    db.stream("transactions", "uvm.transaction", records, axis="sim", path="events/transactions.jsonl.gz",
+              objects=[{"type": "component", "path": ["uvm_test_top", "sqr"]}])
+    return db.seal()
+
+
+def interrupted():
+    """The writer stopped in the middle of a line."""
+    db = Db(state="open")
+    db.axis(id="sim", kind="ticks", precision="10ps")
+    db.stream("attempts", "assert.attempt", axis="sim", kept="some", end=False, cut=b'{"n":2,"at":"30","obj',
+              objects=[{"type": "assertion", "path": ["tb", "a"]}],
+              records=[{"at": str(10 * i), "to": str(10 * i + 5), "object": 0, "data": {"result": "fail"}} for i in range(2)])
+    return db.seal()
+
+
+def axes():
+    """Each kind of axis, a map between two of them, and names that need care."""
+    db = Db()
+    db.axis(id="sim", kind="ticks", precision="1ps")
+    db.axis(id="formal", kind="samples", clock={"path": ["tb", "clk"], "edge": "posedge"})
+    db.axis(id="spice", kind="seconds")
+    db.axis(id="fmi", kind="superdense")
+    db.axis(id="temperature", kind="quantity", quantity="temperature", unit="degC")
+    db.m["maps"] = [{"from": "formal", "to": "sim", "scale": 10, "offset": 5, "point": "sampled"}]
+    fields = [("note", "text", 0), ("x", "number", 1), ("flag", "bool", 1), ("bits", "bits", 1), ("whole", "int", 1)]
+    odd = [{"type": "signal", "path": ["tb", "g[3]", "a.b", "名前", 'q"\\']}, {"type": "signal", "path": ["tb", "s"], "source": {"file": "", "line": 1}}]
+    db.stream("steps", "example.step", fields=fields, axis="sim", objects=odd, records=[
+        {"at": "18446744073709551615", "to": None, "region": "Re-NBA", "order": 7, "object": 0, "data": {"note": "last tick\nof 64 bits", "bits": "01xz"}},
+        {"at": "0", "to": "0", "object": 1, "data": {"note": "", "flag": False, "whole": -9007199254740991}}])
+    db.stream("samples", "example.step", fields=fields, axis="formal", records=[{"at": 0, "to": 3, "data": {"note": "k"}}])
+    db.stream("points", "example.step", fields=fields, axis="spice", records=[
+        {"at": 1.03e-09, "to": 1.5e-09, "data": {"note": "V(out)", "x": 0.1}}, {"at": 2.5, "data": {"note": "s", "x": -1e-300}}])
+    db.stream("events", "example.step", fields=fields, axis="fmi", records=[
+        {"at": [0.5, 0], "to": [0.5, 2], "data": {"note": "event iterations"}}])
+    db.stream("sweep", "example.step", fields=fields, axis="temperature", records=[{"at": -40, "to": 125.0, "data": {"note": "range"}}])
+    db.stream("untimed", "example.step", fields=fields, records=[{"data": {"note": "no time"}}])
+    return db.seal()
+
+
+def newer():
+    """What a later writer may add without a new schema."""
+    db = Db()
+    db.m["features"].update(append=["signed-manifest"], optional=["thumbnails"])
+    db.m["note"] = "a member that this version does not know"
+    db.axis(id="sim", kind="ticks", precision="1ns", color="blue")
+    db.part("preview", "thumbnail", "other/preview.bin", b"\0\1")
+    deepest = []
+    for _ in range(62):  # with the record, 64 levels: the most there may be
+        deepest = [deepest]
+    db.stream("races", "race.pair", axis="sim", fields=[("first", "text", 0)], records=[{"at": "5", "data": {"first": "w"}, "extra": deepest}])
+    db.stream("forces", "force", version=2, axis="sim", before_end=[{"checkpoint": 1}],
+              records=[{"at": "1", "to": None, "data": {"action": "force", "value": "1", "by": "statement", "reason": "a new field"}}])
+    db.stream("links", "link", [{"data": {"from": {"record": "forces#0"}, "to": {"cell": "A1"}, "relation": "x", "certainty": "candidate", "by": "t"}},
+                                {"data": {"from": {"record": "forces#1"}, "to": {"part": "gone"}, "relation": "x", "certainty": "candidate", "by": "t"}}])
+    db.files["other/readme.txt"] = b"not in the manifest\n"
+    db.files["extensions/latency/extension.json"] = b"{}\n"
+    return db.seal()
+
+
+def summary():
+    """What is kept of a run that passed, with the design in a shared store."""
+    db = Db(keep="summary")
+    db.part("result", "result", "attachments/result.json", material("result.json"))
+    raw = material("design.json")
+    db.m["parts"].append({"id": "design", "role": "design", "external": True, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+    return db.seal()
+
+
+def base():
+    db = Db()
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("result", "result", "attachments/result.json", b"{}\n")
+    db.stream("attempts", "assert.attempt", axis="sim", objects=[{"type": "assertion", "path": ["tb", "a"]}],
+              records=[{"at": "10", "to": "20", "object": 0, "data": {"result": "fail"}}, {"at": "30", "to": "40", "object": 0, "data": {"result": "pass"}}])
+    return db.seal()
+
+
+def bad():
+    """name -> (database, manifest bytes or None, the lines before the parts). One fault in each."""
+    made = {}
+    log = "events/attempts.jsonl"
+
+    def manifest(name, change, code):
+        db = base()
+        change(db.m)
+        made[name] = db, None, [f"open refused {code}"]
+
+    def text(name, old, new, code):
+        db = base()
+        raw = json.dumps(db.m, indent=1) + "\n"
+        assert old in raw, name
+        made[name] = db, raw.replace(old, new, 1).encode(), [f"open refused {code}"]
+
+    def file(name, path, raw, code):
+        db = base()
+        db.files[path] = raw
+        made[name] = db, None, ["open incomplete", f"error {code}"]
+
+    def line(name, old, new, code):
+        db = base()
+        assert db.files[log].count(old) == 1, name
+        db.files[log] = db.files[log].replace(old, new)
+        made[name] = db.seal(), None, ["open incomplete", f"error {code}"]
+
+    text("manifest-twice", '"state": "closed",', '"state": "closed",\n "state": "open",', "manifest-json")
+    text("manifest-cut", "\n}\n", "\n", "manifest-json")
+    text("schema-newer", "kirima-db.run/1", "kirima-db.run/2", "schema")
+    manifest("feature-required", lambda m: m["features"]["required"].append("encrypted"), "feature")
+    manifest("field-missing", lambda m: m.pop("keep"), "manifest-field")
+    manifest("field-wrong", lambda m: m["parts"][0].update(bytes="3"), "manifest-field")
+    manifest("axis-unknown", lambda m: m["streams"][0].update(axis="simulation"), "manifest-field")
+    manifest("map-without-point", lambda m: (m["axes"].append({"id": "formal", "kind": "samples"}), m.update(
+        maps=[{"from": "formal", "to": "sim", "scale": 10, "offset": 5}])), "manifest-field")
+    manifest("path-outside", lambda m: m["parts"][0].update(path="../result.json"), "path")
+    manifest("path-absolute", lambda m: m["parts"][0].update(path="/tmp/result.json"), "path")
+    manifest("part-twice", lambda m: m["parts"].append({**m["parts"][0], "path": "attachments/second.json"}), "duplicate-id")
+    manifest("path-case", lambda m: m["parts"].append({**m["parts"][0], "id": "second", "path": "attachments/RESULT.json"}), "duplicate-id")
+    file("part-missing", "attachments/result.json", None, "part-missing result")
+    file("part-longer", "attachments/result.json", b"{ }\n", "part-size result")
+    file("part-changed", "attachments/result.json", b"[]\n", "part-digest result")
+    line("log-not-json", b'"at":"30"', b'"at":30"', "log-line attempts:4")
+    line("log-nan", b'"at":"30"', b'"at":NaN', "log-line attempts:4")
+    line("log-other-stream", b'"stream":"attempts"', b'"stream":"attempt"', "log-header attempts:1")
+    line("log-gap", b'"n":1', b'"n":2', "log-number attempts:4")
+    line("log-object-unknown", b'"to":"40","object":0', b'"to":"40","object":1', "log-object attempts:4")
+    line("log-time-number", b'"at":"30"', b'"at":30', "log-time attempts:4")
+    line("log-time-backwards", b'"to":"40"', b'"to":"29"', "log-time attempts:4")
+    line("log-told-early", b'"to":"40"', b'"to":"40","told":"39"', "log-time attempts:4")
+    line("log-time-65-bits", b'"at":"30"', b'"at":"18446744073709551616"', "log-time attempts:4")
+    line("log-order-54-bits", b'"at":"30"', b'"order":9007199254740992,"at":"30"', "log-time attempts:4")
+    line("log-too-deep", b'"at":"30"', b'"x":' + b"[" * 64 + b"]" * 64 + b',"at":"30"', "log-line attempts:4")
+    line("log-field-missing", b'{"result":"pass"}', b"{}", "log-field attempts:4")
+    line("log-no-end", b'{"end":2}\n', b"", "log-end attempts:5")
+    line("log-end-count", b'{"end":2}\n', b'{"end":3}\n', "log-end attempts:5")
+    line("log-after-end", b'{"end":2}\n', b'{"end":2}\n{"note":1}\n', "log-end attempts:6")
+    line("log-cut", b'{"end":2}\n', b'{"end":2}', "log-end attempts:5")
+    db = base()
+    db.m["parts"][1]["path"] = log + ".gz"
+    db.files[log + ".gz"] = db.files.pop(log)
+    made["log-not-gzip"] = db.seal(), None, ["open incomplete", "error log-gzip attempts"]
+    return made
+
+
+def archive(folder, path, extra=()):
+    names = sorted(os.path.relpath(os.path.join(r, f), folder).replace(os.sep, "/") for r, _, fs in os.walk(folder) for f in fs)
+    names.sort(key=lambda n: n != "manifest.json")
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as out:
+        for name in names:
+            with open(os.path.join(folder, name), "rb") as file:
+                out.writestr(zipfile.ZipInfo(name), file.read())
+        for name, raw in extra:
+            out.writestr(zipfile.ZipInfo(name), raw)
+
+
+def make(root):
+    def say(folder, name, lines):
+        with open(os.path.join(root, folder, name + ".expected"), "w", encoding="utf-8", newline="\n") as file:
+            file.write("\n".join(lines) + "\n")
+
+    for folder in ("good", "bad"):
+        shutil.rmtree(os.path.join(root, folder), ignore_errors=True)
+        os.makedirs(os.path.join(root, folder))
+    good = {
+        "assert-force": (assert_force(), "complete", ()),
+        "sampled": (sampled(), "complete", ()),
+        "antecedent": (antecedent(), "complete", ()),
+        "force-bits": (force_bits(), "complete", ()),
+        "uvm": (uvm(), "complete", ()),
+        "summary": (summary(), "complete", ()),
+        "axes": (axes(), "complete", [f"kind-unknown {s}" for s in ("steps", "samples", "points", "events", "sweep", "untimed")]),
+        "newer": (newer(), "complete", ("feature-append signed-manifest", "feature-optional thumbnails", "role-unknown preview",
+                                        "kind-unknown races", "kind-version forces", "line-unknown forces", "field-undeclared forces",
+                                        "ref-unknown links", "ref-missing links", "file-unlisted other/readme.txt")),
+        "interrupted": (interrupted(), "incomplete", ("not-closed manifest", "cut-line attempts")),
+    }
+    for name, (db, state, notes) in good.items():
+        db.write(os.path.join(root, "good", name + ".ksdb"))
+        say("good", name, db.expected(state, notes))
+    archive(os.path.join(root, "good", "assert-force.ksdb"), os.path.join(root, "good", "one-file.ksdb"))
+    say("good", "one-file", good["assert-force"][0].expected())
+    for name, (db, manifest, lines) in bad().items():
+        db.write(os.path.join(root, "bad", name + ".ksdb"), manifest)
+        say("bad", name, lines)
+    archive(os.path.join(root, "good", "summary.ksdb"), os.path.join(root, "bad", "archive-outside.ksdb"), [("../outside.txt", b"x")])
+    say("bad", "archive-outside", ["open refused archive"])
+
+
+if __name__ == "__main__":
+    make(sys.argv[1] if len(sys.argv) == 2 else sys.exit("usage: make_samples.py <folder>"))

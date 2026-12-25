@@ -1,0 +1,23 @@
+open complete
+part waves waveform ok
+part attempts stream ok
+part links stream ok
+stream attempts assert.attempt 11 records, kept some
+record attempts#0 at="5" to="5" region="Observed" object=assertion["tb","a_q"] data={"expression":"q","result":"fail"}
+record attempts#1 at="15" to="15" region="Observed" object=assertion["tb","a_q"] data={"result":"pass"}
+record attempts#2 at="5" to="5" told="15" region="Observed" object=assertion["tb","a_future"] data={"result":"pass"}
+record attempts#3 at="25" to="25" region="Observed" object=assertion["tb","a_q"] data={"expression":"q","result":"fail"}
+record attempts#4 at="15" to="15" told="25" region="Observed" object=assertion["tb","a_future"] data={"result":"pass"}
+record attempts#5 at="35" to="35" region="Observed" object=assertion["tb","a_q"] data={"result":"pass"}
+record attempts#6 at="25" to="25" told="35" region="Observed" object=assertion["tb","a_future"] data={"result":"pass"}
+record attempts#7 at="45" to="45" region="Observed" object=assertion["tb","a_q"] data={"expression":"q","result":"fail"}
+record attempts#8 at="35" to="35" told="45" region="Observed" object=assertion["tb","a_future"] data={"result":"pass"}
+record attempts#9 at="55" to="55" region="Observed" object=assertion["tb","a_q"] data={"result":"pass"}
+record attempts#10 at="45" to="45" told="55" region="Observed" object=assertion["tb","a_future"] data={"result":"pass"}
+stream links link 6 records, kept all
+record links#0 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#0"},"relation":"reads","to":{"at":"5","axis":"sim","point":"sampled","signal":["tb","q"]}}
+record links#1 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#1"},"relation":"reads","to":{"at":"15","axis":"sim","point":"sampled","signal":["tb","q"]}}
+record links#2 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#3"},"relation":"reads","to":{"at":"25","axis":"sim","point":"sampled","signal":["tb","q"]}}
+record links#3 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#5"},"relation":"reads","to":{"at":"35","axis":"sim","point":"sampled","signal":["tb","q"]}}
+record links#4 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#7"},"relation":"reads","to":{"at":"45","axis":"sim","point":"sampled","signal":["tb","q"]}}
+record links#5 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#9"},"relation":"reads","to":{"at":"55","axis":"sim","point":"sampled","signal":["tb","q"]}}

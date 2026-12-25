@@ -1,0 +1,154 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ps"
+  },
+  {
+   "id": "formal",
+   "kind": "samples",
+   "clock": {
+    "path": [
+     "tb",
+     "clk"
+    ],
+    "edge": "posedge"
+   }
+  },
+  {
+   "id": "spice",
+   "kind": "seconds"
+  },
+  {
+   "id": "fmi",
+   "kind": "superdense"
+  },
+  {
+   "id": "temperature",
+   "kind": "quantity",
+   "quantity": "temperature",
+   "unit": "degC"
+  }
+ ],
+ "parts": [
+  {
+   "id": "steps",
+   "role": "stream",
+   "path": "events/steps.jsonl",
+   "bytes": 678,
+   "sha256": "139526ffd1f55adb8499ab2ca9665e0f4cf9172ec908812c833ab97bedc63523"
+  },
+  {
+   "id": "samples",
+   "role": "stream",
+   "path": "events/samples.jsonl",
+   "bytes": 347,
+   "sha256": "327570b31e0b32b0754b9289a99f84db69ac943eefcc1f5bb96cae67bfcb309e"
+  },
+  {
+   "id": "points",
+   "role": "stream",
+   "path": "events/points.jsonl",
+   "bytes": 420,
+   "sha256": "79c108a38e7adf791ef1461866d6b6ac7fdefc3098c267b19ef48bf2ec564ec5"
+  },
+  {
+   "id": "events",
+   "role": "stream",
+   "path": "events/events.jsonl",
+   "bytes": 370,
+   "sha256": "c80c9bcba90a007ec56b8e2931f84aecddd663372ff6ffa2bddb59265497700d"
+  },
+  {
+   "id": "sweep",
+   "role": "stream",
+   "path": "events/sweep.jsonl",
+   "bytes": 360,
+   "sha256": "97c1bc0d0c6a7d46686ee03b671f4589817fc8316bb1d9e7ed0be4a4c79fe27e"
+  },
+  {
+   "id": "untimed",
+   "role": "stream",
+   "path": "events/untimed.jsonl",
+   "bytes": 323,
+   "sha256": "ed53d2aeab7c37be03680c6e3b139da27f5ea9d06198c7c32da98f63f36136fc"
+  }
+ ],
+ "streams": [
+  {
+   "id": "steps",
+   "kind": "example.step",
+   "version": 1,
+   "axis": "sim",
+   "part": "steps",
+   "records": 2,
+   "kept": "all"
+  },
+  {
+   "id": "samples",
+   "kind": "example.step",
+   "version": 1,
+   "axis": "formal",
+   "part": "samples",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "points",
+   "kind": "example.step",
+   "version": 1,
+   "axis": "spice",
+   "part": "points",
+   "records": 2,
+   "kept": "all"
+  },
+  {
+   "id": "events",
+   "kind": "example.step",
+   "version": 1,
+   "axis": "fmi",
+   "part": "events",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "sweep",
+   "kind": "example.step",
+   "version": 1,
+   "axis": "temperature",
+   "part": "sweep",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "untimed",
+   "kind": "example.step",
+   "version": 1,
+   "part": "untimed",
+   "records": 1,
+   "kept": "all"
+  }
+ ],
+ "maps": [
+  {
+   "from": "formal",
+   "to": "sim",
+   "scale": 10,
+   "offset": 5,
+   "point": "sampled"
+  }
+ ]
+}

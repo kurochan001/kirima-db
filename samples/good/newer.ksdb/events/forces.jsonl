@@ -1,0 +1,4 @@
+{"stream":"forces","kind":"force","version":2,"axis":"sim","fields":[{"name":"action","type":"text"},{"name":"value","type":"bits"},{"name":"by","type":"text"},{"name":"after","type":"bits","optional":true}]}
+{"n":0,"at":"1","to":null,"data":{"action":"force","value":"1","by":"statement","reason":"a new field"}}
+{"checkpoint":1}
+{"end":1}

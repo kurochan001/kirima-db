@@ -1,0 +1,32 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "summary",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [],
+ "parts": [
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 965,
+   "sha256": "a5a51ee85a33d048d0e5cbb428ef29e06a1d1d1f1c2e2ee799d752ecc20c4785"
+  },
+  {
+   "id": "design",
+   "role": "design",
+   "external": true,
+   "bytes": 1768,
+   "sha256": "568e8416f804c2a2c8d00ed070ec6d44e6fca174faf8b47be2abbcefe9c8a41d"
+  }
+ ],
+ "streams": []
+}

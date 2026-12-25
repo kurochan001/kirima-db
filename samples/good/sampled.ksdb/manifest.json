@@ -1,0 +1,77 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/sampled.vcd",
+   "axis": "sim",
+   "bytes": 690,
+   "sha256": "43a91ed83d229dc6677692e1682235deb2f7ea2d0935f90ddfafdfb2bd6f9bfa"
+  },
+  {
+   "id": "attempts",
+   "role": "stream",
+   "path": "events/attempts.jsonl",
+   "bytes": 1506,
+   "sha256": "d5da8e14585e3e02f2992965631f56b7af0d1644bffcc679803e01b4ea2a6085"
+  },
+  {
+   "id": "links",
+   "role": "stream",
+   "path": "links/links.jsonl",
+   "bytes": 1282,
+   "sha256": "c2d622fba2230e807ac6da0d7806beb999ae5a8e24246adb8b5ec4b98b91b1dc"
+  }
+ ],
+ "streams": [
+  {
+   "id": "attempts",
+   "kind": "assert.attempt",
+   "version": 1,
+   "axis": "sim",
+   "part": "attempts",
+   "records": 11,
+   "kept": "some"
+  },
+  {
+   "id": "links",
+   "kind": "link",
+   "version": 1,
+   "part": "links",
+   "records": 6,
+   "kept": "all"
+  }
+ ],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "62",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  }
+ ]
+}

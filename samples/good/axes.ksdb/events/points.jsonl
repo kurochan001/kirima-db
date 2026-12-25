@@ -1,0 +1,4 @@
+{"stream":"points","kind":"example.step","version":1,"axis":"spice","fields":[{"name":"note","type":"text"},{"name":"x","type":"number","optional":true},{"name":"flag","type":"bool","optional":true},{"name":"bits","type":"bits","optional":true},{"name":"whole","type":"int","optional":true}]}
+{"n":0,"at":1.03e-09,"to":1.5e-09,"data":{"note":"V(out)","x":0.1}}
+{"n":1,"at":2.5,"data":{"note":"s","x":-1e-300}}
+{"end":2}

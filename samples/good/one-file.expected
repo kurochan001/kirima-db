@@ -1,0 +1,23 @@
+open complete
+part waves waveform ok
+part design design ok
+part result result ok
+part coverage coverage ok
+part attempts stream ok
+part counts stream ok
+part forces stream ok
+part links stream ok
+stream attempts assert.attempt 2 records, kept some
+record attempts#0 at="285" to="325" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
+record attempts#1 at="335" to="375" region="Observed" object=assertion["tb","a_gnt"] data={"expression":"gnt","result":"fail"}
+stream counts assert.count 3 records, kept all
+record counts#0 at="55" to="1045" object=assertion["tb","a_gnt"] data={"count":"18","result":"pass"}
+record counts#1 at="25" to="1055" object=assertion["tb","a_gnt"] data={"count":"84","result":"vacuous"}
+record counts#2 at="5" to="15" object=assertion["tb","a_gnt"] data={"count":"2","result":"disabled"}
+stream forces force 1 records, kept all
+record forces#0 at="300" to="380" object=signal["tb","dut","gnt"] data={"action":"force","after":"0","by":"statement","value":"0"}
+stream links link 4 records, kept all
+record links#0 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#0"},"relation":"active_during","to":{"record":"forces#0"}}
+record links#1 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#1"},"relation":"active_during","to":{"record":"forces#0"}}
+record links#2 data={"by":"make_samples","certainty":"observed","from":{"record":"attempts#0"},"relation":"reads","to":{"at":"325","axis":"sim","point":"sampled","signal":["tb","gnt"]}}
+record links#3 data={"by":"make_samples","certainty":"derived","from":{"record":"attempts#0"},"relation":"same_as","to":{"part":"result","pointer":"/first_error"}}

@@ -1,0 +1,130 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "failure",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/demo.fst",
+   "axis": "sim",
+   "bytes": 710,
+   "sha256": "4d17dfabd05923a984fc2bec0dc9ad6e2f3d712818410220c415a0ed2f332a85"
+  },
+  {
+   "id": "design",
+   "role": "design",
+   "path": "design/demo.json",
+   "bytes": 1768,
+   "sha256": "568e8416f804c2a2c8d00ed070ec6d44e6fca174faf8b47be2abbcefe9c8a41d"
+  },
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 965,
+   "sha256": "a5a51ee85a33d048d0e5cbb428ef29e06a1d1d1f1c2e2ee799d752ecc20c4785"
+  },
+  {
+   "id": "coverage",
+   "role": "coverage",
+   "path": "attachments/coverage.json",
+   "bytes": 220,
+   "sha256": "dfa910855754d25d198172f2a06edb13655749fe42ccb2728f788c8c36d76516"
+  },
+  {
+   "id": "attempts",
+   "role": "stream",
+   "path": "events/attempts.jsonl",
+   "bytes": 589,
+   "sha256": "0b46919269258deaca03dfd0dcb3bf7e9396712eb70a654b57ee8d5a07717dc5"
+  },
+  {
+   "id": "counts",
+   "role": "stream",
+   "path": "events/counts.jsonl",
+   "bytes": 480,
+   "sha256": "10fa312046339efa661a56a55cf384fc4d36a8241065806a2a18c861f4150ac7"
+  },
+  {
+   "id": "forces",
+   "role": "stream",
+   "path": "events/forces.jsonl",
+   "bytes": 417,
+   "sha256": "3c0174de5b437ff346eafcf7b8747a91bdd1e7fb3ad8d4c095806a534e4f600c"
+  },
+  {
+   "id": "links",
+   "role": "stream",
+   "path": "links/links.jsonl",
+   "bytes": 849,
+   "sha256": "89b68f6fe8dd8cecd96ea01eb4ce04a679d7808818b24bc291bac79fa1db17ee"
+  }
+ ],
+ "streams": [
+  {
+   "id": "attempts",
+   "kind": "assert.attempt",
+   "version": 1,
+   "axis": "sim",
+   "part": "attempts",
+   "records": 2,
+   "kept": "some"
+  },
+  {
+   "id": "counts",
+   "kind": "assert.count",
+   "version": 1,
+   "axis": "sim",
+   "part": "counts",
+   "records": 3,
+   "kept": "all"
+  },
+  {
+   "id": "forces",
+   "kind": "force",
+   "version": 1,
+   "axis": "sim",
+   "part": "forces",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "links",
+   "kind": "link",
+   "version": 1,
+   "part": "links",
+   "records": 4,
+   "kept": "all"
+  }
+ ],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "1060",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  }
+ ]
+}

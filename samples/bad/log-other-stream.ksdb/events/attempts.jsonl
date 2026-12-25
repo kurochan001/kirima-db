@@ -1,0 +1,5 @@
+{"stream":"attempt","kind":"assert.attempt","version":1,"axis":"sim","fields":[{"name":"result","type":"text"},{"name":"expression","type":"text","optional":true},{"name":"antecedents","type":"json","optional":true},{"name":"antecedents_left_out","type":"int","optional":true}]}
+{"def":0,"type":"assertion","path":["tb","a"]}
+{"n":0,"at":"10","to":"20","object":0,"data":{"result":"fail"}}
+{"n":1,"at":"30","to":"40","object":0,"data":{"result":"pass"}}
+{"end":2}

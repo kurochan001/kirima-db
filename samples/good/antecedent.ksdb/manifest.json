@@ -1,0 +1,62 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/antecedent.vcd",
+   "axis": "sim",
+   "bytes": 589,
+   "sha256": "c56c298b71d5cb495c239123f9ca1dea4c32b1b16352de65de16986394117526"
+  },
+  {
+   "id": "attempts",
+   "role": "stream",
+   "path": "events/attempts.jsonl",
+   "bytes": 2054,
+   "sha256": "c4d6eb2c84f881b4056135ca38edfa74c4f63753259e79e802f8e8c112c10137"
+  }
+ ],
+ "streams": [
+  {
+   "id": "attempts",
+   "kind": "assert.attempt",
+   "version": 1,
+   "axis": "sim",
+   "part": "attempts",
+   "records": 15,
+   "kept": "all"
+  }
+ ],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "150",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  }
+ ]
+}

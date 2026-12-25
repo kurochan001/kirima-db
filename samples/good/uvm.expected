@@ -1,0 +1,9 @@
+open complete
+part transactions stream ok
+stream transactions uvm.transaction 6 records, kept all
+record transactions#0 at="12" to="105" object=component["uvm_test_top","sqr"] data={"attributes":[],"name":"s","type":"Begin_No_Parent, Link"}
+record transactions#1 at="12" to="25" object=component["uvm_test_top","sqr"] data={"attributes":[{"format":"text","name":"label","value":"Transactions"},{"format":"hex","name":"addr","value":"10"},{"format":"hex","name":"data","value":"0"}],"name":"it","parent":0,"type":"Begin_End, Link"}
+record transactions#2 at="25" to="45" object=component["uvm_test_top","sqr"] data={"attributes":[{"format":"text","name":"label","value":"Transactions"},{"format":"hex","name":"addr","value":"11"},{"format":"hex","name":"data","value":"25"}],"name":"it","parent":0,"type":"Begin_End, Link"}
+record transactions#3 at="45" to="65" object=component["uvm_test_top","sqr"] data={"attributes":[{"format":"text","name":"label","value":"Transactions"},{"format":"hex","name":"addr","value":"12"},{"format":"hex","name":"data","value":"4a"}],"name":"it","parent":0,"type":"Begin_End, Link"}
+record transactions#4 at="65" to="85" object=component["uvm_test_top","sqr"] data={"attributes":[{"format":"text","name":"label","value":"Transactions"},{"format":"hex","name":"addr","value":"13"},{"format":"hex","name":"data","value":"6f"}],"name":"it","parent":0,"type":"Begin_End, Link"}
+record transactions#5 at="85" to="105" object=component["uvm_test_top","sqr"] data={"attributes":[{"format":"text","name":"label","value":"Transactions"},{"format":"hex","name":"addr","value":"14"},{"format":"hex","name":"data","value":"94"}],"name":"it","parent":0,"type":"Begin_End, Link"}

@@ -1,0 +1,7 @@
+open incomplete
+note cut-line attempts
+note not-closed manifest
+part attempts stream ok
+stream attempts assert.attempt 2 records, kept some
+record attempts#0 at="0" to="5" object=assertion["tb","a"] data={"result":"fail"}
+record attempts#1 at="10" to="15" object=assertion["tb","a"] data={"result":"fail"}

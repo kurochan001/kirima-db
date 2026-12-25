@@ -1,0 +1,27 @@
+open complete
+note kind-unknown events
+note kind-unknown points
+note kind-unknown samples
+note kind-unknown steps
+note kind-unknown sweep
+note kind-unknown untimed
+part steps stream ok
+part samples stream ok
+part points stream ok
+part events stream ok
+part sweep stream ok
+part untimed stream ok
+stream steps example.step 2 records, kept all
+record steps#0 at="18446744073709551615" to=null region="Re-NBA" order=7 object=signal["tb","g[3]","a.b","名前","q\"\\"] data={"bits":"01xz","note":"last tick\u000aof 64 bits"}
+record steps#1 at="0" to="0" object=signal["tb","s"] data={"flag":false,"note":"","whole":-9007199254740991}
+stream samples example.step 1 records, kept all
+record samples#0 at=0 to=3 data={"note":"k"}
+stream points example.step 2 records, kept all
+record points#0 at=1.03e-09 to=1.5e-09 data={"note":"V(out)","x":0.1}
+record points#1 at=2.5 data={"note":"s","x":-1e-300}
+stream events example.step 1 records, kept all
+record events#0 at=[0.5,0] to=[0.5,2] data={"note":"event iterations"}
+stream sweep example.step 1 records, kept all
+record sweep#0 at=-40 to=125.0 data={"note":"range"}
+stream untimed example.step 1 records, kept all
+record untimed#0 data={"note":"no time"}
