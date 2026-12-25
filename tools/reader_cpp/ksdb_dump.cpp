@@ -34,8 +34,8 @@ struct Json {
     bool flag = false;
     string text;  // the value of a string, or the spelling of a number
     std::vector<Json> list;
-    std::map<string, Json> dict;  // by the bytes of the name
-    const Json* get(const char* name) const {
+    std::map<string, Json, std::less<>> dict;  // by the bytes of the name, which may hold a zero
+    const Json* get(string_view name) const {
         if (kind != Dict) return nullptr;
         const auto at = dict.find(name);
         return at == dict.end() ? nullptr : &at->second;
@@ -713,7 +713,7 @@ private:
         const Json* data = v.get("data");
         if ((v.get("source") && !source(v.get("source"))) || (data && data->kind != Json::Dict)) throw Fault{"log-field", line};
         for (const auto& [name, f] : fields) {
-            const Json* d = data ? data->get(name.c_str()) : nullptr;
+            const Json* d = data ? data->get(name) : nullptr;
             if (d ? !fits(f.type, *d) : !f.optional) throw Fault{"log-field", line};
         }
         if (data)

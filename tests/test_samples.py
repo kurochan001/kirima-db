@@ -333,6 +333,18 @@ class Samples(unittest.TestCase):
                 if name != "one-file":
                     self.assertEqual(self.second(path), expected)
 
+    def test_a_zero_in_a_name(self):
+        """A name in JSON may hold U+0000, and does not end there."""
+        path = os.path.join(self.work, "zero.ksdb")
+        shutil.copytree(os.path.join(SAMPLES, "good", "assert-force.ksdb"), path)
+        for name, answer in (("a\0b", "open complete"), ("a", "open incomplete")):
+            log = [{"stream": "attempts", "kind": "assert.attempt", "version": 1, "axis": "sim", "fields": [{"name": "a\0b", "type": "int"}]},
+                   *({"n": n, "at": "1", "data": {name: n}} for n in (0, 1)), {"end": 2}]
+            put(path, "events/attempts.jsonl", "".join(json.dumps(line) + "\n" for line in log).encode())
+            lines = read_ksdb.read(path)
+            self.assertEqual(lines[0], answer)
+            self.assertEqual(self.second(path), lines)
+
     def test_what_is_gzip(self):
         """RFC 1952 as zlib reads it, for both readers."""
         name = "events/transactions.jsonl.gz"
