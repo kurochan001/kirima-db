@@ -1,8 +1,9 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """The samples, read by two readers. Needs a C++20 compiler (CXX, or c++) and zlib."""
-import filecmp
+import gzip
 import hashlib
+import io
 import json
 import os
 import random
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, "tools"))
@@ -19,11 +21,40 @@ import make_samples  # noqa: E402
 import read_ksdb  # noqa: E402
 
 SAMPLES = os.path.join(HERE, "samples")
-CHANGES = int(os.environ.get("KSDB_CHANGES", "3000"))
+CHANGES, SEED = (int(os.environ.get(name, usual)) for name, usual in (("KSDB_CHANGES", "3000"), ("KSDB_SEED", "1")))
 
 
 def files_of(folder):
     return sorted(os.path.relpath(os.path.join(r, f), folder) for r, _, fs in os.walk(folder) for f in fs)
+
+
+def content(folder, name):
+    """What a file says. Another zlib may pack one log into other bytes, with another size and digest in the manifest."""
+    with open(os.path.join(folder, name), "rb") as file:
+        raw = file.read()
+    if name.endswith(".gz") and raw.startswith(b"\x1f\x8b"):
+        return gzip.decompress(raw)
+    if name.endswith("manifest.json") and b'.gz"' in raw:
+        manifest = json.loads(raw)
+        for part in manifest["parts"]:
+            if part["path"].endswith(".gz"):
+                del part["bytes"], part["sha256"]
+        return manifest
+    return raw
+
+
+def put(path, name, raw):
+    """Writes a file of a database, with its size and digest where the manifest gives them."""
+    with open(os.path.join(path, name), "wb") as file:
+        file.write(raw)
+    if name != "manifest.json":
+        with open(os.path.join(path, "manifest.json"), encoding="utf-8") as file:
+            manifest = json.load(file)
+        for part in manifest["parts"]:
+            if part.get("path") == name and "sha256" in part:
+                part.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+        with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as file:
+            json.dump(manifest, file)
 
 
 VALUES = [None, True, False, 0, 1, -1, 2, 3, 7, 1.5, -0.0, 2**53 - 1, 2**53, -(2**53), 10**30, "", "0", "1", "00", "-1", "325", "18446744073709551615",
@@ -81,14 +112,14 @@ class Samples(unittest.TestCase):
     def second(self, path):
         done = subprocess.run([self.program, path], capture_output=True, timeout=20)
         self.assertIn(done.returncode, (0, 1, 2), done.stderr)
-        return done.stdout.decode().splitlines()
+        return done.stdout.decode().split("\n")[:-1]
 
     def cases(self, folder):
         for name in sorted(os.listdir(os.path.join(SAMPLES, folder))):
             if name.endswith(".expected"):
                 path = os.path.join(SAMPLES, folder, name.removesuffix(".expected") + ".ksdb")
                 with open(os.path.join(SAMPLES, folder, name), encoding="utf-8") as file:
-                    yield path, file.read().splitlines()
+                    yield path, file.read().split("\n")[:-1]
 
     def test_the_samples_are_what_the_program_makes(self):
         made = os.path.join(self.work, "made")
@@ -96,7 +127,9 @@ class Samples(unittest.TestCase):
         for folder in ("good", "bad"):
             mine, theirs = os.path.join(made, folder), os.path.join(SAMPLES, folder)
             self.assertEqual(files_of(mine), files_of(theirs))
-            self.assertEqual(filecmp.cmpfiles(mine, theirs, files_of(mine), shallow=False)[1:], ([], []))
+            for name in files_of(mine):
+                with self.subTest(name):
+                    self.assertEqual(content(mine, name), content(theirs, name))
 
     def test_good(self):
         for path, expected in self.cases("good"):
@@ -141,6 +174,15 @@ class Samples(unittest.TestCase):
             self.assertEqual(value(int(to["at"]), to["point"]) == "1", passed)
             self.assertEqual(value(int(to["at"]), "end") == "1", not passed)
 
+    def test_exit_codes(self):
+        """Both programs end with the answer, and with 3 when they are called in a wrong way."""
+        python = [sys.executable, os.path.join(HERE, "tools", "read_ksdb.py")]
+        for code, arguments in ((0, ["good/summary.ksdb"]), (1, ["good/interrupted.ksdb"]), (2, ["bad/schema-newer.ksdb"]), (3, []), (3, ["a", "b"])):
+            for program in (python, [self.program]):
+                with self.subTest(code, program=os.path.basename(program[-1])):
+                    done = subprocess.run([*program, *(os.path.join(SAMPLES, a) for a in arguments)], capture_output=True, timeout=20)
+                    self.assertEqual(done.returncode, code)
+
     def test_the_examples_in_the_text(self):
         for name in ("FORMAT.md", "FORMAT.ja.md"):
             with self.subTest(name), open(os.path.join(HERE, "docs", "spec", name), encoding="utf-8") as file:
@@ -160,11 +202,100 @@ class Samples(unittest.TestCase):
                 self.assertEqual((lines[0], len(lines)), ("open complete", 5), lines)
                 self.assertEqual(self.second(path), lines)
 
-    def test_a_folder_without_a_manifest(self):
+    def test_an_empty_folder(self):
         empty = os.path.join(self.work, "empty.ksdb")
         os.makedirs(empty)
         self.assertEqual(read_ksdb.read(empty), ["open refused manifest-missing"])
         self.assertEqual(self.second(empty), ["open refused manifest-missing"])
+
+    def test_names_of_files_that_need_care(self):
+        """The name of a file ends no reader, and makes up no line of an answer."""
+        path = os.path.join(self.work, "names.ksdb")
+        shutil.copytree(os.path.join(SAMPLES, "good", "summary.ksdb"), path)
+        os.symlink("loop", os.path.join(path, "loop"))
+        notes = ["note file-unlisted loop"]
+        for name, shown in ((b"a\nopen complete", "a\\u000aopen complete"), ("\u30e1\u30e2".encode(), "\u30e1\u30e2"), (b"caf\xe9", "caf\\xe9")):
+            try:
+                with open(os.path.join(os.fsencode(path), name), "wb"):
+                    notes.append("note file-unlisted " + shown)
+            except OSError:  # macOS takes only names in UTF-8
+                self.assertEqual(name, b"caf\xe9")
+        lines = read_ksdb.read(path)
+        self.assertEqual([x for x in lines if x.startswith("note")], sorted(notes, key=str.encode))
+        self.assertEqual(self.second(path), lines)
+
+    @unittest.skipIf(os.geteuid() == 0, "root may open every file")
+    def test_a_file_that_cannot_be_opened(self):
+        """It is said, and does not pass for an empty one."""
+        for number, (sample, name, said) in enumerate((
+                ("interrupted", "events/attempts.jsonl", "error part-missing attempts"),
+                ("interrupted", "events", "error part-missing attempts"),
+                ("summary", "manifest.json", "open refused manifest-missing"),
+                ("summary", "", "open refused manifest-missing"))):
+            with self.subTest(sample, name=name):
+                path = os.path.join(self.work, f"shut{number}.ksdb")
+                shutil.copytree(os.path.join(SAMPLES, "good", sample + ".ksdb"), path)
+                os.chmod(os.path.join(path, name), 0)
+                try:
+                    lines, other = read_ksdb.read(path), self.second(path)
+                finally:
+                    os.chmod(os.path.join(path, name), 0o700)  # so that it can be removed
+                self.assertIn(said, lines)
+                self.assertEqual(other, lines)
+
+    def test_a_link_to_a_database(self):
+        """It is read as the database that it leads to, a folder or one file. One that leads to itself holds nothing."""
+        for name in ("assert-force", "one-file", "itself"):
+            with self.subTest(name):
+                path, target = os.path.join(self.work, name + ".ksdb"), os.path.join(SAMPLES, "good", name + ".ksdb")
+                os.symlink(path if name == "itself" else target, path)
+                expected = ["open refused manifest-missing"] if name == "itself" else read_ksdb.read(target)
+                self.assertEqual(read_ksdb.read(path), expected)
+                if name != "one-file":
+                    self.assertEqual(self.second(path), expected)
+
+    def test_what_is_gzip(self):
+        """RFC 1952 as zlib reads it, for both readers."""
+        name = "events/transactions.jsonl.gz"
+        with open(os.path.join(SAMPLES, "good", "uvm.ksdb", name), "rb") as file:
+            raw = file.read()
+        plain = gzip.decompress(raw)
+        self.assertEqual(raw[3], 0)
+        for what, good, changed in (
+                ("a name in the header", True, raw[:3] + b"\x08" + raw[4:10] + b"x\0" + raw[10:]),
+                ("two members", True, gzip.compress(plain[:300]) + gzip.compress(plain[300:])),
+                ("zeros at the end", True, raw + bytes(9)),
+                ("something else at the end", False, raw + b"x"),
+                ("only zeros", False, bytes(9)),
+                ("a reserved flag", False, raw[:3] + b"\x20" + raw[4:]),
+                ("a wrong sum of the header", False, raw[:3] + b"\x02" + raw[4:10] + bytes(2) + raw[10:]),
+                ("a wrong sum of the data", False, raw[:-8] + bytes(4) + raw[-4:]),
+                ("a cut end", False, raw[:-1])):
+            with self.subTest(what):
+                path = os.path.join(self.work, "gzip.ksdb")
+                shutil.rmtree(path, ignore_errors=True)
+                shutil.copytree(os.path.join(SAMPLES, "good", "uvm.ksdb"), path)
+                put(path, name, changed)
+                lines = read_ksdb.read(path)
+                self.assertEqual("error log-gzip transactions" not in lines, good)
+                self.assertEqual(self.second(path), lines)
+
+    def test_a_damaged_archive(self):
+        """In whatever way an archive is packed and damaged, there is an answer."""
+        rng, path = random.Random(SEED), os.path.join(self.work, "damaged.ksdb")
+        with zipfile.ZipFile(os.path.join(SAMPLES, "good", "one-file.ksdb")) as archive:
+            files = [(entry.filename, archive.read(entry)) for entry in archive.infolist()]
+        for way in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED, zipfile.ZIP_BZIP2, zipfile.ZIP_LZMA):
+            packed = io.BytesIO()
+            with zipfile.ZipFile(packed, "w") as archive:
+                for name, raw in files:
+                    archive.writestr(zipfile.ZipInfo(name), raw, way)
+            for _ in range(200):
+                raw = bytearray(packed.getvalue())
+                raw[rng.randrange(len(raw))] ^= 1 << rng.randrange(8)
+                with open(path, "wb") as file:
+                    file.write(raw)
+                self.assertRegex(read_ksdb.read(path)[0], r"^open (complete|incomplete|refused [a-z-]+)$")
 
     def test_a_symbolic_link_is_not_followed(self):
         path = os.path.join(self.work, "link.ksdb")
@@ -203,29 +334,21 @@ class Samples(unittest.TestCase):
 
     def test_changed_databases_read_the_same(self):
         """Small changes to the text, with the digests made right again: the two readers say the same."""
-        rng, seen = random.Random(1), {}
+        rng, seen = random.Random(SEED), {}
         pieces = [b'"', b"{", b"}", b"[", b"]", b",", b":", b"\n", b"0", b"-1", b"1.5", b"1e3", b"9007199254740992", b"null", b"true", b'""',
                   b'"sim"', b'"at":', b'"to":', b'"n":', b'"def":', b'"end":', b'"told":', b'"point":', b'"range":', b"\\u0000", b"\\ud800", b"\xff", b" ", b"-0", b"/", b"..", b"#"]
-        names = ["axes", "newer", "assert-force", "interrupted", "sampled", "force-bits", "antecedent"]
+        names = ["axes", "newer", "assert-force", "interrupted", "sampled", "force-bits", "antecedent", "uvm"]
         for turn in range(CHANGES):
             source = os.path.join(SAMPLES, "good", rng.choice(names) + ".ksdb")
             path = os.path.join(self.work, "changed.ksdb")
             shutil.rmtree(path, ignore_errors=True)
             shutil.copytree(source, path)
-            target = rng.choice([f for f in files_of(path) if f.endswith(".jsonl")] + ["manifest.json"])
+            target = rng.choice([f for f in files_of(path) if f.endswith((".jsonl", ".jsonl.gz"))] + ["manifest.json"])
             with open(os.path.join(path, target), "rb") as file:
                 raw = file.read()
+            raw = gzip.decompress(raw) if target.endswith(".gz") else raw
             raw = change_text(rng, raw, pieces) if turn % 3 == 0 else change_value(rng, raw, target == "manifest.json")
-            with open(os.path.join(path, target), "wb") as file:
-                file.write(raw)
-            if target != "manifest.json":
-                with open(os.path.join(path, "manifest.json"), encoding="utf-8") as file:
-                    manifest = json.load(file)
-                for part in manifest["parts"]:
-                    if part.get("path") == target and "sha256" in part:
-                        part.update(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())
-                with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as file:
-                    json.dump(manifest, file)
+            put(path, target, gzip.compress(raw, 1) if target.endswith(".gz") else raw)
             lines = read_ksdb.read(path)
             code = " ".join(lines[0].split()[1:]) + " " + " ".join(sorted({x.split()[1] for x in lines if x.startswith("error")}))
             seen[code] = seen.get(code, 0) + 1

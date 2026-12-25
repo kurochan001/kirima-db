@@ -42,11 +42,29 @@ struct Json {
     }
 };
 
+bool utf8(string_view s) {
+    for (std::size_t i = 0; i < s.size();) {
+        const unsigned char c = s[i];
+        const int more = c < 0x80 ? 0 : c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2 : c >= 0xF0 && c < 0xF5 ? 3 : -1;
+        if (more < 0 || i + more >= s.size() + (more == 0)) return false;
+        unsigned code = more == 0 ? c : c & (0x3F >> more);
+        for (int k = 1; k <= more; ++k) {
+            const unsigned char d = s[i + k];
+            if ((d & 0xC0) != 0x80) return false;
+            code = code << 6 | (d & 0x3F);
+        }
+        if ((more == 2 && code < 0x800) || (more == 3 && (code < 0x10000 || code > 0x10FFFF)) || (code >= 0xD800 && code < 0xE000))
+            return false;
+        i += more + 1;
+    }
+    return true;
+}
+
 class Parser {
 public:
     explicit Parser(string_view s) : s_(s) {}
     Json all() {
-        checkUtf8();
+        if (!utf8(s_)) throw Bad{};
         Json v = value(0);
         space();
         if (i_ != s_.size()) throw Bad{};
@@ -57,22 +75,6 @@ private:
     string_view s_;
     std::size_t i_ = 0;
 
-    void checkUtf8() const {
-        for (std::size_t i = 0; i < s_.size();) {
-            const unsigned char c = s_[i];
-            const int more = c < 0x80 ? 0 : c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2 : c >= 0xF0 && c < 0xF5 ? 3 : -1;
-            if (more < 0 || i + more >= s_.size() + (more == 0)) throw Bad{};
-            unsigned code = more == 0 ? c : c & (0x3F >> more);
-            for (int k = 1; k <= more; ++k) {
-                const unsigned char d = s_[i + k];
-                if ((d & 0xC0) != 0x80) throw Bad{};
-                code = code << 6 | (d & 0x3F);
-            }
-            if ((more == 2 && code < 0x800) || (more == 3 && (code < 0x10000 || code > 0x10FFFF)) || (code >= 0xD800 && code < 0xE000))
-                throw Bad{};
-            i += more + 1;
-        }
-    }
     void space() {
         while (i_ < s_.size() && (s_[i_] == ' ' || s_[i_] == '\t' || s_[i_] == '\n' || s_[i_] == '\r')) ++i_;
     }
@@ -200,6 +202,18 @@ string quoted(const string& s) {
         } else out += c;
     }
     return out + '"';
+}
+string shown(const string& file) {  // the name of a file, on one line, and also when it is not UTF-8
+    const bool text = utf8(file);
+    string out;
+    for (const char c : file) {
+        const unsigned char u = c;
+        char b[8];
+        std::snprintf(b, sizeof b, u < 0x20 ? "\\u%04x" : "\\x%02x", u);
+        if (u < 0x20 || (u >= 0x80 && !text)) out += b;
+        else out += c;
+    }
+    return out;
 }
 string spell(const Json& v) {
     string out;
@@ -369,6 +383,10 @@ string sha256(const string& data) {
     return out;
 }
 
+fs::file_type typeOf(const fs::path& p) {  // a link is not followed; none when it cannot be known, for want of permission say
+    std::error_code why;
+    return fs::symlink_status(p, why).type();
+}
 std::optional<string> slurp(const fs::path& p) {
     std::ifstream in(p, std::ios::binary);
     if (!in) return {};
@@ -379,7 +397,7 @@ std::optional<string> gunzip(const string& in) {  // every member of the file
     std::size_t at = 0;
     if (in.empty()) return out;
     while (at < in.size()) {
-        if (in.find_first_not_of('\0', at) == string::npos) break;  // zeros after the last member
+        if (at > 0 && in.find_first_not_of('\0', at) == string::npos) break;  // zeros after the last member
         z_stream z{};
         if (inflateInit2(&z, 15 + 16) != Z_OK) return {};
         z.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(in.data() + at));
@@ -425,7 +443,8 @@ public:
             if (!roles.contains(role)) notes_.emplace("role-unknown", id);
             string state = "external";
             if (!external(p)) try {
-                    raw[id] = bytes(p);
+                    string content = bytes(p);
+                    if (role == "stream") raw[id] = std::move(content);  // the others are only checked
                     state = "ok";
                 } catch (const Fault& f) {
                     errors_.emplace(f.code, id);
@@ -499,9 +518,10 @@ private:
 
     void manifest() {
         const fs::path path = folder_ / "manifest.json";
-        if (!fs::is_regular_file(fs::symlink_status(path))) throw Fault{"manifest-missing"};
+        const auto raw = typeOf(path) == fs::file_type::regular ? slurp(path) : std::nullopt;
+        if (!raw) throw Fault{"manifest-missing"};
         try {
-            m_ = Parser(*slurp(path)).all();
+            m_ = Parser(*raw).all();
         } catch (const Bad&) {
             throw Fault{"manifest-json"};
         }
@@ -585,22 +605,22 @@ private:
         fs::path at = folder_;
         for (const auto& name : split(p.get("path")->text)) {
             at /= name;
-            if (fs::is_symlink(fs::symlink_status(at))) throw Fault{"part-missing"};
+            if (typeOf(at) == fs::file_type::symlink) throw Fault{"part-missing"};
         }
-        if (!fs::is_regular_file(at)) throw Fault{"part-missing"};
-        const string raw = slurp(at).value_or("");
-        if (const auto n = integer(p.get("bytes")); n && std::uint64_t(*n) != raw.size()) throw Fault{"part-size"};
-        if (p.get("sha256") && (!isStr(p.get("sha256")) || sha256(raw) != p.get("sha256")->text)) throw Fault{"part-digest"};
-        return raw;
+        auto raw = typeOf(at) == fs::file_type::regular ? slurp(at) : std::nullopt;
+        if (!raw) throw Fault{"part-missing"};
+        if (const auto n = integer(p.get("bytes")); n && std::uint64_t(*n) != raw->size()) throw Fault{"part-size"};
+        if (p.get("sha256") && (!isStr(p.get("sha256")) || sha256(*raw) != p.get("sha256")->text)) throw Fault{"part-digest"};
+        return std::move(*raw);
     }
 
     void unlisted() {
         std::set<string> listed{"manifest.json"};
         for (const auto& [id, p] : parts_) if (p->get("path")) listed.insert(p->get("path")->text);
-        for (const auto& e : fs::recursive_directory_iterator(folder_)) {
-            if (e.is_directory() && !e.is_symlink()) continue;
+        for (const auto& e : fs::recursive_directory_iterator(folder_, fs::directory_options::skip_permission_denied)) {
+            if (typeOf(e.path()) == fs::file_type::directory) continue;
             const string path = e.path().lexically_relative(folder_).generic_string(), first = split(path)[0];
-            if (!listed.contains(path) && first != "index.sqlite" && first != "extensions") notes_.emplace("file-unlisted", path);
+            if (!listed.contains(path) && first != "index.sqlite" && first != "extensions") notes_.emplace("file-unlisted", shown(path));
         }
     }
 
@@ -727,6 +747,10 @@ private:
 int main(int argc, char** argv) {
     if (argc != 2) {
         std::fputs("usage: ksdb_dump <name>.ksdb\n", stderr);
+        return 3;
+    }
+    if (std::error_code why; fs::is_regular_file(argv[1], why)) {
+        std::fputs("ksdb_dump reads folders only; tools/read_ksdb.py reads the one-file form too\n", stderr);
         return 3;
     }
     const auto lines = Reader(argv[1]).read();

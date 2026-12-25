@@ -5,13 +5,11 @@
 A reader for checking the format, with the standard library only. The other one,
 reader_cpp/ksdb_dump.cpp, was written from the same text and prints the same lines.
 """
-import gzip
 import hashlib
 import json
 import math
 import os
 import re
-import stat
 import sys
 import tempfile
 import zipfile
@@ -119,6 +117,28 @@ def good_path(path):
     return isinstance(path, str) and 0 < len(path) <= 240 and all(COMPONENT.match(c) for c in path.split("/"))
 
 
+def shown(path):
+    """The name of a file as this program prints it: on one line, and also when it is not UTF-8."""
+    raw = os.fsencode(path)
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("ascii", "backslashreplace")
+    return "".join(f"\\u{ord(c):04x}" if ord(c) < 32 else c for c in text)
+
+
+def gunzip(raw):
+    """What a gzip file holds, every member of it. zlib judges the headers, which the module gzip does only in part."""
+    out = []
+    while raw and (not out or raw.strip(b"\0")):  # zeros after the last member are let through
+        member = zlib.decompressobj(wbits=31)
+        out.append(member.decompress(raw))
+        if not member.eof:
+            raise EOFError("a member is cut")
+        raw = member.unused_data
+    return b"".join(out)
+
+
 def good_names(value):
     return isinstance(value, list) and len(value) > 0 and all(isinstance(v, str) and v for v in value)
 
@@ -163,8 +183,11 @@ class Reader:
         path = os.path.join(self.folder, "manifest.json")
         if os.path.islink(path) or not os.path.isfile(path):
             raise Fault("manifest-missing")
-        with open(path, "rb") as file:
-            raw = file.read()
+        try:
+            with open(path, "rb") as file:
+                raw = file.read()
+        except OSError:
+            raise Fault("manifest-missing") from None
         try:
             m = parse(raw)
         except ValueError:
@@ -245,6 +268,7 @@ class Reader:
 
     # -- the files ------------------------------------------------------------
     def part_bytes(self, part):
+        """The bytes of a log. Another part is checked in pieces and not kept, since a waveform may be large."""
         path = self.folder
         for name in part["path"].split("/"):
             path = os.path.join(path, name)
@@ -252,13 +276,21 @@ class Reader:
                 raise Fault("part-missing")
         if not os.path.isfile(path):
             raise Fault("part-missing")
-        with open(path, "rb") as file:
-            raw = file.read()
-        if "bytes" in part and is_int(part["bytes"]) and len(raw) != int(part["bytes"].text):
+        kept, size, digest = [], 0, hashlib.sha256()
+        try:
+            with open(path, "rb") as file:
+                while piece := file.read(1 << 20):
+                    size += len(piece)
+                    digest.update(piece)
+                    if part["role"] == "stream":
+                        kept.append(piece)
+        except OSError:
+            raise Fault("part-missing") from None
+        if "bytes" in part and is_int(part["bytes"]) and size != int(part["bytes"].text):
             raise Fault("part-size")
-        if "sha256" in part and hashlib.sha256(raw).hexdigest() != part["sha256"]:
+        if "sha256" in part and digest.hexdigest() != part["sha256"]:
             raise Fault("part-digest")
-        return raw
+        return b"".join(kept)
 
     def unlisted(self):
         listed = {p["path"] for p in self.m["parts"] if "path" in p}
@@ -266,15 +298,15 @@ class Reader:
             for name in files + [f for f in folders if os.path.islink(os.path.join(root, f))]:
                 path = os.path.relpath(os.path.join(root, name), self.folder).replace(os.sep, "/")
                 if path not in listed and path != "manifest.json" and path.split("/")[0] not in RESERVED:
-                    self.note("file-unlisted", path)
+                    self.note("file-unlisted", shown(path))
 
     # -- a log ----------------------------------------------------------------
     def log(self, stream, raw):
         path = self.parts[stream["part"]]["path"]
         if path.endswith(".gz"):
             try:
-                raw = gzip.decompress(raw)
-            except (OSError, EOFError, zlib.error):
+                raw = gunzip(raw)
+            except (EOFError, zlib.error):
                 raise Fault("log-gzip") from None
         name = stream["id"]
         whole, _, rest = raw.rpartition(b"\n")
@@ -457,7 +489,7 @@ def read(path):
     """The lines for a database: a folder, or a file (a ZIP archive of one)."""
     if os.path.isdir(path):
         return Reader(path).read()
-    if not os.path.lexists(path) or not stat.S_ISREG(os.lstat(path).st_mode):
+    if not os.path.isfile(path):
         return ["open refused manifest-missing"]
     with tempfile.TemporaryDirectory() as folder:
         try:
@@ -466,15 +498,19 @@ def read(path):
                 if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names):
                     return ["open refused archive"]
                 archive.extractall(folder)
-        except (zipfile.BadZipFile, zlib.error, OSError, RuntimeError, NotImplementedError):
+        except Exception:  # each way of compression raises errors of its own for damaged data
             return ["open refused archive"]
         return Reader(folder).read()
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        sys.exit("usage: read_ksdb.py <name>.ksdb")
+        print("usage: read_ksdb.py <name>.ksdb", file=sys.stderr)
+        sys.exit(3)
     lines = read(sys.argv[1])
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    print("\n".join(lines))
+    try:
+        print("\n".join(lines), flush=True)
+    except BrokenPipeError:  # head and less may leave before the end
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     sys.exit(0 if lines[0] == "open complete" else 2 if lines[0].startswith("open refused") else 1)
