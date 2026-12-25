@@ -100,8 +100,9 @@ class Db:
 
     def write(self, folder, manifest=None):
         shutil.rmtree(folder, ignore_errors=True)
-        for path, raw in {**self.files, "manifest.json": manifest or (json.dumps(self.m, ensure_ascii=False, indent=1) + "\n").encode()}.items():
-            if raw is None:
+        manifest = manifest or (json.dumps(self.m, ensure_ascii=False, indent=1) + "\n").encode()
+        for path, raw in {"manifest.json": manifest, **self.files}.items():
+            if raw is None:  # a file that is meant to be missing
                 continue
             os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
             with open(os.path.join(folder, path), "wb") as file:
@@ -247,6 +248,16 @@ def interrupted():
     return db.seal()
 
 
+def opened():
+    """The writer has just begun: one log holds its header, and the other nothing yet."""
+    db = Db(keep="failure", state="open")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.stream("attempts", "assert.attempt", [], axis="sim", kept="some", end=False)
+    db.stream("forces", "force", [], axis="sim", end=False)
+    db.files["events/forces.jsonl"] = b""
+    return db.seal()
+
+
 def axes():
     """Each kind of axis, a map between two of them, and names that need care."""
     db = Db()
@@ -292,7 +303,7 @@ def newer():
 
 
 def summary():
-    """What is kept of a run that passed, with the design in a shared store."""
+    """What `summary` keeps, with the design in a shared store. The result is the one of assert-force."""
     db = Db(keep="summary")
     db.part("result", "result", "attachments/result.json", material("result.json"))
     raw = material("design.json")
@@ -369,6 +380,12 @@ def bad():
     line("log-after-end", b'{"end":2}\n', b'{"end":2}\n{"note":1}\n', "log-end attempts:6")
     line("log-cut", b'{"end":2}\n', b'{"end":2}', "log-end attempts:5")
     db = base()
+    db.files["manifest.json"] = None
+    made["manifest-missing"] = db, None, ["open refused manifest-missing"]
+    db = base()
+    db.m["streams"][0]["records"] = 3
+    made["log-records-differ"] = db, None, ["open incomplete", "error log-end attempts:5"]
+    db = base()
     db.m["parts"][1]["path"] = log + ".gz"
     db.files[log + ".gz"] = db.files.pop(log)
     made["log-not-gzip"] = db.seal(), None, ["open incomplete", "error log-gzip attempts"]
@@ -406,6 +423,7 @@ def make(root):
                                         "kind-unknown races", "kind-version forces", "line-unknown forces", "field-undeclared forces",
                                         "ref-unknown links", "ref-missing links", "file-unlisted other/readme.txt")),
         "interrupted": (interrupted(), "incomplete", ("not-closed manifest", "cut-line attempts")),
+        "opened": (opened(), "incomplete", ("not-closed manifest",)),
     }
     for name, (db, state, notes) in good.items():
         db.write(os.path.join(root, "good", name + ".ksdb"))

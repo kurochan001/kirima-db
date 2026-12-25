@@ -1,0 +1,51 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "open",
+ "keep": "failure",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "attempts",
+   "role": "stream",
+   "path": "events/attempts.jsonl"
+  },
+  {
+   "id": "forces",
+   "role": "stream",
+   "path": "events/forces.jsonl"
+  }
+ ],
+ "streams": [
+  {
+   "id": "attempts",
+   "kind": "assert.attempt",
+   "version": 1,
+   "axis": "sim",
+   "part": "attempts",
+   "kept": "some"
+  },
+  {
+   "id": "forces",
+   "kind": "force",
+   "version": 1,
+   "axis": "sim",
+   "part": "forces",
+   "kept": "all"
+  }
+ ]
+}

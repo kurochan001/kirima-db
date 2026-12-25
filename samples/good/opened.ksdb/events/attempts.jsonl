@@ -1,0 +1,1 @@
+{"stream":"attempts","kind":"assert.attempt","version":1,"axis":"sim","fields":[{"name":"result","type":"text"},{"name":"expression","type":"text","optional":true},{"name":"antecedents","type":"json","optional":true},{"name":"antecedents_left_out","type":"int","optional":true}]}

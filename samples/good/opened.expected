@@ -1,0 +1,6 @@
+open incomplete
+note not-closed manifest
+part attempts stream ok
+part forces stream ok
+stream attempts assert.attempt 0 records, kept some
+stream forces force 0 records, kept all
