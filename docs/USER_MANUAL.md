@@ -314,6 +314,8 @@ The tests make the samples anew and compare them with those in the repository, r
 
 When the readers differ, the test keeps the database as `ksdb-differs.ksdb` in the folder for temporary files, and names it. A difference is an error of a reader, or a place in the format that can be read in two ways.
 
+`python3 tools/local_ci.py` runs the tests with g++ and with clang++, and all other checks that stand before a push ([CONTRIBUTING](../CONTRIBUTING.md#before-a-push)). CI runs the same.
+
 To change the samples, change `tools/make_samples.py` and run `python3 tools/make_samples.py samples`. The [list of the samples](../samples/README.md) says what each one shows.
 
 ## Limits of the two readers

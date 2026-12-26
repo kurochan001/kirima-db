@@ -1,2 +1,2 @@
-# The digests of the samples are those of their bytes: no conversion of line ends.
-samples/** -text
+# The digests of the samples are those of their bytes: no conversion of line ends, and no check of white space.
+samples/** -text -whitespace

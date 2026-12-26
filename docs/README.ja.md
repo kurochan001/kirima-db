@@ -26,6 +26,7 @@
 - [FAQ](FAQ.ja.md) と[用語集](GLOSSARY.ja.md)：よくある質問と、言葉の意味。
 - [見本](../samples/README.ja.md)：小さなデータベースのそれぞれが示すこと。
 - [図](diagrams/README.ja.md)：SVG ファイルと、使っているところ。
+- [CONTRIBUTING](../CONTRIBUTING.ja.md) と [AGENTS](../AGENTS.ja.md)：このリポジトリーを変える人と AI のための規則。
 
 ## 記録
 

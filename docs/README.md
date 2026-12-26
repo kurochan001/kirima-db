@@ -26,6 +26,7 @@ Choose by what you want to know. Where a document and the [format](spec/FORMAT.m
 - [FAQ](FAQ.md) and [glossary](GLOSSARY.md): questions with answers, and the words.
 - [Samples](../samples/README.md): what each of the small databases shows.
 - [Figures](diagrams/README.md): the SVG files and where they are used.
+- [Contributing](../CONTRIBUTING.md) and [AGENTS](../AGENTS.md): the rules for who changes this repository.
 
 ## Notes
 

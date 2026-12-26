@@ -4,6 +4,7 @@
 
 [ユーザーマニュアル](docs/USER_MANUAL.ja.md) · [AI によるトリアージ](docs/AI_TRIAGE.ja.md) · [形式](docs/spec/FORMAT.ja.md) · [見本](samples/README.ja.md) · [文書の案内](docs/README.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
 
+[![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
 [![M0（形式）は完了](https://img.shields.io/badge/M0%20format-done-40556B)](docs/notes/m0-proposal.ja.md)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#試してみる)
@@ -118,6 +119,8 @@ AI はそこから、事象を `records` で、信号の値を `signal` で調�
 | `src/kirima_db` | コマンド `kirima-db`。読み手、失敗した実行の要約、条件に合う記録、信号の値、2 つの実行の比較、報告の検査 |
 | `tools/reader_cpp/ksdb_dump.cpp` | もう 1 つの読み手。同じ文章から別に書いた |
 | `tools/make_samples.py` | 見本を作る |
+| `tools/local_ci.py` | push の前の検査。CI も同じものを動かす |
+| [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)、[AGENTS.ja.md](AGENTS.ja.md) | このリポジトリーで作業するときの規則と、AI アシスタントがそれに加えてすること |
 
 ## kirimasim シリーズ
 

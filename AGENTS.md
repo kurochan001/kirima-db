@@ -1,0 +1,38 @@
+# AGENTS.md: rules for AI assistants working on kirima-db
+
+[日本語](AGENTS.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+
+To find out why a run failed, follow [docs/AI_TRIAGE.md](docs/AI_TRIAGE.md) and not this file. This one is for changing the repository.
+
+It adds to [CONTRIBUTING.md](CONTRIBUTING.md) what an AI assistant does. `CONTRIBUTING.md` holds for everyone, and this file does not restate it.
+
+## Read first
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): the rules.
+- [docs/spec/FORMAT.md](docs/spec/FORMAT.md) before you change a reader, a writer or a sample, and [docs/spec/TRIAGE.md](docs/spec/TRIAGE.md) before you change what a report is checked for.
+- [README.md](README.md) for the present state, not a dated note.
+
+## The maintainer
+
+- Reply to the maintainer in Japanese.
+- When the maintainer answers "おすすめで", go on with the recommendation you stated, then report. It approves the proposal it answers, and nothing else.
+- A choice that belongs to the maintainer is asked, with the choices and a recommended one. Do not decide it yourself.
+- Write a proposal and stop. Do not implement in the same step.
+
+## Git
+
+- Stage files by name.
+- Never run `git add -A`, `git stash`, `git reset` or `git clean`, and never rewrite pushed history.
+- Push only when the maintainer says so, after a fetch and after `tools/local_ci.py` passes, and report its summary.
+- Do not push to another repository, and do not post to another project's issues or pull requests, without the maintainer's go.
+
+## Marking commits
+
+- Add `Assisted-by: <tool>:<model>` with the name of your own tool, for example `Assisted-by: Claude Code:Claude Opus 5.6` or `Assisted-by: Codex:GPT-6`.
+- Never add `Co-Authored-By`, even where your tool adds one by default.
+- Add `Approved-by` only when the maintainer explicitly approved that content. Never infer it.
+
+## Reports
+
+- Say what you ran and what it printed, and what you did not run.
+- Say what is not confirmed, and how it could be checked.

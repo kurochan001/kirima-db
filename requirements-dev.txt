@@ -1,0 +1,4 @@
+# The tools of development, at exact versions (CONTRIBUTING.md, "Before a push").
+ruff==0.17.6
+# For the tests of waveforms. The programs run without it.
+pywellen==0.25.7

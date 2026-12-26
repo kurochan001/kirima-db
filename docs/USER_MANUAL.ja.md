@@ -314,6 +314,8 @@ python3 -m unittest discover -s tests
 
 2 つの読み手の答えが違ったとき、試験はそのデータベースを一時ファイルのフォルダーに `ksdb-differs.ksdb` として残し、その場所を示します。違いは、読み手の誤りか、形式の文章が 2 通りに読めるところです。
 
+`python3 tools/local_ci.py` は、g++ と clang++ の両方で試験を動かし、push の前に要るほかの検査もすべて行います（[CONTRIBUTING](../CONTRIBUTING.ja.md#push-の前)）。CI も同じものを動かします。
+
 見本を変えるときは、`tools/make_samples.py` を変えて `python3 tools/make_samples.py samples` を動かします。それぞれが何を示すかは、[見本の一覧](../samples/README.ja.md)にあります。
 
 ## 2 つの読み手の限界

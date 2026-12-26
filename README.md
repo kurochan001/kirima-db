@@ -4,6 +4,7 @@
 
 [User manual](docs/USER_MANUAL.md) · [Triage with an AI](docs/AI_TRIAGE.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
+[![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
 [![M0, the format, is done](https://img.shields.io/badge/M0%20format-done-40556B)](docs/notes/m0-proposal.md)
 [![Python 3.11 or later](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#try-it)
@@ -118,6 +119,8 @@ The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, an
 | `src/kirima_db` | The command `kirima-db`: a reader, the brief, the records that fit, the values of signals, two runs side by side, and the check of reports |
 | `tools/reader_cpp/ksdb_dump.cpp` | A second reader, written separately from the same text |
 | `tools/make_samples.py` | Makes the samples |
+| `tools/local_ci.py` | The checks before a push. CI runs the same |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md) | The rules for who works on this repository, and what an AI assistant adds to them |
 
 ## The kirimasim series
 
