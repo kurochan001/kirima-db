@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" role="img" aria-labelledby="title desc" xml:lang="ja">
+  <!-- Copyright (c) 2026 The kirima-db Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">M1 が受け取るものと、できるもの</title>
+  <desc id="desc">5 つの行。左に実行のファイル、中央に検査、右に実行データベースの部品がある。結果 result.json は、スキーマを確かめてから入れ、部品 result と時間の軸になる。波形は、ダイジェストが結果に書かれたものと同じことを確かめてから入れ、部品 waveform と、記録された区間になる。カバレッジも、結果に書かれたダイジェストと比べ、部品 coverage になる。印字されたログは、見つけたメッセージの数を、UVM とシミュレータが出す件数と比べ、最後のメッセージの時刻を実行の終わりと比べる。部品 log と、ログの中の場所を持つメッセージの記録になる。ソースのファイルは、実行の前と後でダイジェストが同じことを確かめ、一覧 sources になる。下には、比べられなかったことと入れなかったものは、そう知らせるとある。</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .subtitle { font-size: 14.5px; fill: #475569; }
+    .node { font-size: 16px; font-weight: 650; }
+    .body { font-size: 14.5px; }
+    .label { font-size: 13.5px; fill: #475569; }
+    .strong { font-weight: 650; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; }
+    .code { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; font-size: 13px; }
+    .tag { font-size: 12.5px; font-weight: 650; fill: #ffffff; }
+    .line { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="880" height="472" rx="8" fill="#ffffff"/>
+  <text x="24" y="32" class="heading" text-anchor="start">M1 が受け取るものと、できるもの</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">どのファイルも、その実行のほかの記録と比べてから入れる</text>
+  <text x="124" y="94" class="node" text-anchor="middle">実行のファイル</text>
+  <text x="405" y="94" class="node" text-anchor="middle">比べるもの</text>
+  <text x="721" y="94" class="node" text-anchor="middle">実行データベース</text>
+  <rect x="24" y="108" width="200" height="56" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="124" y="132" class="body strong" text-anchor="middle">結果</text>
+  <text x="124" y="152" class="body" text-anchor="middle">result.json</text>
+  <rect x="274" y="108" width="262" height="56" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="405" y="141" class="body" text-anchor="middle">スキーマ</text>
+  <rect x="586" y="108" width="270" height="56" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="721" y="132" class="body" text-anchor="middle">部品 <tspan class="mono">result</tspan></text>
+  <text x="721" y="152" class="body" text-anchor="middle">と時間の軸</text>
+  <path d="M224 136 L265 136" class="line"/><path d="M274 136L265 140.6 265 131.4Z" fill="#475569"/>
+  <path d="M536 136 L577 136" class="line"/><path d="M586 136L577 140.6 577 131.4Z" fill="#475569"/>
+  <rect x="24" y="174" width="200" height="56" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="124" y="198" class="body strong" text-anchor="middle">波形</text>
+  <text x="124" y="218" class="body" text-anchor="middle">結果が名前を挙げたもの</text>
+  <rect x="274" y="174" width="262" height="56" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="405" y="198" class="body" text-anchor="middle">結果に書かれた</text>
+  <text x="405" y="218" class="body" text-anchor="middle">ダイジェスト</text>
+  <rect x="586" y="174" width="270" height="56" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="721" y="198" class="body" text-anchor="middle">部品 <tspan class="mono">waveform</tspan></text>
+  <text x="721" y="218" class="body" text-anchor="middle">と記録された区間</text>
+  <path d="M224 202 L265 202" class="line"/><path d="M274 202L265 206.6 265 197.4Z" fill="#475569"/>
+  <path d="M536 202 L577 202" class="line"/><path d="M586 202L577 206.6 577 197.4Z" fill="#475569"/>
+  <rect x="24" y="240" width="200" height="56" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="124" y="264" class="body strong" text-anchor="middle">カバレッジ</text>
+  <text x="124" y="284" class="body" text-anchor="middle">結果が名前を挙げたもの</text>
+  <rect x="274" y="240" width="262" height="56" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="405" y="264" class="body" text-anchor="middle">結果に書かれた</text>
+  <text x="405" y="284" class="body" text-anchor="middle">ダイジェスト</text>
+  <rect x="586" y="240" width="270" height="56" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="721" y="273" class="body" text-anchor="middle">部品 <tspan class="mono">coverage</tspan></text>
+  <path d="M224 268 L265 268" class="line"/><path d="M274 268L265 272.6 265 263.4Z" fill="#475569"/>
+  <path d="M536 268 L577 268" class="line"/><path d="M586 268L577 272.6 577 263.4Z" fill="#475569"/>
+  <rect x="24" y="306" width="200" height="56" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="124" y="330" class="body strong" text-anchor="middle">印字されたログ</text>
+  <text x="124" y="350" class="body" text-anchor="middle">run.log</text>
+  <rect x="274" y="306" width="262" height="56" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="405" y="330" class="body" text-anchor="middle">UVM とシミュレータが出す件数、</text>
+  <text x="405" y="350" class="body" text-anchor="middle">実行が終わった時刻</text>
+  <rect x="586" y="306" width="270" height="56" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="721" y="330" class="body" text-anchor="middle">部品 <tspan class="mono">log</tspan> と、メッセージの記録。</text>
+  <text x="721" y="350" class="body" text-anchor="middle">ログの中の場所も持つ</text>
+  <path d="M224 334 L265 334" class="line"/><path d="M274 334L265 338.6 265 329.4Z" fill="#475569"/>
+  <path d="M536 334 L577 334" class="line"/><path d="M586 334L577 338.6 577 329.4Z" fill="#475569"/>
+  <rect x="24" y="372" width="200" height="56" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="124" y="396" class="body strong" text-anchor="middle">ソース</text>
+  <text x="124" y="416" class="body" text-anchor="middle">実行前のダイジェスト</text>
+  <rect x="274" y="372" width="262" height="56" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="405" y="396" class="body" text-anchor="middle">実行後の</text>
+  <text x="405" y="416" class="body" text-anchor="middle">ダイジェスト</text>
+  <rect x="586" y="372" width="270" height="56" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="721" y="405" class="body" text-anchor="middle">一覧 <tspan class="mono">sources</tspan></text>
+  <path d="M224 400 L265 400" class="line"/><path d="M274 400L265 404.6 265 395.4Z" fill="#475569"/>
+  <path d="M536 400 L577 400" class="line"/><path d="M586 400L577 404.6 577 395.4Z" fill="#475569"/>
+  <text x="24" y="456" class="label" text-anchor="start">比べられなかったことと、入れなかったものは、標準エラー出力と終了コードで知らせる。</text>
+</svg>

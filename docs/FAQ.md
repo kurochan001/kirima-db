@@ -24,7 +24,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [Proposal](notes/m1-proposal.md)
 
 ### What does a run database add to a waveform?
 

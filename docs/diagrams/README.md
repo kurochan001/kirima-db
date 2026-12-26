@@ -10,6 +10,7 @@ The SVG files are the sources: edit them directly. Each has its own styles and a
 | [force-and-failure](force-and-failure.svg) | Two failed attempts and the force that was held, from the sample `assert-force` | [README](../../README.md), [user manual](../USER_MANUAL.md#follow-a-failure) |
 | [ai-triage](ai-triage.svg) | The five steps from a failed run to a confirmed cause | [README](../../README.md), [triage with an AI](../AI_TRIAGE.md#in-five-steps) |
 | [manifest-map](manifest-map.svg) | What the members of a manifest name | [Format, section 4](../spec/FORMAT.md#4-the-manifest) |
+| [from-files](from-files.svg) | What M1 takes, how it is checked, and what becomes of it | [M1 proposal](../notes/m1-proposal.md#m1a-one-run-of-kirimasim) |
 | [writer-steps](writer-steps.svg) | The five steps from open to closed | [Format, section 4](../spec/FORMAT.md#4-the-manifest), [user manual](../USER_MANUAL.md#write-a-small-database) |
 | [spans](spans.svg) | What a waveform with a pause holds, from the sample `paused` | [Format, section 4](../spec/FORMAT.md#4-the-manifest), [FAQ](../FAQ.md#why-does-the-span-end-at-39-when-dumpoff-ran-at-40) |
 | [sampled-and-end](sampled-and-end.svg) | The two values of a signal at a clock edge, from the sample `sampled` | [Format, section 5](../spec/FORMAT.md#two-values-at-one-time), [FAQ](../FAQ.md#why-does-one-time-have-two-values) |

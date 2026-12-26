@@ -16,7 +16,7 @@ How to read a run database, how to write a small one, and what to do when a read
 | Run the tests | A C++20 compiler and zlib, beside Python |
 | Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none, but `triage_ksdb.py signal` prints what a signal did |
 
-No program writes a run database yet. M1 of the [plan](notes/m0-proposal.md#what-comes-next) makes them from files that exist today. Until then, `samples/good` has databases to read, and [a script below](#write-a-small-database) writes a small one.
+No program writes a run database yet. [M1](notes/m1-proposal.md) will make them from files that exist today. Until then, `samples/good` has databases to read, and [a script below](#write-a-small-database) writes a small one.
 
 ## Read a database
 

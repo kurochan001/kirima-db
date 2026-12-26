@@ -24,7 +24,7 @@ After a run fails, what is known about it is spread over several files. The wave
 | The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. [Six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md) were approved on 2026-12-26, and so were [ten points after a review](docs/notes/review-2026-12-26.md#what-changed-in-the-texts), in the format and in the rules for a report |
 | [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
-| M1: a program that makes databases from files that exist today | Next ([plan](docs/notes/m0-proposal.md#what-comes-next)) |
+| M1: a program that makes databases from files that exist today | Next ([proposal](docs/notes/m1-proposal.md)) |
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
 
