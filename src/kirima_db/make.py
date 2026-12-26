@@ -7,16 +7,19 @@ of the log are counted. What could not be told, or was left out, is said, and th
 """
 import json
 import os
+import re
 
 from kirima_db import printed, sources, spans
 from kirima_db.events import MADE, Line, Section, many, plain
 from kirima_db.printed import integer
 from kirima_db.reader import DIGEST, parse, text_of
-from kirima_db.writer import Writer, digest_of
+from kirima_db.writer import Writer
 
 RESULT, DESIGN = "kirimasim.result/1", "kirimasim.introspect/1"
 KEEP = ("auto", "summary", "failure", "all")
 LARGEST = 1 << 30  # bytes of a waveform
+BEGINS = {"waveform": re.compile(rb"\0\0\0\0\0\0\0\x01\x49|\s*\$"),  # how the files of kirimasim begin: FST and VCD,
+          "coverage": re.compile(rb'\s*\{\s*"schema"\s*:\s*"kirimasim\.coverage/')}
 FEW = 10  # source files at most of which it is said that they were left out
 AXIS = "sim"
 FIELDS = {kind: [{"name": name, "type": type, **({"optional": True} if name in ("id", "printed") else {})} for name, type in fields] for kind, fields in {
@@ -41,10 +44,34 @@ def json_of(path, schema):
     return raw, value
 
 
+class Origin:
+    """Where a run took place, and what is known of it besides its files. A regression says more of it than the caller of kirima-db make."""
+
+    def __init__(self, folder=os.curdir, own=None, moved=("", ""), failed=None, why="", without=(), notes=(), doubt=""):
+        self.folder = folder  # from which the run names files
+        self.own = own and os.path.realpath(own)  # a folder that was made for this run alone: what lies in it belongs to the run
+        self.moved = moved  # a folder as it was called then, and as it is called now
+        self.failed, self.why = failed, why  # whether the run failed, if somebody says so, and who does
+        self.without, self.notes = without, notes  # what is left out before anything is read, with why, and what else is to be said
+        self.doubt = doubt  # why the log may not be that of the simulator, when nothing in it tells
+
+    def path(self, name):
+        """The path of a file that the run names, as it was then."""
+        return os.path.normpath(os.path.join(self.folder, name))
+
+    def here(self, name):
+        """Where such a file lies now."""
+        path, (then, now) = self.path(name), self.moved
+        return now + path[len(then):] if then and (path + os.sep).startswith(then + os.sep) else path
+
+    def owns(self, path):
+        return self.own is not None and os.path.realpath(path).startswith(self.own + os.sep)
+
+
 class Maker:
-    def __init__(self, path, result=None, log=None, sources=None, design=None, root=None, keep="auto", failed=False, one_file=False):
+    def __init__(self, path, result=None, log=None, sources=None, design=None, root=None, keep="auto", one_file=False, origin=None):
         self.path, self.result_path, self.log_path, self.sources, self.design = path, result, log, sources, design
-        self.root, self.keep, self.failed, self.one_file = root or os.curdir, keep, failed, one_file
+        self.root, self.keep, self.one_file, self.origin = root or os.curdir, keep, one_file, origin or Origin()
         self.out, self.remarks, self.whole = [], [], True
 
     def run(self):
@@ -91,6 +118,10 @@ class Maker:
         self.last, precision = printed.end_of(self.result)
         if precision:
             db.m["axes"].append({"id": AXIS, "kind": "ticks", "precision": precision})
+        for what, why in self.origin.without:
+            self.without(what, why)
+        for text in self.origin.notes:
+            self.remark("note", text)
         log = self.read_log() if self.log_path else None
         keep, why = self.decide(log)
         db.m["keep"] = keep
@@ -120,13 +151,15 @@ class Maker:
         """What to keep, and why. Whether the run failed is for kirimasim-regress to say: this decides what is worth keeping."""
         if self.keep != "auto":
             return self.keep, "it was asked for"
-        code = self.result.get("exit_code")
-        for failed, why in ((self.failed, "the caller says that the run failed"), (not self.result, "no result says that the run came to its end"),
-                            (integer(code) != 0, f"the exit code is {text_of(code)}"), ("first_error" in self.result, "the result has a first error"),
+        code, said = self.result.get("exit_code"), self.origin.why
+        if self.origin.failed is False:
+            return "summary", said
+        for failed, why in ((not self.result, "no result says that the run came to its end"), (integer(code) != 0, f"the exit code is {text_of(code)}"),
+                            ("first_error" in self.result, "the result has a first error"),
                             (log and any(m.severity in ("error", "fatal") for m in log.messages), "a message is an error or a fatal")):
             if failed:
-                return "failure", why
-        return "summary", "nothing says that the run failed"
+                return "failure", f"{said}, and {why}" if said else why
+        return ("failure", said) if self.origin.failed else ("summary", "nothing says that the run failed")
 
     # -- the files that the result names --------------------------------------
     def files(self, kind):
@@ -140,23 +173,29 @@ class Maker:
 
     def attach(self, id, role, folder, name, digest):
         """Puts such a file into the database, and gives its path there. It belongs to the run when it has the digest that the result gives.
-        Where there is none, it must not be newer than the result, which kirimasim writes last."""
+        Where there is none, it must not be newer than the result, which kirimasim writes last, and it must begin as such a file does:
+        a result can name any file of this machine, and what it names may be handed on with the database."""
         beside, why = os.path.join(os.path.dirname(self.result_path), name), f"{text_of(name)}, which the result names, is not there"
-        for place in dict.fromkeys(map(os.path.normpath, (name, beside))):  # the name is seen from the folder in which kirimasim ran
+        for place in dict.fromkeys((self.origin.here(name), os.path.normpath(beside))):
             if not os.path.isfile(place):
                 continue
-            size = os.path.getsize(place)
+            size, sure = os.path.getsize(place), digest is not None or self.origin.owns(place)
+            with open(place, "rb") as file:
+                begin = file.read(1000)
+            if digest is None and not BEGINS[role].match(begin):
+                why = f"{text_of(name)} does not begin as a {role} file of kirimasim does"
+                continue
             if role == "waveform" and size > LARGEST:
                 why = f"{text_of(name)} has {size} bytes, and a waveform is taken up to {LARGEST}"
                 continue
-            if digest is None and os.stat(place).st_mtime_ns > os.stat(self.result_path).st_mtime_ns:
+            if not sure and os.stat(place).st_mtime_ns > os.stat(self.result_path).st_mtime_ns:
                 why = f"{text_of(name)} is newer than the result, which gives no digest of it, so it may come from another run"
                 continue
             path = self.db.named(folder, name)
             found, size = self.db.copy(place, path)
             if digest in (None, found):
                 self.part(id, role, path, found, size, **({"axis": AXIS} if role == "waveform" and self.db.m["axes"] else {}))
-                if digest is None:
+                if not sure:
                     hint = ". kirimasim writes one with --wave-digest=sha256" if role == "waveform" else ""
                     self.unproven(id, f"the result gives no digest of {text_of(name)}. The file is not newer than the result, and nothing more is known{hint}")
                 return path
@@ -188,6 +227,8 @@ class Maker:
         if other:
             self.db.remove("attachments/log.txt")
             return self.without("log", f"{other}, so it comes from another run")
+        if log.args is None and self.origin.doubt:
+            self.unproven("log", self.origin.doubt)
         return log
 
     def messages(self, log, keep):
@@ -200,7 +241,10 @@ class Maker:
             self.part("log", "log", None, *self.log_digest)
         if self.result and self.result.get("stage") != "simulation":
             return self.remark("note", f"the run ended in its stage {text_of(self.result.get('stage'))}. There are no messages of a simulation")
-        printed.settle(log, os.path.isfile)
+        args, first = (self.result.get(key) for key in ("args", "first_error"))
+        named = [*(args if isinstance(args, list) else ()), first.get("file") if isinstance(first, dict) else None]
+        named = {self.origin.path(name) for name in named if isinstance(name, str) and name and not name.startswith(("-", "+"))}  # if the sources are not here
+        printed.settle(log, lambda name: self.origin.path(name) in named or os.path.isfile(self.origin.here(name)))
         doubts, untimed = printed.doubts(log, self.result), printed.times(log, self.result)
         for why in doubts:
             self.unproven("messages", why)
@@ -225,7 +269,7 @@ class Maker:
                     yield "to", str(max(m.to for m in alike or [one]))
             if not alike and one.file and one.row and one.file != "?":
                 if one.file not in places:
-                    name = sources.name_of(one.file, self.root)
+                    name = sources.name_of(self.origin.path(one.file), self.root)
                     places[one.file] = "" if name.split("/")[0] in ("..", ".") else name
                 yield "source", {"file": places[one.file], "line": one.row}
 
@@ -254,17 +298,13 @@ class Maker:
     def ran(self):
         """The digests that were taken before the run, of the files that still have them after it: those are the texts that ran."""
         try:
-            taken = sources.read(self.sources)
+            taken = self.sources if isinstance(self.sources, dict) else sources.after(self.sources)
         except ValueError as why:
             raise Wrong(f"{self.sources}: {why}") from None
         files, gone, away = {}, [], []
         for one in taken["files"]:
-            try:
-                same = digest_of(one["file"])[0] == one["sha256"]
-            except (OSError, ValueError):
-                same = False
             name = sources.name_of(one["file"], self.root)
-            if not same:
+            if not one["same"]:
                 gone.append(one["file"])
             elif name.split("/")[0] == "..":
                 away.append(one["file"])

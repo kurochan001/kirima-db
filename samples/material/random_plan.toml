@@ -1,0 +1,21 @@
+# The plan of kirimasim-regress for the regression in regression/.
+[plan]
+name = "Random sums"
+
+[defaults]
+timeout = "1m"
+
+[[build]]
+name = "adder"
+simulator = "kirimasim"
+top = "tb"
+files = ["adder.sv", "random_tb.sv"]
+
+[[item]]
+id = "ADD-001"
+title = "The sum has its carry"
+
+  [[item.test]]
+  name = "random"
+  build = "adder"
+  seeds = 3

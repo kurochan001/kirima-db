@@ -126,3 +126,5 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 | `printed_tb.sv` | Another test of these two adders, whose error takes several lines in the printed log. It writes its messages to a file too | `printed`, `printed-fixed` |
 | `printed.jsonl`, `printed.result.json`, `printed.stdout.txt`, `printed.fst` | Its run with the first adder | `printed` |
 | `printed_fixed.jsonl`, `printed_fixed.result.json`, `printed_fixed.stdout.txt` | Its run with the second one | `printed-fixed` |
+| `random_tb.sv`, `random_plan.toml` | Random sums for the first adder, without UVM, and a plan of kirimasim-regress that runs them with three seeds | None. They are for [`kirima-db regress`](../docs/USER_MANUAL.md#make-the-databases-of-a-regression) |
+| `regression/` | That regression, by kirimasim-regress at `33024fa` with kirimasim 0.7.4, in the folder `/tmp/adder`. Its `summary.md` and `junit.xml` are left out | None, as above |

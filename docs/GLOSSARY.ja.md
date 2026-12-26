@@ -26,6 +26,7 @@ kirima-db の言葉を短く説明します。正確な決まりは[形式](spec
 | 拡張（extensions） | 閉じたデータベースの横のフォルダー `extensions` に置く、後から計算したもの。決めてあるのは `extensions/triage/` だけ |
 | `sources` | 実行されたソースファイルのダイジェスト。版管理でのその状態の名前（revision）は省略可。`kirima-db sources` が、実行の前に取る |
 | `kirima-db make` | kirimasim の実行 1 つが残したファイルから、データベースを作るコマンド |
+| `kirima-db regress` | 同じことを、回帰の試行ごとに行うコマンド |
 | 機能（feature） | 古い読み手が知っておくべき変更に付ける、台帳の中の名前。まだ 1 つもない |
 
 ## 時刻と値
@@ -142,6 +143,7 @@ kirima-db の言葉を短く説明します。正確な決まりは[形式](spec
 | InFormal | kirimasim-formal のフォーク元の形式検証ツール |
 | [kirimasim-unr](https://github.com/kurochan001/kirimasim-unr) | 届かなかったカバレッジの点を調べ、トレースを kirimasim で再生する |
 | [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) | 検証計画を実行し、合否を判定する |
+| 回帰の試行（attempt of a regression） | kirimasim-regress が、1 つのテストを 1 つのシードで 1 回動かすこと。波形を採るための動かし直しは、別の試行になる |
 | SPICE、FMI | アナログ回路のシミュレーションと、複数のツールのモデルを一緒に動かすためのインターフェース |
 | zlib、gzip | ライブラリと、それがここで読み書きするファイル形式 |
 

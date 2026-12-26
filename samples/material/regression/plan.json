@@ -1,0 +1,33 @@
+{
+  "schema": "kirimasim-regress.plan/1",
+  "plan": {
+    "name": "Random sums"
+  },
+  "defaults": {
+    "timeout": "1m"
+  },
+  "build": [
+    {
+      "name": "adder",
+      "simulator": "kirimasim",
+      "files": [
+        "adder.sv",
+        "random_tb.sv"
+      ],
+      "top": "tb"
+    }
+  ],
+  "item": [
+    {
+      "id": "ADD-001",
+      "title": "The sum has its carry",
+      "test": [
+        {
+          "name": "random",
+          "build": "adder",
+          "seeds": 3
+        }
+      ]
+    }
+  ]
+}

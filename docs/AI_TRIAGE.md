@@ -4,7 +4,7 @@
 
 How an AI gets from a failed run to a finding that others can check, and what to see to before you let it. This guide is for people and for the AI itself.
 
-An AI that can run commands, such as a coding agent, needs one sentence: "Find out why `run.ksdb` failed, and follow `docs/AI_TRIAGE.md`." An AI without a shell gets the output of `brief` and the [rules](#rules-for-the-ai) as text. How `run.ksdb` comes from a run is in the [user manual](USER_MANUAL.md#make-a-database-of-a-run).
+An AI that can run commands, such as a coding agent, needs one sentence: "Find out why `run.ksdb` failed, and follow `docs/AI_TRIAGE.md`." An AI without a shell gets the output of `brief` and the [rules](#rules-for-the-ai) as text. How `run.ksdb` comes from a run is in the [user manual](USER_MANUAL.md#make-a-database-of-a-run). After a regression there are [many databases](USER_MANUAL.md#make-the-databases-of-a-regression). Give the AI one of each group that `kirimasim-regress triage` finds, and not all of them.
 
 Written on 2026-12-26. The [rules for a report](spec/TRIAGE.md) are approved and not frozen. The commands may still change.
 
@@ -217,10 +217,9 @@ Whether a run passed is not decided here. [kirimasim-regress](https://github.com
 
 | Missing | Until then |
 | --- | --- |
-| Databases of all runs of a regression at once. That is the next step, M1b | `kirima-db make` for each run that you look into |
 | A recorder of attempts, forces and transactions | The waveform, and the messages that `kirima-db make` finds in the printed text |
 | How much a check compared, in a form that a program reads | A message at the end of the run, as in the sample. The [note](notes/review-2026-12-26.md#what-was-put-off) has a proposal for a kind of its own |
 | Values on an axis that is not in ticks, such as those of a trace of formal verification, and of single bits of a signal | A waveform viewer |
-| Several runs together: other seeds, and the last run that passed | `triage`, `diff`, `wave-diff` and `bisect` of kirimasim-regress |
+| Several runs together: other seeds, and the last run that passed. `kirima-db regress` makes a database of each, and compares none | `triage`, `diff`, `wave-diff` and `bisect` of kirimasim-regress |
 | An index for large logs. Each command reads the whole log | See the [times that were measured](notes/review-2026-12-26.md#measured) |
 | Proof that an AI finds more causes in this way. Nobody has compared yet | The [note](notes/review-2026-12-26.md#how-to-measure-the-triage) has a plan |

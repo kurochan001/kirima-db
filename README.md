@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
-[![M1a, a database from the files of a run, is done](https://img.shields.io/badge/M1a%20make-done-40556B)](docs/USER_MANUAL.md#make-a-database-of-a-run)
+[![M1a and M1b, databases of a run and of a regression, are done](https://img.shields.io/badge/M1a%2C%20M1b-done-40556B)](docs/USER_MANUAL.md#make-a-database-of-a-run)
 [![Python 3.11 or later](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#try-it)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
 [![Tested on Linux](https://img.shields.io/badge/tested%20on-Linux-FCC624?logo=linux&logoColor=black)](#status)
@@ -26,7 +26,8 @@ After a run fails, what is known about it is spread over several files. The wave
 | [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
 | [`kirima-db make`](docs/USER_MANUAL.md#make-a-database-of-a-run): a database from the files that one run of kirimasim left | Here. Tried with kirimasim 0.7.4 and UVM 2020.3.1. The commands may still change |
-| The same for all runs of a regression, and for formal verification | Next ([proposal](docs/notes/m1-proposal.md#m1b-a-regression-of-kirimasim-regress)) |
+| [`kirima-db regress`](docs/USER_MANUAL.md#make-the-databases-of-a-regression): a database of each attempt of a regression of kirimasim-regress | Here. Tried with kirimasim-regress at `33024fa`. The commands may still change |
+| The same for formal verification and kirimasim-unr | Next, with a proposal first ([M1c](docs/notes/m1-proposal.md#m1c-formal-verification-and-kirimasim-unr)) |
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
 
@@ -87,6 +88,14 @@ kirima-db make run.ksdb --result result.json --log run.log --sources sources.jso
 ```
 
 It also finds the messages of UVM and of `$error` in the printed text, counts them, and compares the number with the one that UVM and the simulator give. What it could not compare, or had to leave out, it says. The [user manual](docs/USER_MANUAL.md#make-a-database-of-a-run) explains the options and what goes in.
+
+After a regression of kirimasim-regress, one command does this for each attempt:
+
+```sh
+kirima-db regress out/nightly --out databases --log out/run.log --sources sources.json
+```
+
+`kirimasim-regress triage` puts the failures into groups and names an attempt of each. The database of that attempt is [the one to begin with](docs/USER_MANUAL.md#make-the-databases-of-a-regression).
 
 ## Let an AI find the cause
 

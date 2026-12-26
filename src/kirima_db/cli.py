@@ -4,6 +4,7 @@
 
   kirima-db sources <path> ... > sources.json        the digests of the sources, taken before a run
   kirima-db make    <name>.ksdb --result <file> ...  a database from the files that a run of kirimasim left
+  kirima-db regress <folder> --out <folder> ...      a database for each attempt of a regression of kirimasim-regress
   kirima-db read    <name>.ksdb                      what a reader says of a database (docs/spec/FORMAT.md)
   kirima-db brief   <name>.ksdb                      where to begin after a failure, in a few lines
   kirima-db records <name>.ksdb [<record> ...]       the events of a time, an object or a stream
@@ -23,13 +24,13 @@ import platform
 import sys
 from importlib import metadata
 
-from kirima_db import __version__, make, reader, sources, triage
+from kirima_db import __version__, make, reader, regress, sources, triage
 from kirima_db.events import Database, Line, Section, as_json, as_text
 from kirima_db.reports import Checker
 
 TRIAGE = {"brief": "where to begin", "records": "the events that fit", "signal": "the values of signals", "compare": "a second run beside the first",
           "check": "whether reports hold", "add": "put a report beside"}
-COMMANDS = {"sources": "the digests of the sources", "make": "a database from the files of a run", "read": "what a reader says", **TRIAGE}
+COMMANDS = {"sources": "the digests of the sources", "make": "a database from the files of a run", "regress": "the databases of a regression", "read": "what a reader says", **TRIAGE}
 LIMITS = {"brief": 10, "records": 50, "signal": 50, "compare": 10}
 
 
@@ -58,6 +59,9 @@ def arguments():
         if name == "sources":
             command.add_argument("paths", nargs="+", metavar="<path>", help="a file, or a folder with all files in it but those whose names begin with a dot")
             continue
+        if name == "regress":
+            command.add_argument("regression", metavar="<folder>", help="the one that kirimasim-regress run wrote with --out")
+            continue
         command.add_argument("database", metavar="<name>.ksdb")
         if name in TRIAGE:
             command.add_argument("--json", action="store_true", help="the same lines as objects, with each text whole")
@@ -69,13 +73,16 @@ def arguments():
         if name in ("records", "signal"):
             command.add_argument("--from", dest="begin", metavar="<time>", help="the beginning of a time on the axis")
             command.add_argument("--to", dest="end", metavar="<time>", help="its end")
-    making = commands.choices["make"]
+    making, all_ = commands.choices["make"], commands.choices["regress"]
     making.add_argument("--result", metavar="<file>", help="the result of kirimasim. It names the waveforms and the coverage")
     making.add_argument("--log", metavar="<file>", help="what the run printed, standard output and standard error together")
-    making.add_argument("--sources", metavar="<file>", help="what kirima-db sources printed before the run")
+    all_.add_argument("--out", metavar="<folder>", required=True, help="a new folder for the databases")
+    all_.add_argument("--log", metavar="<file>", help="the log of the simulator in the folder of an attempt, such as out/run.log; output.log, if left out")
+    for command, before, root in ((making, "run", "the working directory"), (all_, "regression", "the root of the plan")):
+        command.add_argument("--sources", metavar="<file>", help=f"what kirima-db sources printed before the {before}")
+        command.add_argument("--root", metavar="<folder>", help=f"where the names of source files begin; {root}, if left out")
+        command.add_argument("--keep", choices=make.KEEP, default="auto", help="what to keep. auto takes failure for a run that failed, and else summary")
     making.add_argument("--design", metavar="<file>", help="what kirimasim inspect --format=json printed")
-    making.add_argument("--root", metavar="<folder>", help="where the names of source files begin; the working directory, if left out")
-    making.add_argument("--keep", choices=make.KEEP, default="auto", help="what to keep. auto takes failure for a run that failed, and else summary")
     making.add_argument("--failed", action="store_true", help="the run failed, whatever its files say")
     making.add_argument("--one-file", action="store_true", help="write the database as one file")
     records, signal, compare, check, add = (commands.choices[name] for name in ("records", "signal", "compare", "check", "add"))
@@ -103,7 +110,12 @@ def taken(given):
 
 
 def made(given):
-    code, out, remarks = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.failed, given.one_file).run()
+    if given.command == "regress":
+        maker = regress.Regression(given.regression, given.out, given.log, given.sources, given.root, given.keep)
+    else:
+        origin = make.Origin(failed=True, why="the caller says that the run failed") if given.failed else None
+        maker = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.one_file, origin)
+    code, out, remarks = maker.run()
     if remarks:
         sys.stderr.reconfigure(encoding="utf-8")
         print(as_text([remarks]), file=sys.stderr)
@@ -152,7 +164,9 @@ def main():
         parser.error("the name of a database ends in .ksdb")
     if given.command == "make" and not (given.result or given.log):
         parser.error("a database is made from a result, a log or both")
-    code, text = {"sources": taken, "make": made, "read": read}.get(given.command, look)(given)
+    if given.command == "regress" and given.log is not None and (not given.log or os.path.isabs(given.log) or {"", ".", ".."} & set(given.log.split("/"))):
+        parser.error("--log names a file in the folder of an attempt, such as out/run.log")
+    code, text = {"sources": taken, "make": made, "regress": made, "read": read}.get(given.command, look)(given)
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     try:
         print(text, end="\n" if text else "", flush=True)

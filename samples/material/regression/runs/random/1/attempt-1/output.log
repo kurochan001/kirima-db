@@ -1,0 +1,4 @@
+kirimasim: info: kirimasim 0.7.4 (commit 73b756fcd3ae) seed=1 args: --top=tb --result=/tmp/adder/regression/runs/random/1/attempt-1/result.json --fail-on-error --seed=1 --max-wall-time=60 /tmp/adder/adder.sv /tmp/adder/random_tb.sv
+3 sums compared
+../../../../../random_tb.sv:19: $finish at 60 ns
+kirimasim: info: finish at 60 ns

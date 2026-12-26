@@ -26,6 +26,7 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Extension | What is worked out later, beside a closed database, in the folder `extensions`. Only `extensions/triage/` is defined yet |
 | `sources` | The digests of the source files that ran, and optionally the name of their state in version control, the revision. `kirima-db sources` takes them before the run |
 | `kirima-db make` | The command that makes a database from the files that one run of kirimasim left |
+| `kirima-db regress` | The command that does this for each attempt of a regression |
 | Feature | A name in the manifest for a change that old readers have to know of. There is none yet |
 
 ## Times and values
@@ -142,6 +143,7 @@ The rules are in [TRIAGE](spec/TRIAGE.md).
 | InFormal | The formal tool of which kirimasim-formal is a fork |
 | [kirimasim-unr](https://github.com/kurochan001/kirimasim-unr) | Looks into coverage points that were not reached, and replays traces in kirimasim |
 | [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) | Runs a verification plan and judges the runs |
+| Attempt of a regression | One run of a test with one seed by kirimasim-regress. A rerun to get the waveform is another one |
 | SPICE, FMI | The simulation of analogue circuits, and the interface for simulating models of several tools together |
 | zlib, gzip | A library, and the file format that it reads and writes here |
 

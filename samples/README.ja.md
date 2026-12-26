@@ -126,3 +126,5 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 | `printed_tb.sv` | 同じ 2 つの加算器の、別のテスト。エラーが、印字されたログで何行にもなる。メッセージはファイルにも書く | `printed`、`printed-fixed` |
 | `printed.jsonl`、`printed.result.json`、`printed.stdout.txt`、`printed.fst` | 最初の加算器で動かしたもの | `printed` |
 | `printed_fixed.jsonl`、`printed_fixed.result.json`、`printed_fixed.stdout.txt` | 直した加算器で動かしたもの | `printed-fixed` |
+| `random_tb.sv`、`random_plan.toml` | 最初の加算器に無作為な値を足させる、UVM を使わないテストと、それを 3 つのシードで動かす kirimasim-regress の計画 | なし。[`kirima-db regress`](../docs/USER_MANUAL.ja.md#回帰からデータベースを作る) のためのもの |
+| `regression/` | その回帰。kirimasim-regress の `33024fa` と kirimasim 0.7.4 で、フォルダー `/tmp/adder` で動かした。`summary.md` と `junit.xml` は省いた | なし。上と同じ |

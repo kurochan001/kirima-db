@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
-[![M1a（実行のファイルからデータベースを作る）は完了](https://img.shields.io/badge/M1a%20make-done-40556B)](docs/USER_MANUAL.ja.md#実行からデータベースを作る)
+[![M1a と M1b（実行と回帰からデータベースを作る）は完了](https://img.shields.io/badge/M1a%2C%20M1b-done-40556B)](docs/USER_MANUAL.ja.md#実行からデータベースを作る)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#試してみる)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.ja.md#データベースを読む)
 [![Linux で試験済み](https://img.shields.io/badge/tested%20on-Linux-FCC624?logo=linux&logoColor=black)](#状態)
@@ -26,7 +26,8 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 | [見本](samples/README.ja.md)と、Python と C++ の 2 つの読み手 | ここにある。Linux で試験済み。macOS では未確認 |
 | [AI によるトリアージ](docs/AI_TRIAGE.ja.md)：失敗した実行の要約と、プログラムが検査する[報告](docs/spec/TRIAGE.ja.md) | ここにある。報告の決まりは承認済みで、まだ凍結していない。コマンドは変わることがある |
 | [`kirima-db make`](docs/USER_MANUAL.ja.md#実行からデータベースを作る)：kirimasim の実行 1 つが残したファイルから、データベースを作る | ここにある。kirimasim 0.7.4 と UVM 2020.3.1 で確かめた。コマンドは変わることがある |
-| 回帰のすべての実行と、形式検証について、同じことをする | 次に行う（[提案書](docs/notes/m1-proposal.ja.md#m1bkirimasim-regress-の回帰)） |
+| [`kirima-db regress`](docs/USER_MANUAL.ja.md#回帰からデータベースを作る)：kirimasim-regress の回帰から、試行ごとにデータベースを作る | ここにある。kirimasim-regress の `33024fa` で確かめた。コマンドは変わることがある |
+| 形式検証と kirimasim-unr について、同じことをする | 次に行う。先に提案書を書く（[M1c](docs/notes/m1-proposal.ja.md#m1c形式検証と-kirimasim-unr)） |
 | 実行中に事象を書く記録器 | その後。見本のログは試作のもので採った |
 | リリース | まだない |
 
@@ -87,6 +88,14 @@ kirima-db make run.ksdb --result result.json --log run.log --sources sources.jso
 ```
 
 印字された文から、UVM と `$error` などのメッセージも見つけて数え、UVM とシミュレータが示す数と比べます。確かめられなかったものと、入れられなかったものは、そう示します。オプションと、何が入るかは、[ユーザーマニュアル](docs/USER_MANUAL.ja.md#実行からデータベースを作る)にあります。
+
+kirimasim-regress の回帰の後なら、1 つのコマンドで、試行ごとに同じことをします。
+
+```sh
+kirima-db regress out/nightly --out databases --log out/run.log --sources sources.json
+```
+
+`kirimasim-regress triage` は、失敗をまとめ、まとまりごとに試行を 1 つ挙げます。[最初に見る](docs/USER_MANUAL.ja.md#回帰からデータベースを作る)のは、その試行のデータベースです。
 
 ## AI に原因を探させる
 

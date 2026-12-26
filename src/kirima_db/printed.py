@@ -134,6 +134,11 @@ def scan(file):
     return log
 
 
+def by_kirimasim(file):
+    """Whether kirimasim printed a log: it begins with its version and its command line."""
+    return any(START.match(line) for line in file if line.startswith(b"kirimasim: info: "))
+
+
 # ---- what is known of all of them --------------------------------------------------------------
 def settle(log, there):
     """Takes away from the name of a file what the design printed on the line before the message, such as the dots of $write("."). The name

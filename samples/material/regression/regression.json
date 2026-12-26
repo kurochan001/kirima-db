@@ -1,0 +1,36 @@
+{
+  "schema": "kirimasim-regress.regression/1",
+  "tool": "0.1.0.dev0",
+  "python": "3.13.18",
+  "system": "Linux 6.18.44-fc-v5705",
+  "plan": {
+    "file": "random_plan.toml",
+    "sha256": "c471d6481496771bf9d8e710bc99e1b5999946216321f0c816e9eb173556618c",
+    "digest": "3c045767c0644a0a1d23b92a469979bf7f0ed0015b4772dd1d638fee398d54fa"
+  },
+  "selection": {
+    "items": [],
+    "tests": [],
+    "tags": [],
+    "priority": null,
+    "not_selected": 0,
+    "random_seeds": false
+  },
+  "jobs": 2,
+  "settings": {},
+  "places": {
+    "root": "/tmp/adder",
+    "out": "/tmp/adder/regression",
+    "home": "/root"
+  },
+  "simulators": {
+    "kirimasim": "kirimasim 0.7.4 (commit 73b756fcd3ae), built with GNU 13.3.0"
+  },
+  "environment": {},
+  "master_seed": null,
+  "start": "2026-12-26T11:01:08Z",
+  "end": "2026-12-26T11:01:08Z",
+  "finished": true,
+  "interrupted": false,
+  "cleanup_error": false
+}

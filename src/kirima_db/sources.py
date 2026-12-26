@@ -1,6 +1,7 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """The digests of source files, taken before a run, so that a database can say which text ran."""
+import contextlib
 import hashlib
 import json
 import os
@@ -71,9 +72,22 @@ def text(taken):
     return f'{head[:-1]}, "files": [\n{lines}\n]}}'
 
 
+def after(path):
+    """What was taken before the run, and of each file whether it is the same text after it."""
+    taken = read(path)
+    for one in taken["files"]:
+        try:
+            with open(one["file"], "rb") as file:
+                one["same"] = hashlib.file_digest(file, "sha256").hexdigest() == one["sha256"]
+        except (OSError, ValueError):  # the latter for a name that no file can have
+            one["same"] = False
+    return taken
+
+
 def read(path):
     """What was taken before the run. A ValueError when the file is none of `kirima-db sources`."""
-    with open(path, "rb") as file:
+    taken = None
+    with open(path, "rb") as file, contextlib.suppress(ValueError):  # no JSON
         taken = parse(file.read())
     files = taken.get("files") if isinstance(taken, dict) and taken.get("schema") == SCHEMA else None
     if not isinstance(files, list) or not all(isinstance(f, dict) and isinstance(f.get("file"), str) and f["file"] and isinstance(f.get("sha256"), str) and DIGEST.match(f["sha256"]) for f in files):

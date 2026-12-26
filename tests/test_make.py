@@ -173,6 +173,19 @@ class Make(unittest.TestCase):
             self.assertEqual((code, [line.split(":")[0] for line in said if line.startswith(("without", "unproven"))]), (codes, [word + " coverage", word + " waves"]))
             self.assertEqual(any(line.startswith("part waves") for line in read), age <= 0)
 
+    def test_a_file_of_another_kind(self):
+        """A result can name any file. Without a digest that proves it, one that is no waveform and no coverage stays out: it may be a key of who calls the program."""
+        for content, codes in (("-----BEGIN KEY-----", 1), ("", 1), ("key = $x", 1), (" \n$date", 1), (raw_of(MATERIAL, "demo.fst"), 1)):
+            self.put("id_key", content)
+            self.put("result.json", result("5", files={"waveforms": ["id_key"], "coverage": ["id_key"]}))
+            code, said, read = self.make("result.json", keep="all")
+            waves = content and content[0] in (" ", 0)
+            self.assertEqual((code, [line for line in said if line.startswith("without")]), (codes, [
+                'without coverage: "id_key" does not begin as a coverage file of kirimasim does', *([] if waves else ['without waves: "id_key" does not begin as a waveform file of kirimasim does'])]))
+            self.assertEqual("part waves waveform ok" in read, bool(waves))
+            self.put("result.json", result("5", files={"waveforms": ["id_key"], "waveforms_sha256": [digest(raw_of("id_key"))], "coverage": []}))
+            self.assertIn("part waves waveform ok", self.make("result.json", keep="all")[2])  # who knows its digest knows the file
+
     def test_where_a_name_is_looked_for(self):
         """In the folder in which kirimasim ran, which is the working directory, and then beside the result. The digest tells which one is meant."""
         self.demo()
@@ -208,7 +221,8 @@ class Make(unittest.TestCase):
         info, error = "tb.sv:1: info: done [tb @ 5ns]\n", "tb.sv:1: error: wrong [tb @ 5ns]\n"
         for value, log, more, keep in (
                 (result(reports={"info": 1}), info, {}, "summary"), (result(reports={"error": 1}), error, {}, "failure"), (result(exit_code=1, reports={"info": 1}), info, {}, "failure"),
-                (result(reports={"info": 1}, first_error={"kind": "limit"}), info, {}, "failure"), (result(reports={"info": 1}), info, {"failed": True}, "failure"),
+                (result(reports={"info": 1}, first_error={"kind": "limit"}), info, {}, "failure"), (result(reports={"info": 1}), info, {"origin": make.Origin(failed=True, why="w")}, "failure"),
+                (result(reports={"info": 1}, exit_code=1), info, {"origin": make.Origin(failed=False, why="w")}, "summary"),
                 (result(reports={"error": 1}), error, {"keep": "summary"}, "summary"), (result(reports={"info": 1}), info, {"keep": "all"}, "all"), (None, info, {}, "failure"),
                 (result(), None, {}, "summary"), (result(exit_code=4), None, {}, "failure")):
             with self.subTest(log=log, keep=keep, more=more):
@@ -584,7 +598,7 @@ class Make(unittest.TestCase):
         shutil.copytree(MATERIAL, "material")
         for name in ("USER_MANUAL.md", "USER_MANUAL.ja.md"):
             with self.subTest(name), open(os.path.join(HERE, "docs", name), encoding="utf-8") as file:
-                (commands, output), = re.findall(r"```sh\ncd samples/material\n(.*?)```\n\n```text\n(.*?)```", file.read(), re.S)
+                (commands, output), = re.findall(r"```sh\ncd samples/material\n(kirima-db sources .*?)```\n\n```text\n(.*?)```", file.read(), re.S)
                 first, second = (command.split() for command in commands.splitlines())
                 self.assertEqual((first[:2], first[-2:]), (["kirima-db", "sources"], [">", "sources.json"]))
                 self.put("material/sources.json", self.run_(*first[1:-2], folder="material")[1])

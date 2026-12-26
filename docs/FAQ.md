@@ -10,7 +10,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 | Question | Answer |
 | --- | --- |
-| Can I use it today? | Yes, for runs of kirimasim. `kirima-db make` makes a database from the files of a run |
+| Can I use it today? | Yes, for runs of kirimasim, and for regressions of kirimasim-regress that ran it |
 | Is it a new waveform format? | No. The FST or VCD file goes in as it is |
 | Which simulators? | The format is not tied to one. Tried with kirimasim 0.7.3 and 0.7.4 only |
 | What if the simulation crashes? | The events up to the last whole line can be read |
@@ -24,7 +24,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). `kirima-db make` [makes a database](USER_MANUAL.md#make-a-database-of-a-run) from the files that one run of kirimasim left. There is no release yet. Next come the runs of a whole regression ([proposal](notes/m1-proposal.md#m1b-a-regression-of-kirimasim-regress)).
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). `kirima-db make` [makes a database](USER_MANUAL.md#make-a-database-of-a-run) from the files that one run of kirimasim left, and `kirima-db regress` [one of each attempt](USER_MANUAL.md#make-the-databases-of-a-regression) of a regression. There is no release yet. Next come formal verification and kirimasim-unr, with a proposal first.
 
 ### What does a run database add to a waveform?
 
@@ -140,6 +140,10 @@ As far as they can be counted. UVM prints at its end how many messages there wer
 It says why, in a line that begins with `without`. Most often it could not tell that the waveform belongs to the run: the digest in the result is another one, or there is none and the file is newer than the result. Run kirimasim with `--wave-digest=sha256`, and make the database before the next run writes over the file.
 
 Of a run that passed it keeps no waveform, and says nothing of it. Ask for it with `--keep all`.
+
+### Which database of a regression do I begin with?
+
+With the one of the attempt that `kirimasim-regress triage` names, or with the one of its rerun, which has the waveform ([user manual](USER_MANUAL.md#make-the-databases-of-a-regression)). `triage` puts failures with the same first error into one group. That is one symptom, and not always one cause. kirima-db makes no groups of its own: that is what kirimasim-regress is for.
 
 ### Why are the forces of uvm_hdl_force missing?
 

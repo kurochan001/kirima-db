@@ -2,15 +2,16 @@
 
 [English](USER_MANUAL.md) · [README](../README.ja.md) · [形式](spec/FORMAT.ja.md) · [見本](../samples/README.ja.md) · [用語集](GLOSSARY.ja.md) · [FAQ](FAQ.ja.md) · 英語版が正です。日本語版はそれに合わせて書き、食い違うときは英語版に従います。
 
-実行からデータベースを作る方法、データベースの読み方、小さなデータベースの書き方、読み手が問題を示したときの対処をまとめます。決まりは[形式](spec/FORMAT.ja.md)にあり、このマニュアルと食い違うときは形式に従います。
+実行や回帰からデータベースを作る方法、データベースの読み方、小さなデータベースの書き方、読み手が問題を示したときの対処をまとめます。決まりは[形式](spec/FORMAT.ja.md)にあり、このマニュアルと食い違うときは形式に従います。
 
-[用意するもの](#用意するもの) · [コマンドを入れる](#コマンドを入れる) · [実行からデータベースを作る](#実行からデータベースを作る) · [データベースを読む](#データベースを読む) · [失敗をたどる](#失敗をたどる) · [ファイルを直接見る](#ファイルを直接見る) · [自分のプログラムで読む](#自分のプログラムで読む) · [小さなデータベースを書く](#小さなデータベースを書く) · [1 つのファイルにして渡す](#1-つのファイルにして渡す) · [うまくいかないとき](#うまくいかないとき) · [試験を動かす](#試験を動かす) · [2 つの読み手の限界](#2-つの読み手の限界)
+[用意するもの](#用意するもの) · [コマンドを入れる](#コマンドを入れる) · [実行からデータベースを作る](#実行からデータベースを作る) · [回帰からデータベースを作る](#回帰からデータベースを作る) · [データベースを読む](#データベースを読む) · [失敗をたどる](#失敗をたどる) · [ファイルを直接見る](#ファイルを直接見る) · [自分のプログラムで読む](#自分のプログラムで読む) · [小さなデータベースを書く](#小さなデータベースを書く) · [1 つのファイルにして渡す](#1-つのファイルにして渡す) · [うまくいかないとき](#うまくいかないとき) · [試験を動かす](#試験を動かす) · [2 つの読み手の限界](#2-つの読み手の限界)
 
 ## 用意するもの
 
 | すること | 要るもの |
 | --- | --- |
 | `kirima-db make` で実行からデータベースを作る | Python 3.11 以降と、[kirimasim](https://github.com/kurochan001/kirimasim) の実行 |
+| `kirima-db regress` で回帰からデータベースを作る | Python 3.11 以降と、kirimasim を動かした [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) の回帰 |
 | `kirima-db read` でデータベースを読む | Python 3.11 以降。ほかには何も要らない |
 | `tools/reader_cpp/ksdb_dump.cpp` で読む | C++20 のコンパイラと zlib |
 | `kirima-db` のほかのコマンドで失敗をトリアージする | Python 3.11 以降。信号の値を見るには [pywellen](https://pypi.org/project/pywellen/) も要る |
@@ -83,7 +84,7 @@ sources 2 files…
 | 印字された文の中のメッセージ | 失敗した実行なら、1 件ずつ、文の中の場所を付けた記録になる。合格した実行なら、その数と、対象と ID ごとの最後の 1 件になる |
 | ソースのダイジェスト | 実行の後にも、ファイルが同じダイジェストを持つとき |
 
-結果にダイジェストがないファイルは、結果より新しくなければ入れて、比べられなかったと示します。1 MiB を超えるログは gzip で圧縮します。
+結果にダイジェストがないファイルは、結果より新しくなく、その種類のファイルらしく始まっていれば入れて、比べられなかったと示します。1 MiB を超えるログは gzip で圧縮します。
 
 失敗した実行と見なすのは、終了コードが 0 でないとき、結果に `first_error` があるとき、エラーか fatal のメッセージがあるとき、結果のファイルがないときです。ここで決まるのは、何を残すかだけです。合否を判定するのは [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) です。
 
@@ -139,6 +140,85 @@ kirimasim 0.7.4 と UVM 2020.3.1 で確かめました。ほかの版では未�
 | --- | --- | --- |
 | 9.4 MB。メッセージ 60,021 件 | 0.8 秒、メモリー 54 MiB | 1.8 秒、135 MiB |
 | 103 MB。メッセージ 659,981 件 | 7 秒、353 MiB | 22 秒、1.2 GiB |
+
+## 回帰からデータベースを作る
+
+`kirima-db regress` は、[kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) の回帰から、試行ごとにデータベースを作ります。ここでいう試行は、1 つのテストを 1 つのシードで 1 回動かすことです。波形を採るための動かし直しは、別の試行になります。回帰を始めたフォルダーで呼び出してください。
+
+![回帰の 4 つの試行と、それぞれのデータベース。random/1 と random/3 は合格し、1 つのファイルになる。random/2 は 2 回失敗した。attempt-1 には、すべてのメッセージと印字された文がある。動かし直した attempt-2 には、波形もある。下は、kirimasim-regress triage が失敗をまとめて試行を 1 つずつ挙げ、kirima-db brief がその実行の最初の失敗から始めるところ。](diagrams/regression.ja.svg)
+
+```sh
+kirima-db sources rtl tb > sources.json
+kirimasim-regress run <plan> --out out/nightly --wave-rerun
+kirima-db regress out/nightly --out databases --log out/run.log --sources sources.json
+kirimasim-regress triage out/nightly
+kirima-db brief databases/<test>/<seed>/<attempt>.ksdb
+```
+
+`samples/material` の小さな回帰を例にします。この加算器は桁上がりを落とし、3 つのシードのうち 1 つでそれが現れます。
+
+```sh
+cd samples/material
+kirima-db regress regression --out databases
+```
+
+```text
+note random/2/attempt-1: attempt-2 is another run of this test with this seed, and has a waveform
+made databases/random/1/attempt-1.ksdb, keep summary: kirimasim-regress says pass
+made databases/random/2/attempt-1.ksdb, keep failure: kirimasim-regress says fail, and the exit code is 1
+made databases/random/2/attempt-2.ksdb, keep failure, with waves: kirimasim-regress says fail, and the exit code is 1
+made databases/random/3/attempt-1.ksdb, keep summary: kirimasim-regress says pass
+regression 4 attempts, 2 failed: 4 databases, 1 with waves
+```
+
+この回帰では、`triage` が `random / 2 / attempt 1` を挙げます。その試行のデータベースか、波形のある動かし直しのデータベースから見てください。波形がどちらにあるかは、最初の試行のデータベースからも分かります。`note` の行が、その要約にも出るからです。1 つのまとまりは同じ症状の失敗で、原因まで同じとは限りません。まず、まとまりごとに 1 つを見てください。
+
+### 直した後で
+
+失敗したシードだけをもう一度動かし、そのデータベースも作り、同じ名前の 2 つを並べて比べます。
+
+```sh
+kirima-db sources rtl tb > sources-2.json
+kirimasim-regress run --rerun out/nightly --root . --out out/confirm
+kirima-db regress out/confirm --out confirmed --log out/run.log --sources sources-2.json
+kirima-db compare databases/<test>/<seed>/attempt-1.ksdb confirmed/<test>/<seed>/attempt-1.ksdb
+```
+
+`compare` は、どの失敗が消えたかと、2 回目の実行を証拠とするうえでの弱点を示します。合格したときに何も言わない検査は、弱点の 1 つです。動かなかった検査も、何も言わないからです。何をいくつ比べたかを、テストベンチから `$info` か UVM のメッセージで報告させてください。
+
+### どこにあるファイルを使うか
+
+| kirimasim を起動したもの | 結果 | 印字された文 |
+| --- | --- | --- |
+| kirimasim-regress 自身 | 試行のフォルダーの `result.json` | `output.log` |
+| ランナーのスクリプト | `out/result.json` | `--log` で指定したファイル。`out/run.log` など。指定がなければ `output.log` |
+| シミュレーションをいくつも動かす、ランナーのスクリプト | それぞれの `out/<name>/result.json` | それぞれのフォルダーにある、同じ名前のファイル。`out/<name>/run.log` など |
+
+1 つのデータベースが持つのは、1 つの実行です。そこで、1 つの試行がシミュレーションをいくつも動かしたときは、`attempt-1.<name>.ksdb` のように、1 つずつ作ります。kirimasim が動かなかった試行のデータベースは作りません。その試行が失敗していれば、そう示します。
+
+### make と違うところ
+
+- 試行が失敗したかどうかは kirimasim-regress が決め、`--keep auto` はそれに従います。`pass` とされたものは `summary` として 1 つのファイルに、それ以外は `failure` としてフォルダーに残します。
+- 試行には、それぞれ新しいフォルダーがあります。そのため、そこにある波形は、結果にダイジェストがなくても、その試行のものだと分かります。
+- 回帰は、動かした場所から移してあってもかまいません。サーバーから取ってきたときなどです。もとの場所は `regression.json` に書いてあり、ファイルは今ある場所で探します。
+- ソースの名前は、計画のルートから始まります。
+- いくつもの試行に当てはまることは、最初の試行と残りの数を付けて、1 回だけ示します。
+
+| オプション | 意味 |
+| --- | --- |
+| `--out <folder>` | データベースを入れる、新しいフォルダー。すでにあってはならない |
+| `--log <file>` | シミュレータのログ。試行のフォルダーから見た名前で指定する |
+| `--sources <file>` | 回帰の前に `kirima-db sources` が出力したもの |
+| `--root <folder>`、`--keep <what>` | `make` と同じ |
+
+| 終了コード | 意味 |
+| --- | --- |
+| 0 | kirimasim の実行のすべてにデータベースがあり、すべて入れた |
+| 1 | データベースはできたが、`without` か `unproven` の行がある |
+| 2 | あるはずのデータベースができなかった試行がある。または、1 つもできなかった |
+| 3 | プログラムの呼び方が誤っている |
+
+kirimasim-regress の `33024fa` で[確かめました](notes/m1b-2026-12-26.ja.md)。[最後の節](#2-つの読み手の限界)のマシンでは、1,000 回の試行に 8 秒かかり、メモリーは 33 MiB でした。データベースには、入れたファイルと同じだけの容量が要ります。この例では 2.4 GB で、ほとんどがカバレッジでした。
 
 ## データベースを読む
 
@@ -410,11 +490,11 @@ unzip one.ksdb -d back.ksdb
 python3 -m unittest discover -s tests
 ```
 
-試験は、見本を作り直してリポジトリーのものと比べ、それぞれを 2 つの読み手で読み、文書が見本について述べたことを確かめます。続けて、少しずつ変えたデータベースで 2 つの読み手を比べます。`tests/test_make.py` は、`samples/material` のファイルと、それを少しずつ変えたものからデータベースを作り、2 つの読み手で読みます。`tests/test_triage.py` は、トリアージのコマンドと報告を同じように試します。コンパイラは要りません。波形の試験は、pywellen があるときだけ動きます。次の変数で変えられます。
+試験は、見本を作り直してリポジトリーのものと比べ、それぞれを 2 つの読み手で読み、文書が見本について述べたことを確かめます。続けて、少しずつ変えたデータベースで 2 つの読み手を比べます。`tests/test_make.py` と `tests/test_regress.py` は、`samples/material` のファイルと、それを少しずつ変えたものからデータベースを作り、2 つの読み手で読みます。`tests/test_triage.py` は、トリアージのコマンドと報告を同じように試します。コンパイラは要りません。波形の試験は、pywellen があるときだけ動きます。次の変数で変えられます。
 
 | 変数 | 意味 |
 | --- | --- |
-| `KSDB_CHANGES` | 変えたデータベースの数。なければ 3,000。試験全体で、3,000 個なら 81 秒、30,000 個なら 241 秒（[最後の節](#2-つの読み手の限界)のマシンで）。`tests/test_make.py` と `tests/test_triage.py` は、この数の 10 分の 1 を使う |
+| `KSDB_CHANGES` | 変えたデータベースの数。なければ 3,000。試験全体で、3,000 個なら 97 秒、30,000 個なら 271 秒（[最後の節](#2-つの読み手の限界)のマシンで）。`tests/test_make.py` と `tests/test_triage.py` は、この数の 10 分の 1 を、`tests/test_regress.py` は 20 分の 1 を使う |
 | `KSDB_SEED` | 変え方。なければ 1。数を変えると、別のデータベースになる |
 | `KSDB_COUNTS` | 値があれば、それぞれの答えが何回出たかを表示する |
 | `CXX` | C++ コンパイラ。なければ `c++` |

@@ -276,7 +276,7 @@ class Samples(unittest.TestCase):
                 text = file.read()
                 programs = re.findall(r"```python\n(.*?)```", text, re.S)
                 outputs = re.findall(r"```text\n(.*?)```", text, re.S)
-                self.assertEqual((len(programs), len(outputs)), (2, 4))  # the first output is that of make: test_make
+                self.assertEqual((len(programs), len(outputs)), (2, 5))  # the first two outputs are those of make and regress: test_make, test_regress
                 small = os.path.join(self.work, name + ".small.ksdb")
                 force, waveform = (os.path.join("samples", *path) for path in (("good", "assert-force.ksdb"), ("material", "force_bits.vcd")))
                 said = []
@@ -287,8 +287,8 @@ class Samples(unittest.TestCase):
                     done = subprocess.run([sys.executable, path, *arguments], cwd=HERE, capture_output=True, encoding="utf-8", timeout=60, env=installed)
                     self.assertEqual((done.returncode, done.stderr), (0, ""))
                     said.append(done.stdout)
-                self.assertEqual(said, [outputs[2], ""])
-                self.assertEqual("\n".join(reader.read(small)) + "\n", outputs[3])
+                self.assertEqual(said, [outputs[3], ""])
+                self.assertEqual("\n".join(reader.read(small)) + "\n", outputs[4])
                 self.assertEqual(self.second(small), reader.read(small))
 
     def test_the_kind_of_the_faq(self):

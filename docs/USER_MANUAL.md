@@ -2,15 +2,16 @@
 
 [日本語](USER_MANUAL.ja.md) · [README](../README.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · [FAQ](FAQ.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-How to make a run database from a run, how to read one, how to write a small one, and what to do when a reader complains. The rules are in the [format](spec/FORMAT.md); where this manual differs from it, the format holds.
+How to make run databases from a run or from a regression, how to read one, how to write a small one, and what to do when a reader complains. The rules are in the [format](spec/FORMAT.md); where this manual differs from it, the format holds.
 
-[What you need](#what-you-need) · [Install the command](#install-the-command) · [Make a database of a run](#make-a-database-of-a-run) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
+[What you need](#what-you-need) · [Install the command](#install-the-command) · [Make a database of a run](#make-a-database-of-a-run) · [Make the databases of a regression](#make-the-databases-of-a-regression) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
 
 ## What you need
 
 | To do this | You need |
 | --- | --- |
 | Make a database of a run with `kirima-db make` | Python 3.11 or later, and a run of [kirimasim](https://github.com/kurochan001/kirimasim) |
+| Make the databases of a regression with `kirima-db regress` | Python 3.11 or later, and a regression of [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) that ran kirimasim |
 | Read a database with `kirima-db read` | Python 3.11 or later, nothing else |
 | Read one with `tools/reader_cpp/ksdb_dump.cpp` | A C++20 compiler and zlib |
 | Triage a failure with the other commands of `kirima-db` | Python 3.11 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
@@ -83,7 +84,7 @@ sources 2 files…
 | Messages in the printed text | Of a run that failed, a record for each, with its place in the text. Of a run that passed, how many there were, and the last one of each object and ID |
 | Digests of the sources | For the files that still have them after the run |
 
-Where the result gives no digest, a file goes in when it is not newer than the result, and `make` says that it could not compare. A log above 1 MiB is compressed with gzip.
+Where the result gives no digest, a file goes in when it is not newer than the result and begins as a file of its kind does, and `make` says that it could not compare. A log above 1 MiB is compressed with gzip.
 
 A run counts as failed when its exit code is not 0, when its result has a `first_error`, when a message is an error or a fatal, or when there is no result. This decides only what is kept. Whether the run passed is for [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) to say.
 
@@ -139,6 +140,85 @@ In the [runs that were tried](notes/m1a-2026-12-26.md#what-was-tried), most logs
 | --- | --- | --- |
 | 9.4 MB with 60,021 messages | 0.8 s, 54 MiB of memory | 1.8 s, 135 MiB |
 | 103 MB with 659,981 messages | 7 s, 353 MiB | 22 s, 1.2 GiB |
+
+## Make the databases of a regression
+
+`kirima-db regress` makes a database of each attempt of a regression of [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress). An attempt is one run of a test with one seed. A rerun to get the waveform is another one. Call it in the folder in which the regression was started.
+
+![Four attempts of a regression, and the database that each gets. random/1 and random/3 passed, and become one file each. random/2 failed twice: attempt-1 has all messages and the printed text, and attempt-2, the rerun, has the waveform too. Below: kirimasim-regress triage puts the failures into groups and names an attempt of each, and kirima-db brief begins with the first failure of that run.](diagrams/regression.svg)
+
+```sh
+kirima-db sources rtl tb > sources.json
+kirimasim-regress run <plan> --out out/nightly --wave-rerun
+kirima-db regress out/nightly --out databases --log out/run.log --sources sources.json
+kirimasim-regress triage out/nightly
+kirima-db brief databases/<test>/<seed>/<attempt>.ksdb
+```
+
+The small regression in `samples/material` as an example. Its adder loses the carry, and one seed of three shows it:
+
+```sh
+cd samples/material
+kirima-db regress regression --out databases
+```
+
+```text
+note random/2/attempt-1: attempt-2 is another run of this test with this seed, and has a waveform
+made databases/random/1/attempt-1.ksdb, keep summary: kirimasim-regress says pass
+made databases/random/2/attempt-1.ksdb, keep failure: kirimasim-regress says fail, and the exit code is 1
+made databases/random/2/attempt-2.ksdb, keep failure, with waves: kirimasim-regress says fail, and the exit code is 1
+made databases/random/3/attempt-1.ksdb, keep summary: kirimasim-regress says pass
+regression 4 attempts, 2 failed: 4 databases, 1 with waves
+```
+
+On this regression `triage` names `random / 2 / attempt 1`. Begin with the database of that attempt, or with the one of its rerun, which has the waveform. The database of the first attempt says so too: the line with `note` stands in its brief. A group is one symptom, and not always one cause. Look at one of each group first.
+
+### After a correction
+
+Run the failed seeds again, make their databases, and put two with the same name side by side:
+
+```sh
+kirima-db sources rtl tb > sources-2.json
+kirimasim-regress run --rerun out/nightly --root . --out out/confirm
+kirima-db regress out/confirm --out confirmed --log out/run.log --sources sources-2.json
+kirima-db compare databases/<test>/<seed>/attempt-1.ksdb confirmed/<test>/<seed>/attempt-1.ksdb
+```
+
+`compare` says which failures are gone, and what speaks against the second run as a proof. One such point is a check that says nothing when it passes, since a check that did not run says nothing either. So let the testbench report what it compared, with `$info` or a message of UVM.
+
+### Where it looks for the files
+
+| Who started kirimasim | Result | Printed text |
+| --- | --- | --- |
+| kirimasim-regress itself | `result.json` in the folder of the attempt | `output.log` |
+| A runner script | `out/result.json` | The file that `--log` names, such as `out/run.log`. Without it, `output.log` |
+| A runner script, for several simulations | `out/<name>/result.json` for each | The same file in each of these folders, such as `out/<name>/run.log` |
+
+A database holds one run. So several simulations of one attempt get one each, such as `attempt-1.<name>.ksdb`. An attempt in which kirimasim did not run gets none. This is said when it failed.
+
+### What is not as with make
+
+- kirimasim-regress says whether an attempt failed, and `--keep auto` follows it. What it calls `pass` is kept as a `summary`, in one file. All else is kept as `failure`, in a folder.
+- Each attempt has a new folder. So a waveform in it belongs to the attempt, also when the result gives no digest of it.
+- The regression may lie elsewhere than where it ran, for example when it comes from a server. `regression.json` says where that was, and the files are found where they are now.
+- The names of the sources begin at the root of the plan.
+- What holds for several attempts is said once, with the first of them and how many more there are.
+
+| Option | Meaning |
+| --- | --- |
+| `--out <folder>` | A new folder for the databases. It must not be there yet |
+| `--log <file>` | The log of the simulator, seen from the folder of an attempt |
+| `--sources <file>` | What `kirima-db sources` printed before the regression |
+| `--root <folder>`, `--keep <what>` | As for `make` |
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Each run of kirimasim has a database, and all of it went in |
+| 1 | The databases are there, and a line with `without` or `unproven` |
+| 2 | An attempt has no database that should have one, or there is none at all |
+| 3 | The program was called in a wrong way |
+
+This was [tried](notes/m1b-2026-12-26.md) with kirimasim-regress at `33024fa`. A regression of 1,000 attempts took 8 s and 33 MiB of memory, on the machine of the [last section](#limits-of-the-two-readers). The databases need as much room as the files that go in: 2.4 GB there, nearly all of it coverage.
 
 ## Read a database
 
@@ -410,11 +490,11 @@ An `incomplete` database is still of use: whatever has no error could be read, a
 python3 -m unittest discover -s tests
 ```
 
-The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_make.py` makes databases from the files in `samples/material`, and from such files with small changes, and reads them with both readers. `tests/test_triage.py` tests the commands for triage and their reports in the same way, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
+The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_make.py` and `tests/test_regress.py` make databases from the files in `samples/material`, and from such files with small changes, and read them with both readers. `tests/test_triage.py` tests the commands for triage and their reports in the same way, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
 
 | Variable | Meaning |
 | --- | --- |
-| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 81 s with 3,000 and 241 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_make.py` and `tests/test_triage.py` take a tenth of the number |
+| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 97 s with 3,000 and 271 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_make.py` and `tests/test_triage.py` take a tenth of the number, and `tests/test_regress.py` a twentieth |
 | `KSDB_SEED` | Which changes, 1 without it. Another number makes other databases |
 | `KSDB_COUNTS` | With any value, prints how often each answer came |
 | `CXX` | The C++ compiler, `c++` without it |

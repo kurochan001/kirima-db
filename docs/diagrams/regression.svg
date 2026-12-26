@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="446" viewBox="0 0 880 446" role="img" aria-labelledby="title desc" xml:lang="en">
+  <!-- Copyright (c) 2026 The kirima-db Authors -->
+  <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+  <title id="title">From a regression to the run to look into</title>
+  <desc id="desc">On the left four attempts of a regression of kirimasim-regress, each with its folder. random/1/attempt-1 and random/3/attempt-1 passed. random/2/attempt-1 failed, and random/2/attempt-2 is its rerun with a waveform, which failed too. kirima-db regress makes a database of each, with the same name. Those that passed become one file each, with the number of messages and the last ones. Those that failed become a folder with every message and the printed text, and the rerun has the waveform too. Below, from left to right: kirimasim-regress triage puts the failures into groups and names an attempt of each group, here random/2/attempt-1. kirima-db brief then begins with the database of that attempt, or with that of its rerun, which has the waveform.</desc>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
+    .heading { font-size: 21px; font-weight: 650; }
+    .subtitle { font-size: 14.5px; fill: #475569; }
+    .node { font-size: 16px; font-weight: 650; }
+    .body { font-size: 14.5px; }
+    .label { font-size: 13.5px; fill: #475569; }
+    .strong { font-weight: 650; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; }
+    .code { font-family: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace, "Hiragino Sans", "Noto Sans CJK JP"; font-size: 13px; }
+    .tag { font-size: 12.5px; font-weight: 650; fill: #ffffff; }
+    .line { fill: none; stroke: #475569; stroke-width: 1.6; }
+    .dash { stroke-dasharray: 5 4; }
+  </style>
+  <rect width="880" height="446" rx="8" fill="#ffffff"/>
+  <text x="24" y="32" class="heading" text-anchor="start">From a regression to the run to look into</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">kirima-db regress makes a database of each attempt, with the same name</text>
+  <text x="182" y="92" class="node" text-anchor="middle">Attempts of kirimasim-regress</text>
+  <text x="634" y="92" class="node" text-anchor="middle">Databases</text>
+  <rect x="24" y="104" width="316" height="38" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="36" y="128" class="code" text-anchor="start">random/1/attempt-1</text>
+  <text x="328" y="128" class="body" text-anchor="end">pass</text>
+  <path d="M340 123 L403 123" class="line"/><path d="M412 123L403 127.6 403 118.4Z" fill="#475569"/>
+  <rect x="412" y="104" width="444" height="38" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="424" y="128" class="code" text-anchor="start">attempt-1.ksdb</text>
+  <text x="548" y="128" class="body" text-anchor="start">one file: number of messages, last ones</text>
+  <rect x="24" y="150" width="316" height="38" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="36" y="174" class="code" text-anchor="start">random/2/attempt-1</text>
+  <text x="328" y="174" class="body" text-anchor="end">fail</text>
+  <path d="M340 169 L403 169" class="line"/><path d="M412 169L403 173.6 403 164.4Z" fill="#475569"/>
+  <rect x="412" y="150" width="444" height="38" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="424" y="174" class="code" text-anchor="start">attempt-1.ksdb</text>
+  <text x="548" y="174" class="body" text-anchor="start">all messages, printed text</text>
+  <rect x="24" y="196" width="316" height="38" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="36" y="220" class="code" text-anchor="start">random/2/attempt-2</text>
+  <text x="328" y="220" class="body" text-anchor="end">fail, rerun</text>
+  <path d="M340 215 L403 215" class="line"/><path d="M412 215L403 219.6 403 210.4Z" fill="#475569"/>
+  <rect x="412" y="196" width="444" height="38" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="424" y="220" class="code" text-anchor="start">attempt-2.ksdb</text>
+  <text x="548" y="220" class="body" text-anchor="start">all messages, printed text, waveform</text>
+  <rect x="24" y="242" width="316" height="38" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="36" y="266" class="code" text-anchor="start">random/3/attempt-1</text>
+  <text x="328" y="266" class="body" text-anchor="end">pass</text>
+  <path d="M340 261 L403 261" class="line"/><path d="M412 261L403 265.6 403 256.4Z" fill="#475569"/>
+  <rect x="412" y="242" width="444" height="38" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
+  <text x="424" y="266" class="code" text-anchor="start">attempt-1.ksdb</text>
+  <text x="548" y="266" class="body" text-anchor="start">one file: number of messages, last ones</text>
+  <text x="24" y="326" class="node" text-anchor="start">Where to begin after a regression</text>
+  <rect x="24" y="340" width="236" height="82" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3"/>
+  <text x="142" y="364" class="code strong" text-anchor="middle">kirimasim-regress triage</text>
+  <text x="142" y="386" class="body" text-anchor="middle">puts the failures into groups,</text>
+  <text x="142" y="406" class="body" text-anchor="middle">and names an attempt of each</text>
+  <path d="M260 381 L313 381" class="line"/><path d="M322 381L313 385.6 313 376.4Z" fill="#475569"/>
+  <rect x="322" y="340" width="236" height="82" rx="7" fill="#fef2f2" stroke="#b42318" stroke-width="1.3"/>
+  <text x="440" y="364" class="code strong" text-anchor="middle">random/2/attempt-1</text>
+  <text x="440" y="386" class="body" text-anchor="middle">the attempt that it names,</text>
+  <text x="440" y="406" class="body" text-anchor="middle">or its rerun with the waveform</text>
+  <path d="M558 381 L611 381" class="line"/><path d="M620 381L611 385.6 611 376.4Z" fill="#475569"/>
+  <rect x="620" y="340" width="236" height="82" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
+  <text x="738" y="364" class="code strong" text-anchor="middle">kirima-db brief</text>
+  <text x="738" y="386" class="body" text-anchor="middle">begins with the first failure</text>
+  <text x="738" y="406" class="body" text-anchor="middle">of that run</text>
+</svg>
