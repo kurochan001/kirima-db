@@ -108,7 +108,7 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 
 ## Triage
 
-The rules are in [TRIAGE](spec/TRIAGE.md), a draft.
+The rules are in [TRIAGE](spec/TRIAGE.md).
 
 | Term | Meaning |
 | --- | --- |

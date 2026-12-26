@@ -108,7 +108,7 @@ kirima-db の言葉を短く説明します。正確な決まりは[形式](spec
 
 ## トリアージ
 
-決まりは、草案の [TRIAGE](spec/TRIAGE.ja.md) にあります。
+決まりは [TRIAGE](spec/TRIAGE.ja.md) にあります。
 
 | 用語 | 意味 |
 | --- | --- |

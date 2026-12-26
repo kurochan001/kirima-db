@@ -6,7 +6,7 @@ How an AI gets from a failed run to a finding that others can check, and what to
 
 An AI that can run commands, such as a coding agent, needs one sentence: "Find out why `run.ksdb` failed, and follow `docs/AI_TRIAGE.md`." An AI without a shell gets the output of `brief` and the [rules](#rules-for-the-ai) as text.
 
-Written on 2026-12-26. The commands and the report are a draft ([status](spec/TRIAGE.md)).
+Written on 2026-12-26. The [rules for a report](spec/TRIAGE.md) are approved and not frozen. The commands may still change.
 
 [In five steps](#in-five-steps) · [Follow a failure](#follow-a-failure) · [Rules for the AI](#rules-for-the-ai) · [The commands](#the-commands) · [Read the value of a signal](#read-the-value-of-a-signal) · [What can go wrong](#what-can-go-wrong) · [Before you give a database to an AI service](#before-you-give-a-database-to-an-ai-service) · [Confirm or refute](#confirm-or-refute) · [What is missing](#what-is-missing)
 

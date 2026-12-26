@@ -2,7 +2,7 @@
 
 [日本語](TRIAGE.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: a draft of 2026-12-26, written at the request of the maintainer, who has not gone through it yet. It is not frozen. The schema name is `kirima-db.triage/1`. The reasons are in the [note of that day](../notes/ai-triage-2026-12-26.md).
+Status: approved on 2026-12-26, not frozen. The schema name is `kirima-db.triage/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The reasons for the choices are in the [note of that day](../notes/ai-triage-2026-12-26.md).
 
 [1 What it is](#1-what-it-is) · [2 The file](#2-the-file) · [3 Findings](#3-findings) · [4 Evidence](#4-evidence) · [5 Answers](#5-answers) · [6 What a checker says](#6-what-a-checker-says) · [7 Not in this version](#7-not-in-this-version) · [Guide to triage with an AI](../AI_TRIAGE.md) · [Format of the database](FORMAT.md)
 

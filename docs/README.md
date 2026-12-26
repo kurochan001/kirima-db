@@ -22,7 +22,7 @@ Choose by what you want to know. Where a document and the [format](spec/FORMAT.m
 - [Format](spec/FORMAT.md): the rules. It is approved and not frozen.
 - [User manual](USER_MANUAL.md): how to read, write, pack and check a database.
 - [Triage with an AI](AI_TRIAGE.md): the steps from a failed run to a confirmed cause, and the rules for the AI.
-- [Report of triage](spec/TRIAGE.md): what a report holds, and what the check says of it. It is a draft.
+- [Report of triage](spec/TRIAGE.md): what a report holds, and what the check says of it. It is approved and not frozen.
 - [FAQ](FAQ.md) and [glossary](GLOSSARY.md): questions with answers, and the words.
 - [Samples](../samples/README.md): what each of the small databases shows.
 - [Figures](diagrams/README.md): the SVG files and where they are used.
