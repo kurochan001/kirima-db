@@ -23,7 +23,7 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 | 項目 | 2026-12-26 の状態 |
 | --- | --- |
 | [形式](docs/spec/FORMAT.ja.md)、版 1 | 承認済みで、まだ凍結していない。変わることがあり、変えるたびにメンテナーの承認が要る。2026-12-26 には、形式と報告の決まりについて、[AI によるトリアージのための 6 点](docs/notes/ai-triage-2026-12-26.ja.md)、[レビューを受けた 10 点](docs/notes/review-2026-12-26.ja.md#文書で変えたこと)、[M1 のための 4 点](docs/notes/m1-proposal.ja.md#形式で変わること)、[M1a の後の 1 点](docs/notes/m1a-2026-12-26.ja.md#残っていること)が承認された |
-| [見本](samples/README.ja.md)と、Python と C++ の 2 つの読み手 | ここにある。Linux で試験済み。macOS では未確認 |
+| [見本](samples/README.ja.md)と、Python と C++ の 2 つの読み手 | ここにある。Linux と macOS で試験済み |
 | [AI によるトリアージ](docs/AI_TRIAGE.ja.md)：失敗した実行の要約と、プログラムが検査する[報告](docs/spec/TRIAGE.ja.md) | ここにある。報告の決まりは承認済みで、まだ凍結していない。コマンドは変わることがある |
 | [`kirima-db make`](docs/USER_MANUAL.ja.md#実行からデータベースを作る)：kirimasim の実行 1 つが残したファイルから、データベースを作る | ここにある。kirimasim 0.7.4 と UVM 2020.3.1 で確かめた。コマンドは変わることがある |
 | [`kirima-db regress`](docs/USER_MANUAL.ja.md#回帰からデータベースを作る)：kirimasim-regress の回帰から、試行ごとにデータベースを作る | ここにある。kirimasim-regress の `33024fa` で確かめた。コマンドは変わることがある |

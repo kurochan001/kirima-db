@@ -23,7 +23,7 @@ After a run fails, what is known about it is spread over several files. The wave
 | What | On 2026-12-26 |
 | --- | --- |
 | The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. On 2026-12-26 these were approved, in the format and in the rules for a report: [six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md), [ten after a review](docs/notes/review-2026-12-26.md#what-changed-in-the-texts), [four for M1](docs/notes/m1-proposal.md#what-changes-in-the-format), and [one after M1a](docs/notes/m1a-2026-12-26.md#still-open) |
-| [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
+| [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux and macOS |
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
 | [`kirima-db make`](docs/USER_MANUAL.md#make-a-database-of-a-run): a database from the files that one run of kirimasim left | Here. Tried with kirimasim 0.7.4 and UVM 2020.3.1. The commands may still change |
 | [`kirima-db regress`](docs/USER_MANUAL.md#make-the-databases-of-a-regression): a database of each attempt of a regression of kirimasim-regress | Here. Tried with kirimasim-regress at `33024fa`. The commands may still change |
