@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
-[![M0, the format, is done](https://img.shields.io/badge/M0%20format-done-40556B)](docs/notes/m0-proposal.md)
+[![M1a, a database from the files of a run, is done](https://img.shields.io/badge/M1a%20make-done-40556B)](docs/USER_MANUAL.md#make-a-database-of-a-run)
 [![Python 3.11 or later](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#try-it)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
 [![Tested on Linux](https://img.shields.io/badge/tested%20on-Linux-FCC624?logo=linux&logoColor=black)](#status)
@@ -16,7 +16,7 @@ kirima-db defines a run database: a folder that holds what one run of [kirimasim
 
 After a run fails, what is known about it is spread over several files. The waveform has the values, and the result file has the first error. When the failed attempt began, which force was held, and which value the assertion read are in none of them. A run database keeps all of this together, so that a person or a program can go from a failure to its cause.
 
-![Left: what a run leaves, as files that tools write today and as events that a recorder takes. Middle: the run database, a folder with a manifest, the files, logs and links. Right: questions that it can answer, such as which force was held when an assertion failed. The programs that write a database are planned.](docs/diagrams/overview.svg)
+![Left: what a run leaves, as files that tools write today and as events that a recorder takes. Middle: the run database, a folder with a manifest, the files, logs and links. Right: questions that it can answer, such as which force was held when an assertion failed. The command make puts the files in. The recorder is planned.](docs/diagrams/overview.svg)
 
 ## Status
 
@@ -25,7 +25,8 @@ After a run fails, what is known about it is spread over several files. The wave
 | The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. On 2026-12-26 these were approved, in the format and in the rules for a report: [six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md), [ten after a review](docs/notes/review-2026-12-26.md#what-changed-in-the-texts), and [four for M1](docs/notes/m1-proposal.md#what-changes-in-the-format) |
 | [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
-| M1: a program that makes databases from files that exist today | Next ([proposal](docs/notes/m1-proposal.md)) |
+| [`kirima-db make`](docs/USER_MANUAL.md#make-a-database-of-a-run): a database from the files that one run of kirimasim left | Here. Tried with kirimasim 0.7.4 and UVM 2020.3.1. The commands may still change |
+| The same for all runs of a regression, and for formal verification | Next ([proposal](docs/notes/m1-proposal.md#m1b-a-regression-of-kirimasim-regress)) |
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
 
@@ -75,6 +76,18 @@ python3 -m unittest discover -s tests
 
 They read every sample with both readers, and then compare the two on 3,000 databases with small changes. `KSDB_CHANGES` sets that number.
 
+## Make one from your own run
+
+After a run of kirimasim, `kirima-db make` puts its files into a database. The first line comes before the run:
+
+```sh
+kirima-db sources rtl tb > sources.json
+kirimasim <options and files> --result=result.json --wave=run.fst --wave-digest=sha256 > run.log 2>&1
+kirima-db make run.ksdb --result result.json --log run.log --sources sources.json
+```
+
+It also finds the messages of UVM and of `$error` in the printed text, counts them, and compares the number with the one that UVM and the simulator give. What it could not compare, or had to leave out, it says. The [user manual](docs/USER_MANUAL.md#make-a-database-of-a-run) explains the options and what goes in.
+
 ## Let an AI find the cause
 
 An AI can follow a failure back to its cause, and it can also make up what it did not see. So a program stands before it and after it. `brief` says in a few lines what failed, what was going on at that time, and what the database does not say:
@@ -98,8 +111,9 @@ The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, an
 | Coverage | `kirimasim --coverage=<file>` | `coverage` |
 | Design | `kirimasim inspect --format=json` | `design` |
 | Reports of formal verification and of kirimasim-unr | These tools | `formal` |
-| Attempts of assertions, forces, messages, transactions | A recorder, through VPI and UVM | `stream` |
 | Printed text, such as the output of a run | The simulator | `log` |
+| Messages, and how many there were | `kirima-db make`, from the printed text | `stream` |
+| Attempts of assertions, forces, transactions | A recorder, through VPI and UVM | `stream` |
 | Links | Programs that find what belongs together | `stream` |
 | Reports of triage | An AI, a program or a person, after the run | None: they stand beside it, in `extensions/triage/` |
 
@@ -108,7 +122,7 @@ The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, an
 | Path | Content |
 | --- | --- |
 | [docs/spec/FORMAT.md](docs/spec/FORMAT.md) | The format |
-| [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | How to read a database, write a small one, and find what is wrong |
+| [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | How to make a database, read one, write a small one, and find what is wrong |
 | [docs/AI_TRIAGE.md](docs/AI_TRIAGE.md), [docs/spec/TRIAGE.md](docs/spec/TRIAGE.md) | How an AI triages a failure, and what a report of it holds |
 | [docs/FAQ.md](docs/FAQ.md), [docs/GLOSSARY.md](docs/GLOSSARY.md) | Questions with answers, and the words |
 | [docs/notes/m0-proposal.md](docs/notes/m0-proposal.md) | What was chosen, tried and not confirmed |
@@ -116,7 +130,7 @@ The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, an
 | [samples/good, samples/bad](samples/README.md) | Databases, each with the lines that a reader must say of it |
 | [samples/triage](samples/README.md#triage) | Reports of triage, each with the lines that the check must say of it |
 | [samples/material](samples/README.md#material) | The outputs of kirimasim that samples are made from |
-| `src/kirima_db` | The command `kirima-db`: a reader, the brief, the records that fit, the values of signals, two runs side by side, and the check of reports |
+| `src/kirima_db` | The command `kirima-db`: the maker of databases, a reader, the brief, the records that fit, the values of signals, two runs side by side, and the check of reports |
 | `tools/reader_cpp/ksdb_dump.cpp` | A second reader, written separately from the same text |
 | `tools/make_samples.py` | Makes the samples |
 | `tools/local_ci.py` | The checks before a push. CI runs the same |

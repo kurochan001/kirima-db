@@ -10,7 +10,7 @@ SVG ファイルがもとのファイルです。直接編集してください�
 | [force-and-failure](force-and-failure.ja.svg) | 失敗した 2 つの試行と、そのとき効いていた force。見本 `assert-force` から | [README](../../README.ja.md)、[ユーザーマニュアル](../USER_MANUAL.ja.md#失敗をたどる) |
 | [ai-triage](ai-triage.ja.svg) | 失敗した実行から、確かめた原因までの 5 つの手順 | [README](../../README.ja.md)、[AI によるトリアージ](../AI_TRIAGE.ja.md#5-つの手順) |
 | [manifest-map](manifest-map.ja.svg) | 台帳の項目が指すもの | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳) |
-| [from-files](from-files.ja.svg) | M1 が受け取るもの、確かめ方、できるもの | [M1 の提案書](../notes/m1-proposal.ja.md#m1akirimasim-の実行-1-つ) |
+| [from-files](from-files.ja.svg) | `kirima-db make` が受け取るもの、確かめ方、できるもの | [ユーザーマニュアル](../USER_MANUAL.ja.md#何が入るか)、[M1 の提案書](../notes/m1-proposal.ja.md#m1akirimasim-の実行-1-つ) |
 | [writer-steps](writer-steps.ja.svg) | open から closed までの 5 つの手順 | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳)、[ユーザーマニュアル](../USER_MANUAL.ja.md#小さなデータベースを書く) |
 | [spans](spans.ja.svg) | 途中で止めた波形が持つもの。見本 `paused` から | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳)、[FAQ](../FAQ.ja.md#40-で-dumpoff-したのになぜ区間は-39-で終わるのですか) |
 | [sampled-and-end](sampled-and-end.ja.svg) | クロックのエッジでの、信号の 2 つの値。見本 `sampled` から | [形式の 5 節](../spec/FORMAT.ja.md#同じ時刻の-2-つの値)、[FAQ](../FAQ.ja.md#なぜ-1-つの時刻に値が-2-つあるのですか) |

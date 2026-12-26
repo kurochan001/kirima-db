@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """The command kirima-db.
 
+  kirima-db sources <path> ... > sources.json        the digests of the sources, taken before a run
+  kirima-db make    <name>.ksdb --result <file> ...  a database from the files that a run of kirimasim left
   kirima-db read    <name>.ksdb                      what a reader says of a database (docs/spec/FORMAT.md)
   kirima-db brief   <name>.ksdb                      where to begin after a failure, in a few lines
   kirima-db records <name>.ksdb [<record> ...]       the events of a time, an object or a stream
@@ -11,8 +13,8 @@
   kirima-db add     <name>.ksdb <report>.json        check a report, and put it beside the database
 
 Each line begins with a word of this program. A text of the run stands in quotation marks and cannot make
-up a line. What is left out is said. Nothing that lies in a database is run. docs/AI_TRIAGE.md tells how
-the commands from brief to add go together.
+up a line. What is left out is said. Nothing that lies in a database is run. docs/USER_MANUAL.md tells how
+a database is made and read, and docs/AI_TRIAGE.md how the commands from brief to add go together.
 """
 import argparse
 import contextlib
@@ -21,13 +23,13 @@ import platform
 import sys
 from importlib import metadata
 
-from kirima_db import __version__, reader, triage
+from kirima_db import __version__, make, reader, sources, triage
 from kirima_db.events import Database, Line, Section, as_json, as_text
 from kirima_db.reports import Checker
 
 TRIAGE = {"brief": "where to begin", "records": "the events that fit", "signal": "the values of signals", "compare": "a second run beside the first",
           "check": "whether reports hold", "add": "put a report beside"}
-COMMANDS = {"read": "what a reader says", **TRIAGE}
+COMMANDS = {"sources": "the digests of the sources", "make": "a database from the files of a run", "read": "what a reader says", **TRIAGE}
 LIMITS = {"brief": 10, "records": 50, "signal": 50, "compare": 10}
 
 
@@ -53,6 +55,9 @@ def arguments():
     commands = parser.add_subparsers(dest="command", required=True, metavar=" | ".join(COMMANDS))
     for name, about in COMMANDS.items():
         command = commands.add_parser(name, help=about)
+        if name == "sources":
+            command.add_argument("paths", nargs="+", metavar="<path>", help="a file, or a folder with all files in it but those whose names begin with a dot")
+            continue
         command.add_argument("database", metavar="<name>.ksdb")
         if name in TRIAGE:
             command.add_argument("--json", action="store_true", help="the same lines as objects, with each text whole")
@@ -64,6 +69,15 @@ def arguments():
         if name in ("records", "signal"):
             command.add_argument("--from", dest="begin", metavar="<time>", help="the beginning of a time on the axis")
             command.add_argument("--to", dest="end", metavar="<time>", help="its end")
+    making = commands.choices["make"]
+    making.add_argument("--result", metavar="<file>", help="the result of kirimasim. It names the waveforms and the coverage")
+    making.add_argument("--log", metavar="<file>", help="what the run printed, standard output and standard error together")
+    making.add_argument("--sources", metavar="<file>", help="what kirima-db sources printed before the run")
+    making.add_argument("--design", metavar="<file>", help="what kirimasim inspect --format=json printed")
+    making.add_argument("--root", metavar="<folder>", help="where the names of source files begin; the working directory, if left out")
+    making.add_argument("--keep", choices=make.KEEP, default="auto", help="what to keep. auto takes failure for a run that failed, and else summary")
+    making.add_argument("--failed", action="store_true", help="the run failed, whatever its files say")
+    making.add_argument("--one-file", action="store_true", help="write the database as one file")
     records, signal, compare, check, add = (commands.choices[name] for name in ("records", "signal", "compare", "check", "add"))
     records.add_argument("names", nargs="*", metavar="<record>", help="such as attempts#0; it is printed whole")
     records.add_argument("--stream", metavar="<id>")
@@ -78,6 +92,24 @@ def arguments():
 
 
 # ---- the commands ------------------------------------------------------------------------------
+def taken(given):
+    try:
+        return 0, sources.text(sources.take(given.paths))
+    except OSError as why:
+        print(f"kirima-db sources: {why.filename}: {why.strerror}", file=sys.stderr)
+    except UnicodeError:
+        print("kirima-db sources: the name of a file is not UTF-8", file=sys.stderr)
+    return 2, ""
+
+
+def made(given):
+    code, out, remarks = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.failed, given.one_file).run()
+    if remarks:
+        sys.stderr.reconfigure(encoding="utf-8")
+        print(as_text([remarks]), file=sys.stderr)
+    return code, as_text([out])
+
+
 def read(given):
     lines = reader.read(given.database)
     return 0 if lines[0] == "open complete" else 2 if lines[0].startswith("open refused") else 1, "\n".join(lines)
@@ -116,10 +148,14 @@ def main():
         parser.error("--limit is 1 or more")
     if given.command == "add" and os.path.isfile(given.database):
         parser.error("a database in one file does not take a report. Unpack it first")
-    code, text = read(given) if given.command == "read" else look(given)
+    if given.command == "make" and not given.database.endswith(".ksdb"):
+        parser.error("the name of a database ends in .ksdb")
+    if given.command == "make" and not (given.result or given.log):
+        parser.error("a database is made from a result, a log or both")
+    code, text = {"sources": taken, "make": made, "read": read}.get(given.command, look)(given)
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     try:
-        print(text, flush=True)
+        print(text, end="\n" if text else "", flush=True)
     except BrokenPipeError:  # head and less may leave before the end
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
     sys.exit(code)

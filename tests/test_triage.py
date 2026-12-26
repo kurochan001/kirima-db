@@ -891,7 +891,7 @@ class Triage(unittest.TestCase):
         self.assertEqual(names(board, "--stream", "none", code=3), [])
         self.assertEqual(run("records", board, "--limit", "2")[1][-1], "12 records fit, the first 2 are shown")
         self.assertEqual(run("records", board, "--stream", "items", "--to", "10")[1][-1], "1 record fits")
-        self.assertIn("note attempts keeps some of its events. Others took place and are not here", run("records", force)[1])
+        self.assertIn("note attempts keeps some of its events. Others may have taken place that are not here", run("records", force)[1])
 
     def test_a_log_that_cannot_be_read_is_not_an_empty_one(self):
         code, lines, _ = run("records", os.path.join(SAMPLES, "bad", "log-gap.ksdb"))

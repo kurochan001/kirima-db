@@ -1,6 +1,8 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """The samples, read by two readers. Needs a C++20 compiler (CXX, or c++) and zlib."""
+import atexit
+import functools
 import gzip
 import hashlib
 import io
@@ -116,20 +118,33 @@ def change_value(rng, raw, whole):
     return b"\n".join(lines)
 
 
+@functools.cache
+def program():
+    """The second reader, compiled once for all tests."""
+    folder = tempfile.TemporaryDirectory()
+    atexit.register(folder.cleanup)
+    source, path = os.path.join(HERE, "tools", "reader_cpp", "ksdb_dump.cpp"), os.path.join(folder.name, "ksdb_dump")
+    subprocess.run([os.environ.get("CXX", "c++"), "-std=c++20", "-O2", "-Wall", "-Wextra", source, "-lz", "-o", path], check=True)
+    return path
+
+
+def second(path):
+    """What the second reader says of a database."""
+    done = subprocess.run([program(), path], capture_output=True, timeout=20)
+    if done.returncode not in (0, 1, 2):
+        raise AssertionError(done.stderr)
+    return done.stdout.decode().split("\n")[:-1]
+
+
 class Samples(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temporary.cleanup)
-        cls.work = cls.temporary.name
-        cls.program = os.path.join(cls.work, "ksdb_dump")
-        source = os.path.join(HERE, "tools", "reader_cpp", "ksdb_dump.cpp")
-        subprocess.run([os.environ.get("CXX", "c++"), "-std=c++20", "-O2", "-Wall", "-Wextra", source, "-lz", "-o", cls.program], check=True)
+        cls.work, cls.program = cls.temporary.name, program()
 
     def second(self, path):
-        done = subprocess.run([self.program, path], capture_output=True, timeout=20)
-        self.assertIn(done.returncode, (0, 1, 2), done.stderr)
-        return done.stdout.decode().split("\n")[:-1]
+        return second(path)
 
     def cases(self, folder):
         for name in sorted(os.listdir(os.path.join(SAMPLES, folder))):
@@ -261,7 +276,7 @@ class Samples(unittest.TestCase):
                 text = file.read()
                 programs = re.findall(r"```python\n(.*?)```", text, re.S)
                 outputs = re.findall(r"```text\n(.*?)```", text, re.S)
-                self.assertEqual((len(programs), len(outputs)), (2, 3))
+                self.assertEqual((len(programs), len(outputs)), (2, 4))  # the first output is that of make: test_make
                 small = os.path.join(self.work, name + ".small.ksdb")
                 force, waveform = (os.path.join("samples", *path) for path in (("good", "assert-force.ksdb"), ("material", "force_bits.vcd")))
                 said = []
@@ -272,8 +287,8 @@ class Samples(unittest.TestCase):
                     done = subprocess.run([sys.executable, path, *arguments], cwd=HERE, capture_output=True, encoding="utf-8", timeout=60, env=installed)
                     self.assertEqual((done.returncode, done.stderr), (0, ""))
                     said.append(done.stdout)
-                self.assertEqual(said, [outputs[1], ""])
-                self.assertEqual("\n".join(reader.read(small)) + "\n", outputs[2])
+                self.assertEqual(said, [outputs[2], ""])
+                self.assertEqual("\n".join(reader.read(small)) + "\n", outputs[3])
                 self.assertEqual(self.second(small), reader.read(small))
 
     def test_the_kind_of_the_faq(self):

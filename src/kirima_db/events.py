@@ -18,6 +18,7 @@ from kirima_db.reader import Number, Reader, good_lines, good_names, gunzip, is_
 WIDTH = 500  # of a line that is printed for a record, in characters
 TIMES = ("at", "to", "told", "region", "order")  # what a record says of its place in time
 COUNTS = ("assert.count", "message.count")  # kinds of which a record says how often something took place
+UNITS = {"s": 10**15, "ms": 10**12, "us": 10**9, "ns": 10**6, "ps": 10**3, "fs": 1}  # in femtoseconds
 
 
 # ---- texts -------------------------------------------------------------------------------------
@@ -94,6 +95,17 @@ def names_of(text):
             return None
         return names if good_names(names) else None
     return text.split(".")
+
+
+def bare(name):
+    """A name without the mark of an escaped identifier, as the database writes it."""
+    return name[1:].rstrip(" ") if name.startswith("\\") else name
+
+
+def length(step):
+    """The length of a step of time, such as 10ns, in femtoseconds. None when it is not known."""
+    found = re.fullmatch(r"([0-9]+) ?([a-z]+)", str(step))
+    return int(found[1]) * UNITS[found[2]] if found and found[2] in UNITS else None
 
 
 # ---- events ------------------------------------------------------------------------------------

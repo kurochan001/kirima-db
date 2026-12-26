@@ -111,7 +111,7 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 
 ## Material
 
-`material/` holds what kirimasim 0.7.3 wrote, from sources that were written for this repository. The `.jsonl` files there are in the form of a trial recorder, and not in that of the format. The files that begin with `adder` come from commit `da17b645`, with UVM 2020.3.1. Those that begin with `printed` come from kirimasim 0.7.4 (`73b756fc`), with the same UVM.
+`material/` holds what kirimasim 0.7.3 wrote, from sources that were written for this repository. The `.jsonl` files there are in the form of a trial recorder, and not in that of the format. The files that begin with `adder` come from commit `da17b645`, with UVM 2020.3.1. Those that begin with `printed` come from kirimasim 0.7.4 (`73b756fc`), with the same UVM. From these, [`kirima-db make`](../docs/USER_MANUAL.md#make-a-database-of-a-run) makes databases of which a reader says the same as of the two samples.
 
 | Files | From | Used by |
 | --- | --- | --- |

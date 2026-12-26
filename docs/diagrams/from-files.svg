@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" role="img" aria-labelledby="title desc" xml:lang="en">
   <!-- Copyright (c) 2026 The kirima-db Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
-  <title id="title">What M1 takes, and what becomes of it</title>
+  <title id="title">From the files of a run to a database</title>
   <desc id="desc">Five rows, from a file of a run on the left, by a check in the middle, to a part of the run database on the right. The result, result.json: its schema is looked at, and it gives the part result and the axis of time. The waveforms: their digest must be that in the result, and they give the part waveform with the span that was recorded. The coverage: its digest must be that in the result, and it gives the part coverage. The printed log: the counts that UVM and the simulator give must agree with the messages found, and the last message must stand at the end of the run; it gives the part log and the records of messages, each with its place in the log. The files of the sources: their digests must be the same before and after the run, and they give the list sources. Below: what could not be checked, or was left out, is said.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
@@ -18,7 +18,7 @@
     .dash { stroke-dasharray: 5 4; }
   </style>
   <rect width="880" height="472" rx="8" fill="#ffffff"/>
-  <text x="24" y="32" class="heading" text-anchor="start">What M1 takes, and what becomes of it</text>
+  <text x="24" y="32" class="heading" text-anchor="start">From the files of a run to a database</text>
   <text x="24" y="56" class="subtitle" text-anchor="start">Each file is compared with something else that the run says, before it goes in</text>
   <text x="124" y="94" class="node" text-anchor="middle">Files of a run</text>
   <text x="405" y="94" class="node" text-anchor="middle">Compared with</text>

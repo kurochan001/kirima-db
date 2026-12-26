@@ -6,6 +6,8 @@ dist/
 *.egg-info/
 # What the user manual makes here
 /*.ksdb
+/samples/material/*.ksdb
+/samples/material/sources.json
 /failures.py
 /small.py
 /value.py

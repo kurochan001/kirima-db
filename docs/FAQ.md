@@ -10,9 +10,9 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 | Question | Answer |
 | --- | --- |
-| Can I use it today? | You can read databases and write small ones by hand. No tool writes them yet |
+| Can I use it today? | Yes, for runs of kirimasim. `kirima-db make` makes a database from the files of a run |
 | Is it a new waveform format? | No. The FST or VCD file goes in as it is |
-| Which simulators? | The format is not tied to one. Tried with kirimasim 0.7.3 only |
+| Which simulators? | The format is not tied to one. Tried with kirimasim 0.7.3 and 0.7.4 only |
 | What if the simulation crashes? | The events up to the last whole line can be read |
 | One line of a log is wrong. What is lost? | That log. The other logs and files are read |
 | How large is it? | 2,000,000 attempts take 211 MB, and 12.8 MB with gzip |
@@ -24,7 +24,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [Proposal](notes/m1-proposal.md)
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). `kirima-db make` [makes a database](USER_MANUAL.md#make-a-database-of-a-run) from the files that one run of kirimasim left. There is no release yet. Next come the runs of a whole regression ([proposal](notes/m1-proposal.md#m1b-a-regression-of-kirimasim-regress)).
 
 ### What does a run database add to a waveform?
 
@@ -125,11 +125,21 @@ They stand in the order in which they were written. An attempt is written when i
 
 ### How do events get into a database?
 
-For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The messages of `scoreboard` come from a report catcher of UVM in the testbench. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). The recorder is not in this repository. M1 begins with the files that tools write today, and the events come after it.
+For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The messages of `scoreboard` come from a report catcher of UVM in the testbench. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). The recorder is not in this repository. `kirima-db make` finds messages in the text that a run printed, without a recorder. Attempts, forces and transactions need one, and it comes later.
 
 ### Why is an error of UVM not in the result?
 
-UVM prints its reports with `$display`, as any text, and the result of kirimasim counts `$error` and `$fatal`. In the sample `scoreboard` a test has two errors of UVM, and its result looks like that of a run that passed: the exit code is 0, and there is no `first_error`. The log of messages, with the kind `message`, holds both. kirimasim-regress finds them in the printed text, by the patterns of its plan.
+UVM prints its reports with `$display`, as any text, and the result of kirimasim counts `$error` and `$fatal`. In the sample `scoreboard` a test has two errors of UVM, and its result looks like that of a run that passed: the exit code is 0, and there is no `first_error`. The log of messages, with the kind `message`, holds both. `kirima-db make` finds them in the printed text, and so does kirimasim-regress, by the patterns of its plan.
+
+### Can I trust the messages that make finds in the printed text?
+
+As far as they can be counted. UVM prints at its end how many messages there were of each severity and each ID, and the result of kirimasim counts `$info` to `$fatal`. When the numbers agree, the log of messages has `kept` `all`. When they do not, it has `some`, and `make` says what differs. A message may take several lines, and nothing marks its end. The record therefore has the first line, and says where the others stand ([section 7](spec/FORMAT.md#7-the-kinds-of-this-version)).
+
+### Why does make leave out my waveform?
+
+It says why, in a line that begins with `without`. Most often it could not tell that the waveform belongs to the run: the digest in the result is another one, or there is none and the file is newer than the result. Run kirimasim with `--wave-digest=sha256`, and make the database before the next run writes over the file.
+
+Of a run that passed it keeps no waveform, and says nothing of it. Ask for it with `--keep all`.
 
 ### Why are the forces of uvm_hdl_force missing?
 

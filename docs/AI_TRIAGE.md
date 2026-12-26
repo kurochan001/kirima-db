@@ -4,7 +4,7 @@
 
 How an AI gets from a failed run to a finding that others can check, and what to see to before you let it. This guide is for people and for the AI itself.
 
-An AI that can run commands, such as a coding agent, needs one sentence: "Find out why `run.ksdb` failed, and follow `docs/AI_TRIAGE.md`." An AI without a shell gets the output of `brief` and the [rules](#rules-for-the-ai) as text.
+An AI that can run commands, such as a coding agent, needs one sentence: "Find out why `run.ksdb` failed, and follow `docs/AI_TRIAGE.md`." An AI without a shell gets the output of `brief` and the [rules](#rules-for-the-ai) as text. How `run.ksdb` comes from a run is in the [user manual](USER_MANUAL.md#make-a-database-of-a-run).
 
 Written on 2026-12-26. The [rules for a report](spec/TRIAGE.md) are approved and not frozen. The commands may still change.
 
@@ -127,7 +127,7 @@ The scoreboard compared 4 sums as before, and the stimulus was the same. The sec
 8. Quote what you rest on as it stands there. Do not name a place that you have not looked at.
 9. Look for what speaks against your finding, and write it down. Do not bring up again what an earlier report refuted, unless you have something new.
 10. Write a report, and put it beside the database with `add`. When the check finds a wrong quote, look at the place again: the finding may be wrong too.
-11. Do not confirm a finding because it sounds right. Take the step of `next`, make a database of that run, and read all that `compare` says of the two. When the check that failed says nothing in the second run, the finding is not confirmed.
+11. Do not confirm a finding because it sounds right. Take the step of `next`, make a database of that run with `kirima-db make`, and read all that `compare` says of the two. When the check that failed says nothing in the second run, the finding is not confirmed.
 12. Change nothing else. Do not change the database, and do not say that the run passed. Do not change the design, the test or an exclusion so that the failure goes away, unless you are asked to.
 
 ## The commands
@@ -204,7 +204,7 @@ The check compares quotes. It does not see whether the claim follows from them, 
 ## Confirm or refute
 
 - With a further run: take the step that the finding names in `next`, and change that one thing only. Make a database of this run, and put it beside the first with `compare`. Its last section names what speaks against it: a failure that is still there, a check that says nothing, a run that did less, another seed or another tool. When nothing speaks against it, name its digest in the answer. An AI can do this too.
-- See to it that the second run keeps enough. A run that passed keeps a summary by default ([section 12](spec/FORMAT.md#12-what-is-kept) of the format). For a failure that came as a message, this will do: it has the number of messages, and the last one of each object and ID. For a failed assertion, let the second run keep all its events. Otherwise nobody can see whether the failure is gone, and `compare` says `unknown`.
+- See to it that the second run keeps enough. A run that passed keeps a summary by default ([section 12](spec/FORMAT.md#12-what-is-kept) of the format). For a failure that came as a message, this will do: it has the number of messages, and the last one of each object and ID. For a failed assertion, let the second run keep all its events. Otherwise nobody can see whether the failure is gone, and `compare` says `unknown`. `kirima-db make` has `--keep all` for this.
 - Let each check say at the end how much it compared, as the scoreboard of the sample does. Otherwise a check that did not run looks like one that passed.
 - As a person: your word is enough. Write a report with `"by": {"kind": "person"}` and an answer.
 - The brief shows the state of each finding ([TRIAGE, section 5](spec/TRIAGE.md#5-answers)). One that an AI has confirmed stays `unverified` until the program can look at the run, so give it `--runs`.
@@ -217,8 +217,8 @@ Whether a run passed is not decided here. [kirimasim-regress](https://github.com
 
 | Missing | Until then |
 | --- | --- |
-| A program that makes databases from real runs. It is the next step, M1 | The samples, and [the program in the manual](USER_MANUAL.md#write-a-small-database) that writes a small one |
-| A recorder of messages. The VPI specification of kirimasim names no callback for `$error` | For UVM, the testbench of the sample has one, a report catcher ([adder_tb.sv](../samples/material/adder_tb.sv)) |
+| Databases of all runs of a regression at once. That is the next step, M1b | `kirima-db make` for each run that you look into |
+| A recorder of attempts, forces and transactions | The waveform, and the messages that `kirima-db make` finds in the printed text |
 | How much a check compared, in a form that a program reads | A message at the end of the run, as in the sample. The [note](notes/review-2026-12-26.md#what-was-put-off) has a proposal for a kind of its own |
 | Values on an axis that is not in ticks, such as those of a trace of formal verification, and of single bits of a signal | A waveform viewer |
 | Several runs together: other seeds, and the last run that passed | `triage`, `diff`, `wave-diff` and `bisect` of kirimasim-regress |

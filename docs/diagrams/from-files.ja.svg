@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="472" viewBox="0 0 880 472" role="img" aria-labelledby="title desc" xml:lang="ja">
   <!-- Copyright (c) 2026 The kirima-db Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
-  <title id="title">M1 が受け取るものと、できるもの</title>
+  <title id="title">実行のファイルからデータベースへ</title>
   <desc id="desc">5 つの行。左に実行のファイル、中央に検査、右に実行データベースの部品がある。結果 result.json は、スキーマを確かめてから入れ、部品 result と時間の軸になる。波形は、ダイジェストが結果に書かれたものと同じことを確かめてから入れ、部品 waveform と、記録された区間になる。カバレッジも、結果に書かれたダイジェストと比べ、部品 coverage になる。印字されたログは、見つけたメッセージの数を、UVM とシミュレータが出す件数と比べ、最後のメッセージの時刻を実行の終わりと比べる。部品 log と、ログの中の場所を持つメッセージの記録になる。ソースのファイルは、実行の前と後でダイジェストが同じことを確かめ、一覧 sources になる。下には、比べられなかったことと入れなかったものは、そう知らせるとある。</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
@@ -18,7 +18,7 @@
     .dash { stroke-dasharray: 5 4; }
   </style>
   <rect width="880" height="472" rx="8" fill="#ffffff"/>
-  <text x="24" y="32" class="heading" text-anchor="start">M1 が受け取るものと、できるもの</text>
+  <text x="24" y="32" class="heading" text-anchor="start">実行のファイルからデータベースへ</text>
   <text x="24" y="56" class="subtitle" text-anchor="start">どのファイルも、その実行のほかの記録と比べてから入れる</text>
   <text x="124" y="94" class="node" text-anchor="middle">実行のファイル</text>
   <text x="405" y="94" class="node" text-anchor="middle">比べるもの</text>

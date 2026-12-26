@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-db Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">1 回の実行を 1 つのフォルダーに</title>
-  <desc id="desc">左は、実行が残すもの。波形、結果、カバレッジ、設計情報、形式検証の報告は、今もツールがファイルに書く。アサーションの試行、force、トランザクションはこれらのファイルに入らず、記録器が VPI と UVM から採る。中央は実行データベースで、名前が .ksdb で終わるフォルダー。台帳、書かれたままのファイル、事象のログ、リンクを持つ。右は、答えられる問い。たとえば、アサーションが失敗したときにどの force が効いていたか。読み手は今 2 つある。データベースを書くプログラムは計画中。</desc>
+  <desc id="desc">左は、実行が残すもの。波形、結果、カバレッジ、設計情報、印字された文は、今もツールが書いていて、コマンド make がデータベースに入れる。アサーションの試行、force、トランザクションはこれらのファイルに入らず、記録器が VPI と UVM から採る。中央は実行データベースで、名前が .ksdb で終わるフォルダー。台帳、書かれたままのファイル、事象のログ、リンクを持つ。右は、答えられる問い。たとえば、アサーションが失敗したときにどの force が効いていたか。記録器は計画中。形式検証の報告を入れることも計画中。</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
     .heading { font-size: 21px; font-weight: 650; }
@@ -26,7 +26,7 @@
   <rect x="24" y="106" width="222" height="132" rx="7" fill="#ecfdf5" stroke="#137269" stroke-width="1.3"/>
   <text x="135" y="144" class="node" text-anchor="middle">ファイル</text>
   <text x="135" y="166" class="body" text-anchor="middle">波形、結果、カバレッジ、</text>
-  <text x="135" y="188" class="body" text-anchor="middle">設計情報、形式検証の報告</text>
+  <text x="135" y="188" class="body" text-anchor="middle">設計情報、印字された文</text>
   <text x="135" y="210" class="body" text-anchor="middle">今もツールが書いている</text>
   <rect x="24" y="262" width="222" height="132" rx="7" fill="#fffbeb" stroke="#b7791f" stroke-width="1.3" stroke-dasharray="5 4"/>
   <text x="135" y="300" class="node" text-anchor="middle">事象</text>
@@ -47,7 +47,7 @@
   <rect x="342" y="328" width="224" height="50" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
   <text x="454" y="348.5" class="body strong" text-anchor="middle">リンク</text>
   <text x="454" y="367.5" class="label" text-anchor="middle">どれとどれが関係するか</text>
-  <path d="M246 172 L286 172 L286 233 L333 233" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M342 233L333 237.6 333 228.4Z" fill="#475569"/>
+  <path d="M246 172 L286 172 L286 233 L333 233" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M342 233L333 237.6 333 228.4Z" fill="#475569"/>
   <path d="M246 328 L286 328 L286 293 L333 293" class="line dash" style="stroke: #475569; stroke-width: 1.6"/><path d="M342 293L333 297.6 333 288.4Z" fill="#475569"/>
   <rect x="642" y="106" width="214" height="66" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
   <text x="749" y="134" class="body" text-anchor="middle">どの force が効いて</text>
@@ -63,9 +63,9 @@
   <text x="749" y="376" class="body" text-anchor="middle">記録していないのか</text>
   <path d="M582 250 L633 250" class="line" style="stroke: #475569; stroke-width: 1.6"/><path d="M642 250L633 254.6 633 245.4Z" fill="#475569"/>
   <text x="612" y="238" class="label" text-anchor="middle">読む</text>
-  <rect x="262" y="199" width="62" height="20" rx="10" fill="#b7791f"/>
-  <text x="293" y="213.5" class="tag" text-anchor="middle">計画中</text>
+  <rect x="262" y="199" width="62" height="20" rx="10" fill="#137269"/>
+  <text x="293" y="213.5" class="tag mono" text-anchor="middle">make</text>
   <rect x="262" y="301" width="62" height="20" rx="10" fill="#b7791f"/>
   <text x="293" y="315.5" class="tag" text-anchor="middle">計画中</text>
-  <text x="24" y="418" class="label" text-anchor="start">破線は、行うプログラムがまだないところ。読み手は Python と C++ の 2 つが今ある</text>
+  <text x="24" y="418" class="label" text-anchor="start">破線は、行うプログラムがまだないところ。形式検証の報告も、まだ make では入れられない</text>
 </svg>

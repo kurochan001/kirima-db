@@ -2,21 +2,22 @@
 
 [日本語](USER_MANUAL.ja.md) · [README](../README.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · [FAQ](FAQ.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-How to read a run database, how to write a small one, and what to do when a reader complains. The rules are in the [format](spec/FORMAT.md); where this manual differs from it, the format holds.
+How to make a run database from a run, how to read one, how to write a small one, and what to do when a reader complains. The rules are in the [format](spec/FORMAT.md); where this manual differs from it, the format holds.
 
-[What you need](#what-you-need) · [Install the command](#install-the-command) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
+[What you need](#what-you-need) · [Install the command](#install-the-command) · [Make a database of a run](#make-a-database-of-a-run) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
 
 ## What you need
 
 | To do this | You need |
 | --- | --- |
+| Make a database of a run with `kirima-db make` | Python 3.11 or later, and a run of [kirimasim](https://github.com/kurochan001/kirimasim) |
 | Read a database with `kirima-db read` | Python 3.11 or later, nothing else |
 | Read one with `tools/reader_cpp/ksdb_dump.cpp` | A C++20 compiler and zlib |
 | Triage a failure with the other commands of `kirima-db` | Python 3.11 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
 | Run the tests | A C++20 compiler and zlib, beside Python |
 | Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none, but `kirima-db signal` prints what a signal did |
 
-No program writes a run database yet. [M1](notes/m1-proposal.md) will make them from files that exist today. Until then, `samples/good` has databases to read, and [a script below](#write-a-small-database) writes a small one.
+`samples/good` has databases to read, without a run of your own.
 
 ## Install the command
 
@@ -32,6 +33,110 @@ kirima-db --version
 The command is there in each shell in which `.venv/bin/activate` ran. pip fetches setuptools to build the package; the command itself needs nothing but Python. `kirima-db --help` lists what it can do.
 
 Without installing anything, `PYTHONPATH=src python3 -m kirima_db` stands for `kirima-db` in the root of this repository.
+
+## Make a database of a run
+
+`kirima-db make` takes the files that one run of kirimasim left. It works after the run, starts nothing, and changes none of these files. Call it in the folder in which kirimasim ran, since the names of files are seen from there.
+
+```sh
+kirima-db sources rtl tb > sources.json
+kirimasim <options and files> --result=result.json --wave=run.fst --wave-digest=sha256 > run.log 2>&1
+kirima-db make run.ksdb --result result.json --log run.log --sources sources.json
+kirima-db brief run.ksdb
+```
+
+| Step | Why |
+| --- | --- |
+| `sources` before the run | It takes the digests of the source files, so that the database can say which text ran. Name files, or folders for all files in them but those whose names begin with a dot. In a work tree of Git it also names the commit, if none of these files differs from it |
+| `--result` | How the run ended, and which waveforms and coverage files belong to it |
+| `--wave-digest=sha256` | Puts the digest of the waveform into the result. Without it, `make` cannot tell whether a waveform is the one of this run |
+| `> run.log 2>&1` | The printed text. UVM prints to standard output, and kirimasim writes `$error` and its like to standard error, so both are needed |
+
+The run of the sample `printed` as an example:
+
+```sh
+cd samples/material
+kirima-db sources adder.sv printed_tb.sv > sources.json
+kirima-db make run.ksdb --result printed.result.json --log printed.stdout.txt --sources sources.json
+```
+
+```text
+made run.ksdb, keep failure: a message is an error or a fatal
+part result attachments/result.json
+part waves waves/printed.fst
+part log attachments/log.txt
+stream messages 9 records, kept all
+sources 2 files…
+…
+```
+
+### What goes in
+
+![Five rows, from a file of a run by a check to a part of the database. The result: its schema. The waveforms and the coverage: the digest in the result. The printed log: the counts of UVM and of the simulator, and the time of the end. The sources: the same digests before and after the run. What could not be compared, or was left out, is said.](diagrams/from-files.svg)
+
+| File | It goes in |
+| --- | --- |
+| Result | Always |
+| Coverage that the result names | When it has the digest that the result gives |
+| Waveform that the result names | Of a run that failed, when it has that digest, up to 1 GiB |
+| Printed text | Of a run that failed, as the part `log`. Of a run that passed, only its digest, by which you can tell the file later |
+| Messages in the printed text | Of a run that failed, a record for each, with its place in the text. Of a run that passed, how many there were, and the last one of each object and ID |
+| Digests of the sources | For the files that still have them after the run |
+
+Where the result gives no digest, a file goes in when it is not newer than the result, and `make` says that it could not compare. A log above 1 MiB is compressed with gzip.
+
+A run counts as failed when its exit code is not 0, when its result has a `first_error`, when a message is an error or a fatal, or when there is no result. This decides only what is kept. Whether the run passed is for [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) to say.
+
+| Option | Meaning |
+| --- | --- |
+| `--result <file>`, `--log <file>` | The two files above. One of them is enough. A run that was killed leaves no result |
+| `--sources <file>` | What `kirima-db sources` printed before the run |
+| `--design <file>` | What `kirimasim inspect --format=json` printed |
+| `--root <folder>` | Where the names of source files begin in the database. The working directory, if left out |
+| `--keep auto\|summary\|failure\|all` | What to keep ([section 12](spec/FORMAT.md#12-what-is-kept) of the format). `auto` takes `failure` for a run that failed, and else `summary` |
+| `--failed` | The run failed, whatever its files say |
+| `--one-file` | Write the [one-file form](#hand-over-one-file) |
+
+### What it says
+
+What went in stands on standard output. What is to be said of the rest goes to standard error:
+
+| Line | Says |
+| --- | --- |
+| `without <what>: <why>` | It had to be left out, such as a waveform with another digest |
+| `unproven <what>: <why>` | It went in, or was counted, and could not be compared |
+| `note <text>` | Something to know. Nothing is missing |
+| `error <why>` | No database was written |
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | All of it went in |
+| 1 | There is a database, and a line with `without` or `unproven` |
+| 2 | No database was written. One that is there already is never written over |
+| 3 | The program was called in a wrong way |
+
+### Which messages it finds
+
+It finds the messages of UVM in the form of UVM's own report server, those of `$info` to `$fatal`, and the errors of the simulator. A line of the design may look like a message, and a testbench may print its messages in another form. So `make` compares their number with the summary that UVM prints at its end, and with the result. Only when both agree does the log of messages have `kept` `all`. Otherwise it has `some`, and `make` says what differs.
+
+UVM prints times as `$timeformat` tells it, often without a unit. `make` then takes the unit with which the summary of UVM stands at the end of the run. When none fits, the messages have no time. When the times have fewer digits than the precision, they were rounded, and a message has `at` and `to`: it stands somewhere from the one to the other. With `$timeformat(-9, 3, " ns")` each time has its unit, also in a run that was stopped before UVM printed its summary, and with a precision of 1 ps nothing is rounded.
+
+It does not find:
+
+- a message of UVM that stands behind other text on its line, which the design printed with `$write`. The numbers then differ
+- what the simulator prints without a scope and a time, such as its warnings about the sources and its timing violations. They are in the printed text
+- attempts of assertions, forces and transactions. They need a recorder, which comes later
+
+This was tried with kirimasim 0.7.4 and UVM 2020.3.1. Other versions are not confirmed: compare the messages with the printed text once.
+
+### Time and memory
+
+In the [runs that were tried](notes/m1a-2026-12-26.md#what-was-tried), most logs had a few kilobytes, and `make` took a few milliseconds for them after Python had started. Two larger ones, on the machine of the [last section](#limits-of-the-two-readers):
+
+| Printed text | `make` | `brief` |
+| --- | --- | --- |
+| 9.4 MB with 60,021 messages | 0.8 s, 54 MiB of memory | 1.8 s, 135 MiB |
+| 103 MB with 659,981 messages | 7 s, 353 MiB | 22 s, 1.2 GiB |
 
 ## Read a database
 
@@ -64,7 +169,7 @@ The first line is the answer. The others say what stands behind it:
 | `part <id> <role> <state>` | A file. The state is `ok`, `unreadable`, or `external` for a file that lies elsewhere |
 | `span <part> <axis> from=… to=…` | From when to when a waveform was recorded, both ends included |
 | `revision …`, `source "<file>" <digest>` | Which text of the sources ran, when the database says it |
-| `stream <id> <kind> <n> records, kept <kept>` | A log. `kept some` says that the writer left events out |
+| `stream <id> <kind> <n> records, kept <kept>` | A log. `kept some` says that there may be events of its kind that it does not have |
 | `record <id>#<n> …` | One event: its times, its object, its data |
 
 The [format](spec/FORMAT.md#10-what-a-reader-says) lists the codes. The exit code gives the answer to a script:
@@ -303,11 +408,11 @@ An `incomplete` database is still of use: whatever has no error could be read, a
 python3 -m unittest discover -s tests
 ```
 
-The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_triage.py` does the same for the commands for triage and their reports, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
+The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_make.py` makes databases from the files in `samples/material`, and from such files with small changes, and reads them with both readers. `tests/test_triage.py` tests the commands for triage and their reports in the same way, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
 
 | Variable | Meaning |
 | --- | --- |
-| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 48 s with 3,000 and 169 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_triage.py` takes a tenth of the number |
+| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 81 s with 3,000 and 241 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_make.py` and `tests/test_triage.py` take a tenth of the number |
 | `KSDB_SEED` | Which changes, 1 without it. Another number makes other databases |
 | `KSDB_COUNTS` | With any value, prints how often each answer came |
 | `CXX` | The C++ compiler, `c++` without it |

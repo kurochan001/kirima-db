@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
-[![M0（形式）は完了](https://img.shields.io/badge/M0%20format-done-40556B)](docs/notes/m0-proposal.ja.md)
+[![M1a（実行のファイルからデータベースを作る）は完了](https://img.shields.io/badge/M1a%20make-done-40556B)](docs/USER_MANUAL.ja.md#実行からデータベースを作る)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#試してみる)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.ja.md#データベースを読む)
 [![Linux で試験済み](https://img.shields.io/badge/tested%20on-Linux-FCC624?logo=linux&logoColor=black)](#状態)
@@ -16,7 +16,7 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 
 実行が失敗したとき、手がかりはいくつものファイルに分かれています。波形には値が、結果ファイルには最初のエラーがあります。失敗した試行がいつ始まったか、どの force が効いていたか、アサーションがどの値を読んだかは、どのファイルにもありません。実行データベースはこれらをまとめて持ち、人もプログラムも、失敗から原因までたどれるようにします。
 
-![左は、実行が残すもの。ツールが今も書いているファイルと、記録器が採る事象。中央は実行データベースで、台帳、ファイル、ログ、リンクを持つフォルダー。右は、答えられる問い。たとえば、アサーションが失敗したときにどの force が効いていたか。データベースを書くプログラムは計画中。](docs/diagrams/overview.ja.svg)
+![左は、実行が残すもの。ツールが今も書いているファイルと、記録器が採る事象。中央は実行データベースで、台帳、ファイル、ログ、リンクを持つフォルダー。右は、答えられる問い。たとえば、アサーションが失敗したときにどの force が効いていたか。ファイルはコマンド make が入れる。記録器は計画中。](docs/diagrams/overview.ja.svg)
 
 ## 状態
 
@@ -25,7 +25,8 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 | [形式](docs/spec/FORMAT.ja.md)、版 1 | 承認済みで、まだ凍結していない。変わることがあり、変えるたびにメンテナーの承認が要る。2026-12-26 には、形式と報告の決まりについて、[AI によるトリアージのための 6 点](docs/notes/ai-triage-2026-12-26.ja.md)、[レビューを受けた 10 点](docs/notes/review-2026-12-26.ja.md#文書で変えたこと)、[M1 のための 4 点](docs/notes/m1-proposal.ja.md#形式で変わること)が承認された |
 | [見本](samples/README.ja.md)と、Python と C++ の 2 つの読み手 | ここにある。Linux で試験済み。macOS では未確認 |
 | [AI によるトリアージ](docs/AI_TRIAGE.ja.md)：失敗した実行の要約と、プログラムが検査する[報告](docs/spec/TRIAGE.ja.md) | ここにある。報告の決まりは承認済みで、まだ凍結していない。コマンドは変わることがある |
-| M1：今あるファイルからデータベースを作るプログラム | 次に行う（[提案書](docs/notes/m1-proposal.ja.md)） |
+| [`kirima-db make`](docs/USER_MANUAL.ja.md#実行からデータベースを作る)：kirimasim の実行 1 つが残したファイルから、データベースを作る | ここにある。kirimasim 0.7.4 と UVM 2020.3.1 で確かめた。コマンドは変わることがある |
+| 回帰のすべての実行と、形式検証について、同じことをする | 次に行う（[提案書](docs/notes/m1-proposal.ja.md#m1bkirimasim-regress-の回帰)） |
 | 実行中に事象を書く記録器 | その後。見本のログは試作のもので採った |
 | リリース | まだない |
 
@@ -75,6 +76,18 @@ python3 -m unittest discover -s tests
 
 すべての見本を 2 つの読み手で読み、続けて、少しずつ変えた 3,000 個のデータベースで 2 つの答えを比べます。個数は `KSDB_CHANGES` で変えられます。
 
+## 自分の実行から作る
+
+kirimasim を動かした後で、`kirima-db make` が、そのファイルをデータベースにまとめます。1 行目は、実行の前に動かします。
+
+```sh
+kirima-db sources rtl tb > sources.json
+kirimasim <options and files> --result=result.json --wave=run.fst --wave-digest=sha256 > run.log 2>&1
+kirima-db make run.ksdb --result result.json --log run.log --sources sources.json
+```
+
+印字された文から、UVM と `$error` などのメッセージも見つけて数え、UVM とシミュレータが示す数と比べます。確かめられなかったものと、入れられなかったものは、そう示します。オプションと、何が入るかは、[ユーザーマニュアル](docs/USER_MANUAL.ja.md#実行からデータベースを作る)にあります。
+
 ## AI に原因を探させる
 
 AI は、失敗から原因までさかのぼれますが、見ていないものをでっち上げることもあります。そこで、AI の前と後にプログラムを置きます。`brief` は、何が失敗したか、そのとき何が動いていたか、データベースから何が分からないかを、数行で示します。
@@ -98,8 +111,9 @@ AI はそこから、事象を `records` で、信号の値を `signal` で調�
 | カバレッジ | `kirimasim --coverage=<file>` | `coverage` |
 | 設計情報 | `kirimasim inspect --format=json` | `design` |
 | 形式検証と kirimasim-unr の報告 | それぞれのツール | `formal` |
-| アサーションの試行、force、メッセージ、トランザクション | 記録器。VPI と UVM から採る | `stream` |
 | 実行の出力など、印字された文 | シミュレータ | `log` |
+| メッセージと、その数 | `kirima-db make`。印字された文から見つける | `stream` |
+| アサーションの試行、force、トランザクション | 記録器。VPI と UVM から採る | `stream` |
 | リンク | 関係を見つけるプログラム | `stream` |
 | トリアージの報告 | 実行のあとで、AI、プログラム、人のどれか | なし。データベースの横の `extensions/triage/` に置く |
 
@@ -108,7 +122,7 @@ AI はそこから、事象を `records` で、信号の値を `signal` で調�
 | パス | 内容 |
 | --- | --- |
 | [docs/spec/FORMAT.ja.md](docs/spec/FORMAT.ja.md) | 形式 |
-| [docs/USER_MANUAL.ja.md](docs/USER_MANUAL.ja.md) | データベースの読み方、小さなものの書き方、うまくいかないときの見方 |
+| [docs/USER_MANUAL.ja.md](docs/USER_MANUAL.ja.md) | データベースの作り方と読み方、小さなものの書き方、うまくいかないときの見方 |
 | [docs/AI_TRIAGE.ja.md](docs/AI_TRIAGE.ja.md)、[docs/spec/TRIAGE.ja.md](docs/spec/TRIAGE.ja.md) | AI が失敗をトリアージする手順と、その報告に書くこと |
 | [docs/FAQ.ja.md](docs/FAQ.ja.md)、[docs/GLOSSARY.ja.md](docs/GLOSSARY.ja.md) | よくある質問と、用語 |
 | [docs/notes/m0-proposal.ja.md](docs/notes/m0-proposal.ja.md) | 選んだこと、試したこと、未確認のこと |
@@ -116,7 +130,7 @@ AI はそこから、事象を `records` で、信号の値を `signal` で調�
 | [samples/good、samples/bad](samples/README.ja.md) | 見本のデータベース。読み手が答えるべき行を、それぞれに付けてある |
 | [samples/triage](samples/README.ja.md#トリアージの報告) | トリアージの報告。検査が示すべき行を、それぞれに付けてある |
 | [samples/material](samples/README.ja.md#もとの素材) | 見本のもとにした、kirimasim の出力 |
-| `src/kirima_db` | コマンド `kirima-db`。読み手、失敗した実行の要約、条件に合う記録、信号の値、2 つの実行の比較、報告の検査 |
+| `src/kirima_db` | コマンド `kirima-db`。データベースを作るプログラム、読み手、失敗した実行の要約、条件に合う記録、信号の値、2 つの実行の比較、報告の検査 |
 | `tools/reader_cpp/ksdb_dump.cpp` | もう 1 つの読み手。同じ文章から別に書いた |
 | `tools/make_samples.py` | 見本を作る |
 | `tools/local_ci.py` | push の前の検査。CI も同じものを動かす |

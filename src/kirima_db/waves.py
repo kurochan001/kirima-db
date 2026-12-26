@@ -8,6 +8,7 @@ it, `READS` is false and no value is known. It was tried with version 0.25.7, on
 import os
 import re
 
+from kirima_db.events import bare, length
 from kirima_db.reader import TYPES, Number, time_key
 
 try:
@@ -16,18 +17,6 @@ except ImportError:
     pywellen = None
 
 READS = pywellen is not None
-UNITS = {"s": 15, "ms": 12, "us": 9, "ns": 6, "ps": 3, "fs": 0}  # as powers of ten of a femtosecond
-
-
-def length(step):
-    """The length of a step of time, such as 10ns, in femtoseconds. None when it is not known."""
-    found = re.fullmatch(r"([0-9]+) ?([a-z]+)", str(step))
-    return int(found[1]) * 10 ** UNITS[found[2]] if found and found[2] in UNITS else None
-
-
-def bare(name):
-    """A name without the mark of an escaped identifier, as the database writes it."""
-    return name[1:].rstrip(" ") if name.startswith("\\") else name
 
 
 class Wave:

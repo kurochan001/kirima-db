@@ -111,7 +111,7 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 
 ## もとの素材
 
-`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。名前が `adder` で始まるものは、コミット `da17b645` と UVM 2020.3.1 で採りました。`printed` で始まるものは、kirimasim 0.7.4（`73b756fc`）と、同じ UVM で採りました。
+`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。名前が `adder` で始まるものは、コミット `da17b645` と UVM 2020.3.1 で採りました。`printed` で始まるものは、kirimasim 0.7.4（`73b756fc`）と、同じ UVM で採りました。これらから [`kirima-db make`](../docs/USER_MANUAL.ja.md#実行からデータベースを作る) で作ったデータベースも、読み手の答えは 2 つの見本と同じです。
 
 | ファイル | もとにしたもの | 使う見本 |
 | --- | --- | --- |

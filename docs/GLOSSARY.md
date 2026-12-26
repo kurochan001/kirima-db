@@ -24,7 +24,8 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | One-file form | The folder packed as one ZIP file with the same name ending, for handing it over |
 | Index | `index.sqlite`, made from the rest for fast search. It can be deleted and made again |
 | Extension | What is worked out later, beside a closed database, in the folder `extensions`. Only `extensions/triage/` is defined yet |
-| `sources` | The digests of the source files that ran, and optionally the name of their state in version control, the revision |
+| `sources` | The digests of the source files that ran, and optionally the name of their state in version control, the revision. `kirima-db sources` takes them before the run |
+| `kirima-db make` | The command that makes a database from the files that one run of kirimasim left |
 | Feature | A name in the manifest for a change that old readers have to know of. There is none yet |
 
 ## Times and values
@@ -151,5 +152,5 @@ The rules are in [TRIAGE](spec/TRIAGE.md).
 | Sample | Here also a small database in `samples/`, with the lines that a reader must print for it |
 | Material | `samples/material`: outputs of kirimasim from which some samples are made |
 | Freeze | The point after which a change that breaks old readers needs a new number. It has not come yet |
-| M0, M1 | The steps of the project. M0 is the format, and M1 makes databases from files that exist today |
+| M0, M1 | The steps of the project. M0 is the format, and M1 makes databases from files that exist today: M1a from one run, M1b from a regression, M1c from formal verification |
 | Maintainer | The person who decides on this repository |
