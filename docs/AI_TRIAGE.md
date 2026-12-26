@@ -134,7 +134,7 @@ The scoreboard compared 4 sums as before, and the stimulus was the same. The sec
 
 | Command | What it does |
 | --- | --- |
-| `brief <name>.ksdb` | Where to begin. Each list has 10 records at most, and `--limit` changes that. What is left out is said |
+| `brief <name>.ksdb` | Where to begin. Each list has 10 records at most, and `--limit` changes that. After the first failure stand up to 20 lines that the printed log has there, such as the table of an item. What is left out is said |
 | `records <name>.ksdb` | The records that fit: `--stream`, `--object` with all below it, `--from` and `--to` for a time, `--text` for a word. With names, such as `attempts#0`, these records, whole |
 | `signal <name>.ksdb <path>` | What a signal did from `--from` to `--to`: each change, with the value before it and the one after it. For a scope, what is in it. Needs pywellen ([below](#read-the-value-of-a-signal)) |
 | `compare <name>.ksdb <other>.ksdb` | A second run beside the first: which failures are gone, what the checks that failed say, how much each run did, what else is not the same, and what speaks against the second run as a proof |
@@ -204,7 +204,7 @@ The check compares quotes. It does not see whether the claim follows from them, 
 ## Confirm or refute
 
 - With a further run: take the step that the finding names in `next`, and change that one thing only. Make a database of this run, and put it beside the first with `compare`. Its last section names what speaks against it: a failure that is still there, a check that says nothing, a run that did less, another seed or another tool. When nothing speaks against it, name its digest in the answer. An AI can do this too.
-- Let the second run keep all its events. A run that passed keeps only a summary by default ([section 12](spec/FORMAT.md#12-what-is-kept) of the format). Then nobody can see whether the failure is gone, and `compare` says `unknown`.
+- See to it that the second run keeps enough. A run that passed keeps a summary by default ([section 12](spec/FORMAT.md#12-what-is-kept) of the format). For a failure that came as a message, this will do: it has the number of messages, and the last one of each object and ID. For a failed assertion, let the second run keep all its events. Otherwise nobody can see whether the failure is gone, and `compare` says `unknown`.
 - Let each check say at the end how much it compared, as the scoreboard of the sample does. Otherwise a check that did not run looks like one that passed.
 - As a person: your word is enough. Write a report with `"by": {"kind": "person"}` and an answer.
 - The brief shows the state of each finding ([TRIAGE, section 5](spec/TRIAGE.md#5-answers)). One that an AI has confirmed stays `unverified` until the program can look at the run, so give it `--runs`.

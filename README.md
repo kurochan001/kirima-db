@@ -22,7 +22,7 @@ After a run fails, what is known about it is spread over several files. The wave
 
 | What | On 2026-12-26 |
 | --- | --- |
-| The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. [Six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md) were approved on 2026-12-26, and so were [ten points after a review](docs/notes/review-2026-12-26.md#what-changed-in-the-texts), in the format and in the rules for a report |
+| The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. On 2026-12-26 these were approved, in the format and in the rules for a report: [six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md), [ten after a review](docs/notes/review-2026-12-26.md#what-changed-in-the-texts), and [four for M1](docs/notes/m1-proposal.md#what-changes-in-the-format) |
 | [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
 | M1: a program that makes databases from files that exist today | Next ([proposal](docs/notes/m1-proposal.md)) |

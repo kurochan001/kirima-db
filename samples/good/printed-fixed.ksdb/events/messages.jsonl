@@ -1,0 +1,11 @@
+{"stream":"messages","kind":"message","version":1,"axis":"sim","fields":[{"name":"severity","type":"text"},{"name":"text","type":"text"},{"name":"by","type":"text"},{"name":"id","type":"text","optional":true},{"name":"printed","type":"json","optional":true}]}
+{"def":0,"type":"scope","path":["tb"]}
+{"def":1,"type":"component","path":["uvm_test_top","scb"]}
+{"def":2,"type":"sequence","path":["uvm_test_top","sqr","s"]}
+{"n":0,"at":"0","data":{"severity":"info","text":"Running test test...","by":"uvm","id":"RNTST","printed":{"part":"log","line":9,"lines":1}}}
+{"n":1,"at":"1000","object":0,"source":{"file":"printed_tb.sv","line":140},"data":{"severity":"warning","text":"the adder has no reset, so its first sum is not known","by":"task","printed":{"part":"log","line":10,"lines":1}}}
+{"n":2,"at":"60000","object":2,"source":{"file":"printed_tb.sv","line":57},"data":{"severity":"info","text":"3 items sent","by":"uvm","id":"SEQ","printed":{"part":"log","line":14,"lines":1}}}
+{"n":3,"at":"60000","object":1,"source":{"file":"printed_tb.sv","line":94},"data":{"severity":"info","text":"3 sums compared, 0 wrong","by":"uvm","id":"SCB","printed":{"part":"log","line":15,"lines":1}}}
+{"n":4,"at":"60000","source":{"file":"uvm/base/uvm_report_catcher.svh","line":720},"data":{"severity":"info","text":"","by":"uvm","id":"UVM/REPORT/CATCHER","printed":{"part":"log","line":16,"lines":11}}}
+{"n":5,"at":"60000","source":{"file":"uvm/base/uvm_report_server.svh","line":1009},"data":{"severity":"info","text":"","by":"uvm","id":"UVM/REPORT/SERVER","printed":{"part":"log","line":27,"lines":16}}}
+{"end":6}

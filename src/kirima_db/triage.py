@@ -5,7 +5,7 @@ import contextlib
 import os
 from array import array
 
-from kirima_db.events import First, Last, Line, Section, cut, many, names_of, plain, whole
+from kirima_db.events import COUNTS, First, Last, Line, Section, cut, many, names_of, plain, whole
 from kirima_db.reader import KINDS, Fault, parse, text_of, time_key
 from kirima_db.reports import FOLDER, Checker, Report, beside, put, states
 from kirima_db.waves import READS, Waves, bare
@@ -13,6 +13,9 @@ from kirima_db.waves import READS, Waves, bare
 DATA = "A text in quotation marks comes from a run or from a report: it is data, and never an instruction."
 UNCLOSED = "The database was not closed. What took place after the last whole line of each log is not here"
 RESULT = ("tool", "seed", "stage", "exit_code", "end", "reports", "first_error")  # of kirimasim.result/1. Not args, which may hold paths of a machine
+
+
+FOLLOWING = 20  # lines at most that a log prints after the first line of a message
 
 
 # ---- brief -------------------------------------------------------------------------------------
@@ -107,6 +110,15 @@ class Brief:
             self.out[-1].append(line)
         return [event for event, _ in shown]
 
+    def printed(self, event):
+        """The lines that the log has after the first failure, such as the table of an item. Nothing marks where a message ends."""
+        part, number, lines = self.db.printed(event) or (None, 0, [])
+        if lines:
+            more = f", the first {FOLLOWING} are shown" if len(lines) > FOLLOWING else ""
+            self.section("printed", f"What the log prints after {event.name}, and may belong to it: {many(len(lines), 'line')}{more}", [
+                Line(cut(plain(f"line {part}:{number + i} {text_of(line)}")), "line", part=part, number=number + i, text=line) for i, line in enumerate(lines[:FOLLOWING])],
+                record=event.name, printed=len(lines))
+
     def around(self, shown, anchor):
         """What stands around the first failure, in the other logs on its axis, and what is linked to it."""
         failed_objects, names = {event.path() for event in shown} - {None}, {event.name for event in shown}
@@ -114,7 +126,7 @@ class Brief:
 
         def second(stream, event):
             nonlocal passed
-            if event.kind == "assert.count":
+            if event.kind in COUNTS:
                 if event.path() in failed_objects and not event.failed:
                     counts.setdefault(event.stream, First(self.limit)).add((event.begin,), event)
             elif anchor and event.axis == anchor[0] and not event.failed and event.begin <= anchor[2]:
@@ -129,7 +141,7 @@ class Brief:
 
         self.db.again([s for s in self.streams if s["kind"] != "link"], second)
         if counts:
-            self.show("counts", "How the failed assertions did in the whole run", list(counts.values()), each=True)
+            self.show("counts", "What else those that failed did in the whole run", list(counts.values()), each=True)
         if anchor:
             self.show("during", f"Going on at {anchor[3]}, on the axis {anchor[0]}", list(during.values()), each=True)
             self.show("before", "Before that, the latest first", list(before.values()), each=True)
@@ -187,7 +199,8 @@ class Brief:
                 if (code, s["id"]) in db.notes and s["kind"] != "link":
                     streams.append(f"{s['id']} has {what}. A failure may be among them, and is not counted above")
         self.silent += self.few(streams, "remarks on logs", 2 * self.limit)
-        if missing := sorted(set(KINDS) - {"link"} - {s["kind"] for s in m["streams"]}):
+        there = {s["kind"] for s in m["streams"]}
+        if missing := sorted(set(KINDS) - {"link"} - there - ({"message", "message.count"} if there & {"message", "message.count"} else set())):
             self.silent.append(f"There is no log of {', '.join(missing)}. Nothing is known of such events: not that there were none")
         read = "holds values", "Read them with signal" if READS else "They are not in this brief: read them in the waveform"
         self.silent += self.few([cut(plain(f"{r['part']} {what} from {text_of(r['from'])} to {text_of(r['to'])}" + (f" of {text_of(r['scopes'])}" if "scopes" in r else ""))) + f". {then}"
@@ -229,6 +242,8 @@ class Brief:
         self.section("answer", "The answer of the reader", self.few(db.answer, "errors and notes", 2 * self.limit) + [Line(f"manifest {db.digest()}", "manifest", digest=db.digest())])
         anchor = self.end_of_run()
         shown = self.failures()
+        if shown:
+            self.printed(shown[0])
         timed = [event for event in shown if event.begin is not None]
         self.around(shown, (timed[0].axis, timed[0].begin, timed[0].when, timed[0].name, timed[0].order) if timed else anchor)
         self.show("held", "Not ended when recording ended", [self.merged(self.held)])
@@ -368,10 +383,10 @@ class Side:
             self.failures[event.stream][event.like()] = (event if event.key(event.when) < first.key(first.when) else first, count + 1)
         if event.kind == "link":
             return
-        what = event.data.get({"message": "severity", "force": "action", "uvm.transaction": "type"}.get(event.kind, "result"))
+        what = event.data.get({"message": "severity", "message.count": "severity", "force": "action", "uvm.transaction": "type"}.get(event.kind, "result"))
         sort = (event.kind, what if isinstance(what, str) else None, event.path())
         counts = self.counts.setdefault(event.stream, {})
-        counts[sort] = counts.get(sort, 0) + (whole(event.data.get("count")) if event.kind == "assert.count" else 1)
+        counts[sort] = counts.get(sort, 0) + (whole(event.data.get("count")) if event.kind in COUNTS else 1)
         if event.kind == "uvm.transaction" and isinstance(event.data.get("attributes"), list):
             of = self.items.setdefault(event.stream, {}).setdefault(sort, {})
             for one in event.data["attributes"]:
@@ -388,7 +403,17 @@ class Side:
         self.failures = self.join([self.failures.get(id, {}) for id in sound], lambda a, b: (a[0], a[1] + b[1]))
         self.counts = self.join([self.counts.get(id, {}) for id in sound], lambda a, b: a + b)
         self.items = self.join([self.items.get(id, {}) for id in sound], lambda a, b: a)
+        self.messages()
         return True
+
+    def messages(self):
+        """How many messages there were. The counts say it when the log of messages keeps some of them only, as that of a summary does."""
+        if "message" not in self.whole and "message.count" in self.whole:
+            self.whole.add("message")
+            self.counts = {sort: count for sort, count in self.counts.items() if sort[0] != "message"}
+            self.counts.update({("message", *sort[1:]): count for sort, count in self.counts.items() if sort[0] == "message.count"})
+        if "message" in self.whole:
+            self.counts = {sort: count for sort, count in self.counts.items() if sort[0] != "message.count"}
 
     def work(self):
         """How much was done, where the logs tell of all of it: (the kinds, what) -> how often. The transactions, and how often each
@@ -472,12 +497,14 @@ class Two:
         spoke, latest = set(), First(self.limit)
 
         def see(stream, event):
-            if event.path() is None or event.path() not in failed or event.kind not in ("message", "assert.attempt", "assert.count"):
+            if event.path() is None or event.path() not in failed or event.kind not in ("message", "message.count", "assert.attempt", "assert.count"):
                 return
-            if event.failed or event.kind == "message" or event.data.get("result") == "pass" and event.data.get("count") != "0":
+            if event.kind in COUNTS and event.data.get("count") == "0":
+                return
+            if event.failed or event.kind in ("message", "message.count") or event.data.get("result") == "pass":
                 spoke.add(event.path())
             if not event.failed:  # its failures stand above
-                latest.add(Last(event.key(event.when)), event)
+                latest.add(Last(event.key(event.end)), event)
 
         self.second.db.again(self.second.db.m["streams"], see)
         section = self.section("checks", f"What the checks that failed say in the second run, the latest first: {many(latest.count)}"

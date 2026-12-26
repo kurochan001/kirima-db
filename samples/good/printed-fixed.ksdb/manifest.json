@@ -1,0 +1,83 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "summary",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ps"
+  }
+ ],
+ "parts": [
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 618,
+   "sha256": "ddf100dd1b4c1ba26d13e093798726da293564c64b0884337cb2339b70b76371"
+  },
+  {
+   "id": "log",
+   "role": "log",
+   "external": true,
+   "bytes": 1982,
+   "sha256": "d21c0a7504c511e054bfb0d087e2f1cc18b2cf0c38e5846f136034b07b3c1468"
+  },
+  {
+   "id": "messages",
+   "role": "stream",
+   "path": "events/messages.jsonl",
+   "bytes": 1601,
+   "sha256": "c5252a826a9b29ea69353005f49f09e1e7df0c9d22293466e0045b19af1fc4bb"
+  },
+  {
+   "id": "counts",
+   "role": "stream",
+   "path": "events/counts.jsonl",
+   "bytes": 1003,
+   "sha256": "8e51c871289e13929547ef36091f1db2730fe0492d616cbd2087df623022a66a"
+  }
+ ],
+ "streams": [
+  {
+   "id": "messages",
+   "kind": "message",
+   "version": 1,
+   "axis": "sim",
+   "part": "messages",
+   "records": 6,
+   "kept": "some"
+  },
+  {
+   "id": "counts",
+   "kind": "message.count",
+   "version": 1,
+   "axis": "sim",
+   "part": "counts",
+   "records": 6,
+   "kept": "all"
+  }
+ ],
+ "sources": {
+  "files": [
+   {
+    "file": "adder_fixed.sv",
+    "sha256": "f6673c7bb8c43d30e48ec08e55c92f68f0e99bdeabf2409c712c484aa07e5f42"
+   },
+   {
+    "file": "printed_tb.sv",
+    "sha256": "43d94392fdad74c9c1d9a167c5df5a9bddf194ee96f8eea3082ab55e9384f934"
+   }
+  ]
+ }
+}

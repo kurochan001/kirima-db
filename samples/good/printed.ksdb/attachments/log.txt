@@ -1,0 +1,56 @@
+kirimasim: info: kirimasim 0.7.4 (commit 73b756fcd3ae) seed=0 args: --top=tb --timescale=1ns/1ps --uvm-dpi -Iuvm --wave=printed.fst --wave-digest=sha256 --wave-scope=tb.v,tb.dut --result=printed.result.json uvm/uvm_pkg.sv adder.sv printed_tb.sv +UVM_NO_RELNOTES
+in file included from uvm/uvm_pkg.sv:57:
+in file included from uvm/base/uvm_base.svh:77:
+uvm/base/uvm_config_db_implementation.svh:375:26: warning: unknown character escape sequence '\.' [-Wunknown-escape-code]
+            separator = "\.(" ;
+                         ^
+uvm/base/uvm_objection.svh:1290:27: warning: format flag '-' with %d is not in IEEE 1800-2023
+uvm/tlm2/uvm_tlm2_generic_payload.svh:693:21: warning: format flag '0' with %x is not in IEEE 1800-2023
+UVM_INFO @ 0.000: reporter [RNTST] Running test test...
+printed_tb.sv:140: warning: the adder has no reset, so its first sum is not known [tb @ 1000ps]
+UVM_INFO printed_tb.sv(87) @ 20.000: uvm_test_top.scb [SCB] 01 + 02 is 003
+UVM_INFO printed_tb.sv(87) @ 40.000: uvm_test_top.scb [SCB] 7f + 01 is 080
+UVM_ERROR printed_tb.sv(90) @ 60.000: uvm_test_top.scb [SCB] the sum should be 110
+-----------------------------------------------------------------
+Name                           Type      Size  Value             
+-----------------------------------------------------------------
+req                            item      -     @517              
+  a                            integral  8     'hf0              
+  b                            integral  8     'h20              
+  sum                          integral  9     'h10              
+  begin_time                   time      64    40.000            
+  depth                        int       32    'd2               
+  parent sequence (name)       string    1     s                 
+  parent sequence (full name)  string    18    uvm_test_top.sqr.s
+  sequencer                    string    16    uvm_test_top.sqr  
+-----------------------------------------------------------------
+
+UVM_INFO printed_tb.sv(57) @ 60.000: uvm_test_top.sqr@@s [SEQ] 3 items sent
+UVM_INFO printed_tb.sv(94) @ 60.000: uvm_test_top.scb [SCB] 3 sums compared, 1 wrong
+UVM_INFO uvm/base/uvm_report_catcher.svh(720) @ 60.000: reporter [UVM/REPORT/CATCHER] 
+--- UVM Report catcher Summary ---
+
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :    0
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :    0
+Number of caught UVM_WARNING reports :    0
+
+UVM_INFO uvm/base/uvm_report_server.svh(1009) @ 60.000: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    6
+UVM_WARNING :    0
+UVM_ERROR :    1
+UVM_FATAL :    0
+** Report counts by id
+[RNTST]     1
+[SCB]     4
+[SEQ]     1
+[UVM/REPORT/CATCHER]     1
+
+uvm/base/uvm_root.svh:633: $finish at 60 ns
+kirimasim: info: finish at 60 ns

@@ -1,0 +1,18 @@
+open complete
+part result result ok
+part waves waveform ok
+part log log ok
+part messages stream ok
+span waves sim from="0" to="60000"
+source "adder.sv" 973fa2c5d09e409e499318724887e11bc1423773d06a0a3bb225d95fa0caca8b
+source "printed_tb.sv" 43d94392fdad74c9c1d9a167c5df5a9bddf194ee96f8eea3082ab55e9384f934
+stream messages message 9 records, kept all
+record messages#0 at="0" data={"by":"uvm","id":"RNTST","printed":{"line":9,"lines":1,"part":"log"},"severity":"info","text":"Running test test..."}
+record messages#1 at="1000" object=scope["tb"] data={"by":"task","printed":{"line":10,"lines":1,"part":"log"},"severity":"warning","text":"the adder has no reset, so its first sum is not known"}
+record messages#2 at="20000" object=component["uvm_test_top","scb"] data={"by":"uvm","id":"SCB","printed":{"line":11,"lines":1,"part":"log"},"severity":"info","text":"01 + 02 is 003"}
+record messages#3 at="40000" object=component["uvm_test_top","scb"] data={"by":"uvm","id":"SCB","printed":{"line":12,"lines":1,"part":"log"},"severity":"info","text":"7f + 01 is 080"}
+record messages#4 at="60000" object=component["uvm_test_top","scb"] data={"by":"uvm","id":"SCB","printed":{"line":13,"lines":15,"part":"log"},"severity":"error","text":"the sum should be 110"}
+record messages#5 at="60000" object=sequence["uvm_test_top","sqr","s"] data={"by":"uvm","id":"SEQ","printed":{"line":28,"lines":1,"part":"log"},"severity":"info","text":"3 items sent"}
+record messages#6 at="60000" object=component["uvm_test_top","scb"] data={"by":"uvm","id":"SCB","printed":{"line":29,"lines":1,"part":"log"},"severity":"info","text":"3 sums compared, 1 wrong"}
+record messages#7 at="60000" data={"by":"uvm","id":"UVM/REPORT/CATCHER","printed":{"line":30,"lines":11,"part":"log"},"severity":"info","text":""}
+record messages#8 at="60000" data={"by":"uvm","id":"UVM/REPORT/SERVER","printed":{"line":41,"lines":16,"part":"log"},"severity":"info","text":""}

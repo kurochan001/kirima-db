@@ -189,7 +189,7 @@ What sounds sure is not measured. A finding becomes a cause when a person confir
 
 ### The failure is gone in the second run. Is the finding right?
 
-Not yet. A run in which the check did not run has no failure either, and neither has one that stopped early or had another stimulus. One that kept only a summary does not show what failed in it. `compare` puts the two runs side by side: what the check says in the second, how many transactions and attempts each had, and whether their values are the same. A check that says at its end how much it compared makes this easy.
+Not yet. A run in which the check did not run has no failure either, and neither has one that stopped early or had another stimulus. One that kept only a summary shows its messages, and nothing of its assertions. `compare` puts the two runs side by side: what the check says in the second, how many transactions and attempts each had, and whether their values are the same. A check that says at its end how much it compared makes this easy.
 
 ### Why is a finding `unverified` when an AI has confirmed it?
 
@@ -211,7 +211,7 @@ A made-up log of 2,000,000 attempts of 100 assertions, 80% of them vacuous, took
 
 ### How much is kept of each run?
 
-By default, a run that passed keeps the result and the coverage, and a run that failed also keeps the waveform before the failure and all events ([section 12](spec/FORMAT.md#12-what-is-kept)). How long that waveform is, and how large a database may become, is not decided. It waits for the measurements.
+By default, a run that passed keeps the result, the coverage, the number of its messages and the last one of each object and ID. A run that failed keeps all messages and other events, and the waveform before the failure ([section 12](spec/FORMAT.md#12-what-is-kept)). How long that waveform is, and how large a database may become, is not decided. It waits for the measurements.
 
 ### Do I need the design file in every database?
 

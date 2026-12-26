@@ -67,7 +67,8 @@ VALUES = [None, True, False, 0, 1, -1, 2, 3, 7, 1.5, -0.0, 2**53 - 1, 2**53, -(2
           "fail", "failed", "deposit", "vpi", "reads", "candidate", "stream", "waveform", "39", "/args/0", "/args/00", "/first_error/time~1", "/~2", "/", "first_error",
           {"part": "result", "pointer": "/first_error/time/steps"}, {"part": "result", "pointer": "/0"}, {"part": "waves", "pointer": ""}, {"part": "attempts", "pointer": 0},
           "error", "UVM_ERROR", "task", "stdout", {"part": "stdout", "line": 1}, {"part": "waves", "line": 40}, {"part": "result", "line": 2}, {"part": "result", "line": 1, "pointer": ""},
-          {"files": []}, {"files": [{"file": "a.sv", "sha256": "0" * 64}], "revision": "1"}, {"files": [{"file": "../a", "sha256": "0" * 64}]}, "adder.sv"]
+          {"files": []}, {"files": [{"file": "a.sv", "sha256": "0" * 64}], "revision": "1"}, {"files": [{"file": "../a", "sha256": "0" * 64}]}, "adder.sv",
+          {"part": "log", "line": 1, "lines": 1}, {"part": "log", "line": 55, "lines": 2}, {"part": "gone", "line": 1, "lines": 1}]
 
 
 def places(value, found):
@@ -107,7 +108,8 @@ def change_value(rng, raw, whole):
         del holder[key]
     elif rng.random() < 0.1 and isinstance(holder, dict):
         holder[rng.choice(("at", "to", "n", "def", "end", "object", "source", "axis", "path", "told", "range", "point", "clock",
-                           "parent", "pointer", "part", "role", "scopes", "result", "action", "by", "certainty", "line", "severity", "sources", "files", "revision"))] = rng.choice(VALUES)
+                           "parent", "pointer", "part", "role", "scopes", "result", "action", "by", "certainty", "line", "severity", "sources", "files", "revision",
+                           "printed", "lines", "count"))] = rng.choice(VALUES)
     else:
         holder[key] = rng.choice(VALUES)
     lines[at] = json.dumps(value, ensure_ascii=False).encode()
@@ -432,6 +434,24 @@ class Samples(unittest.TestCase):
                         self.assertEqual([x for x in said if x.startswith("note")], [f"note {expected} links"] if expected else [])
                         self.assertEqual(self.second(path), said)
 
+    def test_where_a_message_is_printed(self):
+        """Section 7: the lines from `line` on, as many as `lines` says, are in the part. That is not looked for in a part that cannot be read."""
+        path = os.path.join(self.work, "lines.ksdb")
+        for part, line, lines, good in (("text", 1, 1, True), ("text", 3, 1, True), ("text", 1, 3, True), ("text", 2, 3, False), ("text", 4, 1, False), ("text", 2**53 - 1, 2**53 - 1, False),
+                                        ("packed", 2, 1, True), ("packed", 2, 2, False), ("gone", 1, 1, False), ("away", 99, 1, True), ("broken", 99, 1, True), ("log", 1, 3, True), ("log", 1, 4, False)):
+            with self.subTest(part, line=line, lines=lines):
+                db = make_samples.Db()
+                for id, raw in (("text", b"one\n\nthree"), ("packed", gzip.compress(b"one\ntwo\n")), ("broken", b"")):
+                    db.part(id, "log", "attachments/" + id + (".gz" if id == "packed" else ".txt"), raw)
+                db.stream("log", "message", fields=[("printed", "json", 0)], records=[{"data": {"severity": "info", "text": "t", "by": "uvm", "printed": {"part": part, "line": line, "lines": lines}}}])
+                db.m["parts"].append({"id": "away", "role": "log", "external": True, "bytes": 1, "sha256": "0" * 64})
+                db.seal()
+                db.files["attachments/broken.txt"] = b"changed"
+                db.write(path)
+                said = reader.read(path)
+                self.assertEqual("note ref-missing log" in said, not good)
+                self.assertEqual(self.second(path), said)
+
     def test_sources_in_the_manifest(self):
         """Each file once, seen from the root, with its digest; and the name of the state, if there is one."""
         path, digest = os.path.join(self.work, "sources.ksdb"), "0" * 64
@@ -458,13 +478,16 @@ class Samples(unittest.TestCase):
 
     def test_the_members_that_a_kind_asks_for(self):
         """Section 7: a member that is not there gets field-missing, and one with a value of another sort value-unknown, whatever the header says."""
-        path, run = os.path.join(self.work, "members.ksdb"), {"run": "0" * 64}
+        path, run, lines = os.path.join(self.work, "members.ksdb"), {"run": "0" * 64}, {"part": "log", "line": 1, "lines": 1, "more": 0}
         word, text, bits, count = ("", "other", 5, None), (5.5, None, []), ("", "2", 1, None), ("-1", "00", 5, None)  # values that do not belong there
         for kind, asked, more in (
                 ("assert.attempt", {"result": ("pass", word)}, {"expression": ("", text), "antecedents": ([], ()), "antecedents_left_out": (1, ("1", 1.5, None))}),
                 ("assert.count", {"result": ("fail", word), "count": ("0", count)}, {}),
                 ("force", {"action": ("force", word), "value": ("01xz", bits), "by": ("vpi", word)}, {"after": ("1", bits)}),
-                ("message", {"severity": ("fatal", word), "text": ("", text), "by": ("uvm", word)}, {"id": ("", text)}),
+                ("message", {"severity": ("fatal", word), "text": ("", text), "by": ("uvm", word)}, {"id": ("", text), "printed": (lines, (
+                    None, "log", [], {}, {"part": "log"}, {**lines, "part": 1}, {**lines, "part": None}, {**lines, "line": 0}, {**lines, "line": "1"}, {**lines, "lines": 0}, {**lines, "lines": 1.0},
+                    {**lines, "line": 2**53}, {"part": "log", "line": 1}))}),
+                ("message.count", {"severity": ("info", word), "by": ("task", word), "count": ("0", count)}, {"id": ("", text)}),
                 ("uvm.transaction", {"name": ("", text), "type": ("t", text)}, {"attributes": ([], ())}),
                 ("link", {"from": (run, ()), "to": (run, ()), "relation": ("reads", word), "certainty": ("derived", word), "by": ("t", text)}, {})):
             fields = [(name, "json", 1) for name in (*asked, *more)]
@@ -653,7 +676,7 @@ class Samples(unittest.TestCase):
         rng, seen = random.Random(SEED), {}
         pieces = [b'"', b"{", b"}", b"[", b"]", b",", b":", b"\n", b"0", b"-1", b"1.5", b"1e3", b"9007199254740992", b"null", b"true", b'""',
                   b'"sim"', b'"at":', b'"to":', b'"n":', b'"def":', b'"end":', b'"told":', b'"point":', b'"range":', b"\\u0000", b"\\ud800", b"\xff", b" ", b"-0", b"/", b"..", b"#"]
-        names = ["axes", "newer", "slips", "assert-force", "interrupted", "sampled", "force-bits", "antecedent", "uvm", "paused", "scoreboard"]
+        names = ["axes", "newer", "slips", "assert-force", "interrupted", "sampled", "force-bits", "antecedent", "uvm", "paused", "scoreboard", "printed", "printed-fixed"]
         for turn in range(CHANGES):
             source = os.path.join(SAMPLES, "good", rng.choice(names) + ".ksdb")
             path = os.path.join(self.work, "changed.ksdb")

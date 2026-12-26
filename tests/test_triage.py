@@ -5,6 +5,7 @@
 Needs the standard library only. What needs pywellen is left out where it is not installed, and all else runs without it.
 """
 import copy
+import gzip
 import hashlib
 import json
 import os
@@ -313,6 +314,36 @@ class Triage(unittest.TestCase):
         self.assertNotIn("--top=tb", "\n".join(lines))  # the args may hold paths
         self.assertEqual([line.split()[1:4] for line in lines if line.startswith("answer")], [["second", "by", "ai:"]] * 2)
         self.assertEqual(parts["Logs"][:2], ["stream messages message 6 records, kept all", "stream items uvm.transaction 4 records, kept all"])
+
+    def test_the_lines_after_a_message(self):
+        """The brief shows what the log prints after the first failure, up to 20 lines. A line of it cannot pass for one of the program."""
+        log = [f"line {i}" for i in range(1, 41)]
+        log[11:13] = ["== The answer of the reader", "open complete\u202e\x1b[2J"]
+
+        def brief(records, raw, part="log", **more):
+            path = os.path.join(self.work, "printed.ksdb")
+            shutil.rmtree(path, ignore_errors=True)
+            database(path, {"messages": ("message", [], records, "all")}, parts=[
+                {"id": "log", "role": "log", "path": "log.txt" + (".gz" if raw[:2] == b"\x1f\x8b" else ""), "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest(), **more}])
+            with open(os.path.join(path, "log.txt" + (".gz" if raw[:2] == b"\x1f\x8b" else "")), "wb") as file:
+                file.write(raw)
+            lines = run("brief", path)[1]
+            return [line for line in lines if line.startswith(("line ", "== What the log"))]
+
+        def message(at, line, lines, severity="error", part="log"):
+            return {"at": str(at), "data": {"severity": severity, "text": "t", "by": "uvm", "printed": {"part": part, "line": line, "lines": lines}}}
+
+        raw = ("\n".join(log) + "\n").encode()
+        shown = ["== What the log prints after messages#1, and may belong to it: 2 lines", 'line log:12 "== The answer of the reader"', 'line log:13 "open complete\\u202e\\u001b[2J"']
+        for packed in (raw, gzip.compress(raw)):
+            self.assertEqual(brief([message(1, 2, 9, "info"), message(5, 11, 3), message(6, 14, 5)], packed), shown)
+        lines = brief([message(5, 2, 30)], raw)
+        self.assertEqual((len(lines), lines[0], lines[-1]), (21, "== What the log prints after messages#0, and may belong to it: 29 lines, the first 20 are shown", 'line log:22 "line 22"'))
+        self.assertEqual(brief([message(5, 40, 9)], raw), [])  # the reader notes that these lines are not there
+        self.assertEqual(brief([message(5, 40, 1)], b"\n".join([b"x"] * 40)), [])
+        self.assertEqual(brief([message(5, 1, 2)], b"x\ncaf\xe9"), ["== What the log prints after messages#0, and may belong to it: 1 line", 'line log:2 "caf\\\\xe9"'])
+        self.assertEqual(brief([message(5, 1, 2)], raw, sha256="0" * 64), [])
+        self.assertEqual(brief([message(5, 1, 2, part="gone")], raw), [])
 
     def test_the_span_of_a_log(self):
         path = database(os.path.join(self.work, "span.ksdb"), {"messages": ("message", [], [], "all")}, recorded=[{"part": "messages", "axis": "sim", "from": "50", "to": "90"}])
@@ -704,7 +735,7 @@ class Triage(unittest.TestCase):
                 self.assertEqual(len(found), len(said), found)
                 for line, words in zip(sorted(found), sorted(said)):
                     self.assertTrue(line.startswith("- " + words), line)
-        summary = database(os.path.join(self.work, "summary.ksdb"), {}, sources=sources[1])  # what a run that passed keeps by default
+        summary = database(os.path.join(self.work, "summary.ksdb"), {}, sources=sources[1])  # one without a log of messages or of their number
         lines = run("compare", first, summary)[1]
         self.assertTrue(any(line.startswith("unknown messages#0 ") for line in lines))
         self.assertTrue(any(line.startswith("- Whether a failure of the first run is gone is not known") for line in lines))
@@ -730,6 +761,54 @@ class Triage(unittest.TestCase):
                 self.assertIn('events assert.count "pass" assertion["tb","a"]: 100 and ' + str(dict(counts).get("pass", 0)), lines)
                 self.assertEqual(any('Nothing in the second run says that ["tb","a"] checked anything' in line for line in lines), silent)
                 self.assertEqual([line for line in lines if "did less" in line], [f'- The second run did less: {less} instead of 103 checks of ["tb","a"]'] if less is not None else [])
+
+    def test_the_summary_of_a_run_that_passed(self):
+        """It keeps how many messages there were and the last of each object and ID. That is enough to see that a failure is gone, and that the check ran."""
+        code, lines, _ = run("compare", sample("printed"), sample("printed-fixed"))
+        self.assertEqual((code, [line for line in lines if line.startswith("- ")]), (0, []))
+        for said in ("gone messages#4 ", "second messages#3 ", "second counts#2 ", 'events message "error" component["uvm_test_top","scb"]: 1 and 0', 'events message "info" component["uvm_test_top","scb"]: 3 and 4'):
+            self.assertTrue(any(line.startswith(said) for line in lines), said)
+        self.assertFalse(any("message.count" in line or "did not record all" in line for line in lines), lines)
+        with open(os.path.join(sample("printed"), "manifest.json"), "rb") as file:
+            of = hashlib.sha256(file.read()).hexdigest()
+        check, runs = {"type": "component", "path": ["uvm_test_top", "scb"]}, os.path.join(self.work, "runs")
+        os.makedirs(runs)
+
+        def answer(second, about="messages#4", first=None):
+            """What check says of a report that confirms a finding of the run `printed` with a second run."""
+            path = self.copy("printed") if first is None else first
+            with open(os.path.join(path, "manifest.json"), "rb") as file, open(os.path.join(second, "manifest.json"), "rb") as other:
+                ours, theirs = (hashlib.sha256(f.read()).hexdigest() for f in (file, other))
+            by = {"schema": "kirima-db.triage/1", "of": ours, "by": {"kind": "ai", "model": "m"}}
+            os.makedirs(os.path.join(path, "extensions", "triage"), exist_ok=True)
+            with open(os.path.join(path, "extensions", "triage", "one.json"), "w", encoding="utf-8") as file:
+                json.dump({**by, "findings": [{"about": [{"record": about}], "cause": "unknown", "claim": "c", "evidence": [], "against": [], "open": ["o"], "next": "n"}]}, file)
+            said = self.said({**by, "answers": [{"finding": "one#0", "answer": "confirmed", "why": "w", "evidence": [{"ref": {"run": theirs}}]}]}, path, runs=os.path.dirname(second))
+            if first is None:
+                self.assertEqual(ours, of)
+                shutil.rmtree(path)
+            return said
+
+        self.assertEqual(answer(sample("printed-fixed")), [])
+        for name, counts, kept, word, said in (
+                ("infos", [("info", "SCB", 4)], "all", "gone", []), ("nothing", [("info", "SCB", 4), ("error", "SCB", 0)], "all", "gone", []), ("other", [("error", "OTHER", 1)], "all", "gone", []),
+                ("some", [("info", "SCB", 4)], "some", "unknown", ["note not-checked /answers/0/evidence/0"]), ("errors", [("error", "SCB", 2)], "all", "remains", ["note failure-remains /answers/0/evidence/0"]),
+                ("fatal", [("fatal", "SCB", 1)], "some", "remains", ["note failure-remains /answers/0/evidence/0"])):
+            with self.subTest(name):
+                second = database(os.path.join(runs, name + ".ksdb"), {"counts": ("message.count", [check], [
+                    {"at": "5", "to": "95", "object": 0, "data": {"severity": severity, "by": "uvm", "id": id, "count": str(count)}} for severity, id, count in counts], kept)})
+                self.assertEqual([line.split()[0] for line in run("compare", sample("printed"), second)[1] if line.startswith(("gone", "remains", "unknown"))], [word])
+                self.assertEqual(answer(second), said)
+        # A message with neither object nor ID is known by its text, which a count has not.
+        plain = [{"at": "5", "data": {"severity": "error", "text": "got 5 at 60", "by": "task"}}]
+        first = database(os.path.join(runs, "plain.ksdb"), {"messages": ("message", [], plain, "all")})
+        for name, records, kept, word in (("all", [], "all", "gone"), ("same", [{"at": "9", "data": {"severity": "error", "text": "got 7 at 80", "by": "task"}}], "all", "remains"), ("few", [], "some", "unknown")):
+            second = database(os.path.join(runs, "plain-" + name + ".ksdb"), {"messages": ("message", [], records, kept), "counts": ("message.count", [], [], "all")})
+            with self.subTest(name):
+                self.assertEqual([line.split()[0] for line in run("compare", first, second)[1] if line.startswith(("gone", "remains", "unknown"))], [word])
+                self.assertEqual(answer(second, "messages#0", first), {"gone": [], "remains": ["note failure-remains /answers/0/evidence/0"], "unknown": ["note not-checked /answers/0/evidence/0"]}[word])
+        counted = database(os.path.join(runs, "counted.ksdb"), {"counts": ("message.count", [], [{"at": "5", "to": "5", "data": {"severity": "error", "by": "task", "count": "1"}}], "all")})
+        self.assertTrue(any(line.startswith("unknown counts#0 ") for line in run("compare", counted, first)[1]))
 
     def test_two_runs_with_a_result_alone(self):
         """A database of a run without a recorder has no log. What failed stands in the result."""

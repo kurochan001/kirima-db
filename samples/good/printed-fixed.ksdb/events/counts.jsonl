@@ -1,0 +1,11 @@
+{"stream":"counts","kind":"message.count","version":1,"axis":"sim","fields":[{"name":"severity","type":"text"},{"name":"by","type":"text"},{"name":"count","type":"uint"},{"name":"id","type":"text","optional":true}]}
+{"def":0,"type":"scope","path":["tb"]}
+{"def":1,"type":"component","path":["uvm_test_top","scb"]}
+{"def":2,"type":"sequence","path":["uvm_test_top","sqr","s"]}
+{"n":0,"at":"0","to":"0","data":{"severity":"info","by":"uvm","count":"1","id":"RNTST"}}
+{"n":1,"at":"1000","to":"1000","object":0,"data":{"severity":"warning","by":"task","count":"1"}}
+{"n":2,"at":"20000","to":"60000","object":1,"data":{"severity":"info","by":"uvm","count":"4","id":"SCB"}}
+{"n":3,"at":"60000","to":"60000","object":2,"data":{"severity":"info","by":"uvm","count":"1","id":"SEQ"}}
+{"n":4,"at":"60000","to":"60000","data":{"severity":"info","by":"uvm","count":"1","id":"UVM/REPORT/CATCHER"}}
+{"n":5,"at":"60000","to":"60000","data":{"severity":"info","by":"uvm","count":"1","id":"UVM/REPORT/SERVER"}}
+{"end":6}

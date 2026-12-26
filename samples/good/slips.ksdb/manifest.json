@@ -45,8 +45,8 @@
    "id": "messages",
    "role": "stream",
    "path": "events/messages.jsonl",
-   "bytes": 369,
-   "sha256": "1804392ff77af1272ae948baf126cfc002e1d034eabaf1fa0fc241e40683864b"
+   "bytes": 533,
+   "sha256": "c64925eb21afc0c19186c3097dd26aa8526bc7a43b614e9a76bafef3396688e2"
   },
   {
    "id": "transactions",
@@ -79,7 +79,7 @@
    "version": 1,
    "axis": "sim",
    "part": "messages",
-   "records": 2,
+   "records": 3,
    "kept": "all"
   },
   {

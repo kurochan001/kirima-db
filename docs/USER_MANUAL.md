@@ -291,7 +291,7 @@ Before you give a database to someone, look at what the tools wrote into their f
 | `note not-closed` | The writer is still running, or it was stopped. The records up to the last whole line are good |
 | `note span-unknown` | The writer did not say what the waveform covers. An x in it may be a pause |
 | `note value-unknown` | A slip of the writer, or a newer program. A program that counts failures may miss events |
-| `note ref-missing`, `ref-unknown` | A link or a parent that leads to nothing: a slip of the writer, or a log that was cut or could not be read |
+| `note ref-missing`, `ref-unknown` | A link, a parent or a printed line that leads to nothing: a slip of the writer, or a log that was cut or could not be read |
 | `note file-unlisted` | A file that the writer does not know of, such as `.DS_Store` |
 | `note kind-unknown`, `role-unknown`, … | A newer program, or a kind of your own. The rest is read |
 

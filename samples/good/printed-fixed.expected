@@ -1,0 +1,21 @@
+open complete
+part result result ok
+part log log external
+part messages stream ok
+part counts stream ok
+source "adder_fixed.sv" f6673c7bb8c43d30e48ec08e55c92f68f0e99bdeabf2409c712c484aa07e5f42
+source "printed_tb.sv" 43d94392fdad74c9c1d9a167c5df5a9bddf194ee96f8eea3082ab55e9384f934
+stream messages message 6 records, kept some
+record messages#0 at="0" data={"by":"uvm","id":"RNTST","printed":{"line":9,"lines":1,"part":"log"},"severity":"info","text":"Running test test..."}
+record messages#1 at="1000" object=scope["tb"] data={"by":"task","printed":{"line":10,"lines":1,"part":"log"},"severity":"warning","text":"the adder has no reset, so its first sum is not known"}
+record messages#2 at="60000" object=sequence["uvm_test_top","sqr","s"] data={"by":"uvm","id":"SEQ","printed":{"line":14,"lines":1,"part":"log"},"severity":"info","text":"3 items sent"}
+record messages#3 at="60000" object=component["uvm_test_top","scb"] data={"by":"uvm","id":"SCB","printed":{"line":15,"lines":1,"part":"log"},"severity":"info","text":"3 sums compared, 0 wrong"}
+record messages#4 at="60000" data={"by":"uvm","id":"UVM/REPORT/CATCHER","printed":{"line":16,"lines":11,"part":"log"},"severity":"info","text":""}
+record messages#5 at="60000" data={"by":"uvm","id":"UVM/REPORT/SERVER","printed":{"line":27,"lines":16,"part":"log"},"severity":"info","text":""}
+stream counts message.count 6 records, kept all
+record counts#0 at="0" to="0" data={"by":"uvm","count":"1","id":"RNTST","severity":"info"}
+record counts#1 at="1000" to="1000" object=scope["tb"] data={"by":"task","count":"1","severity":"warning"}
+record counts#2 at="20000" to="60000" object=component["uvm_test_top","scb"] data={"by":"uvm","count":"4","id":"SCB","severity":"info"}
+record counts#3 at="60000" to="60000" object=sequence["uvm_test_top","sqr","s"] data={"by":"uvm","count":"1","id":"SEQ","severity":"info"}
+record counts#4 at="60000" to="60000" data={"by":"uvm","count":"1","id":"UVM/REPORT/CATCHER","severity":"info"}
+record counts#5 at="60000" to="60000" data={"by":"uvm","count":"1","id":"UVM/REPORT/SERVER","severity":"info"}

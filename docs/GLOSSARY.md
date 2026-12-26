@@ -80,6 +80,8 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Message | Something that the run reported with a severity, such as an `$error` or a report of UVM. The kind `message` |
 | Severity | `info`, `warning`, `error` or `fatal` |
 | `assert.count` | A record that counts how often an assertion had one result, in place of a record for each attempt |
+| `message.count` | A record that counts the messages of one object with one severity and one ID |
+| `printed` | Where a log prints a message: the part, the line, and how many lines stand there up to the next message |
 
 ## Links
 

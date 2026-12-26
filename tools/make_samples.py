@@ -44,6 +44,7 @@ FIELDS = {
     "assert.count": [("result", "text", 0), ("count", "uint", 0)],
     "force": [("action", "text", 0), ("value", "bits", 0), ("by", "text", 0), ("after", "bits", 1)],
     "message": [("severity", "text", 0), ("text", "text", 0), ("by", "text", 0), ("id", "text", 1)],
+    "message.count": [("severity", "text", 0), ("by", "text", 0), ("count", "uint", 0), ("id", "text", 1)],
     "uvm.transaction": [("name", "text", 0), ("type", "text", 0), ("parent", "int", 1), ("attributes", "json", 1)],
     "link": [("from", "json", 0), ("to", "json", 0), ("relation", "text", 0), ("certainty", "text", 0), ("by", "text", 0)],
 }
@@ -122,7 +123,7 @@ class Db:
 
     def expected(self, state="complete", notes=()):
         parts = [f"part {p['id']} {p['role']} {'external' if p.get('external') else 'ok'}" for p in self.m["parts"]]
-        spans = [f"span {r['part']} {r['axis']} from={spelled(r['from'])} to={spelled(r['to'])} scopes={spelled(r['scopes'])}"
+        spans = [f"span {r['part']} {r['axis']} from={spelled(r['from'])} to={spelled(r['to'])}" + (f" scopes={spelled(r['scopes'])}" if "scopes" in r else "")
                  for r in self.m.get("recorded", [])]
         sources = self.m.get("sources", {"files": []})
         texts = [f"revision {spelled(sources['revision'])}"] if "revision" in sources else []
@@ -361,6 +362,60 @@ def triaged():
     return db
 
 
+def printed(name="printed"):
+    """A run of kirimasim 0.7.4 with UVM 2020.3.1 whose messages stand in the printed log, and the same test with the design corrected.
+
+    An error of the scoreboard has the table of the item after its first line. Of the run that passed, `summary` keeps how many messages
+    there were, and the last one of each object and ID. Its log lies elsewhere, and the digest says which one it is. What the messages say
+    comes from within UVM; the log gives their lines alone."""
+    passed = name != "printed"
+    db, truth = Db(keep="summary" if passed else "failure"), rows(name + ".jsonl")
+    log = material(name + ".stdout.txt").decode().split("\n")[:-1]
+    warning = {"t": 1, "s": "UVM_WARNING", "x": "tb", "m": "the adder has no reset, so its first sum is not known", "f": "printed_tb.sv", "l": 140}
+    truth.insert(1, warning)  # of the module tb, which UVM does not know of
+    objects, records, line = [], [], 0
+    for r in truth:
+        first = r["m"].split("\n")[0]
+        line = next(n for n, text in enumerate(log, 1) if n > line and (f"warning: {first} [tb @ " if r is warning else f"[{r['id']}] {first}") in text)
+        r["line"] = line
+    for r, after in zip(truth, [*(r["line"] for r in truth[1:]), len(log) + 1]):
+        lines = after - r["line"]
+        assert lines == 1 + r["m"].count("\n") or r is truth[-1], r  # after the last one, the simulator says that it ends
+        thing = {"type": "scope", "path": ["tb"]} if r is warning else \
+            {"type": "sequence", "path": [*r["x"].split("."), r["c"]]} if r["c"] == "s" else {"type": "component", "path": r["x"].split(".")}
+        if r["x"] and thing not in objects:
+            objects.append(thing)
+        records.append({"at": str(1000 * r["t"]), **({"object": objects.index(thing)} if r["x"] else {}), **({"source": {"file": r["f"], "line": r["l"]}} if r["f"] else {}),
+                        "data": {"severity": r["s"].removeprefix("UVM_").lower(), "text": r["m"].split("\n")[0], "by": "task" if r is warning else "uvm",
+                                 **({"id": r["id"]} if "id" in r else {}), "printed": {"part": "log", "line": r["line"], "lines": lines}}})
+    db.axis(id="sim", kind="ticks", precision="1ps")
+    db.part("result", "result", "attachments/result.json", material(name + ".result.json"))
+    fields, raw = [*FIELDS["message"], ("printed", "json", 1)], material(name + ".stdout.txt")
+    if not passed:
+        db.part("waves", "waveform", "waves/printed.fst", material("printed.fst"), axis="sim")
+        db.part("log", "log", "attachments/log.txt", raw)
+        db.stream("messages", "message", records, axis="sim", objects=objects, fields=fields)
+        db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": "0", "to": "60000"}]
+    else:
+        db.m["parts"].append({"id": "log", "role": "log", "external": True, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+
+        def of(record):
+            return record.get("object"), record["data"].get("id")
+
+        last = {of(record): record for record in records}
+        db.stream("messages", "message", [r for r in records if last[of(r)] is r], axis="sim", objects=objects, fields=fields, kept="some")
+        alike = {}
+        for r in records:
+            alike.setdefault((*of(r), r["data"]["severity"]), []).append(r)
+        db.stream("counts", "message.count", axis="sim", objects=objects, records=[
+            {"at": few[0]["at"], "to": few[-1]["at"], **({"object": few[0]["object"]} if "object" in few[0] else {}),
+             "data": {"severity": few[0]["data"]["severity"], "by": few[0]["data"]["by"], "count": str(len(few)), **({"id": few[0]["data"]["id"]} if "id" in few[0]["data"] else {})}}
+            for few in alike.values()])
+    files = ("adder_fixed.sv" if passed else "adder.sv", "printed_tb.sv")
+    db.m["sources"] = {"files": [{"file": n, "sha256": hashlib.sha256(material(n)).hexdigest()} for n in files]}
+    return db.seal()
+
+
 def interrupted():
     """The writer stopped in the middle of a line."""
     db = Db(state="open")
@@ -426,14 +481,15 @@ def newer():
 
 
 def slips():
-    """What a writer can get wrong and a reader still reads: it notes a value, a parent and pointers, and a waveform without a span."""
+    """What a writer can get wrong and a reader still reads: it notes a value, a parent, lines and pointers, and a waveform without a span."""
     db = Db()
     db.axis(id="sim", kind="ticks", precision="1ns")
     db.part("waves", "waveform", "waves/run.vcd", material("force_bits.vcd"), axis="sim")
     db.part("result", "result", "attachments/result.json", material("result.json"))
     db.stream("attempts", "assert.attempt", axis="sim", records=[{"at": "10", "to": "20", "data": {"result": "failed"}}])
-    db.stream("messages", "message", axis="sim", fields=[("severity", "text", 1), *FIELDS["message"][1:]], records=[
-        {"at": "20", "data": {"severity": "UVM_ERROR", "text": "t", "by": "uvm"}}, {"at": "20", "data": {"text": "UVM_ERROR: t", "by": "uvm"}}])
+    db.stream("messages", "message", axis="sim", fields=[("severity", "text", 1), *FIELDS["message"][1:], ("printed", "json", 1)], records=[
+        {"at": "20", "data": {"severity": "UVM_ERROR", "text": "t", "by": "uvm"}}, {"at": "20", "data": {"text": "UVM_ERROR: t", "by": "uvm"}},
+        {"at": "20", "data": {"severity": "error", "text": "t", "by": "uvm", "printed": {"part": "result", "line": 1, "lines": 2}}}])
     db.stream("transactions", "uvm.transaction", axis="sim", records=[{"at": "10", "to": "20", "data": {"name": "t", "type": "item", "parent": 7}}])
     db.stream("links", "link", [
         {"data": {"from": {"record": "attempts#0"}, "to": {"part": "result", **place}, "relation": "same_as", "certainty": certainty, "by": "t"}}
@@ -610,13 +666,15 @@ def make(root):
         "uvm": (uvm(), "complete", ()),
         "scoreboard": (triaged(), "complete", ()),
         "scoreboard-fixed": (scoreboard("adder_fixed"), "complete", ()),
+        "printed": (printed(), "complete", ()),
+        "printed-fixed": (printed("printed_fixed"), "complete", ()),
         "summary": (summary(), "complete", ()),
         "axes": (axes(), "complete", [f"kind-unknown {s}" for s in ("steps", "samples", "points", "events", "sweep", "untimed")]),
         "newer": (newer(), "complete", ("feature-append signed-manifest", "feature-optional thumbnails", "role-unknown preview",
                                         "kind-unknown races", "kind-version forces", "line-unknown forces", "field-undeclared forces",
                                         "ref-unknown links", "ref-missing links", "value-unknown links", "file-unlisted other/readme.txt")),
         "slips": (slips(), "complete", ("span-unknown waves", "value-unknown attempts", "value-unknown messages", "field-missing messages",
-                                        "ref-missing transactions", "value-unknown links", "ref-missing links", "ref-unknown links")),
+                                        "ref-missing messages", "ref-missing transactions", "value-unknown links", "ref-missing links", "ref-unknown links")),
         "interrupted": (interrupted(), "incomplete", ("not-closed manifest", "cut-line attempts")),
         "opened": (opened(), "incomplete", ("not-closed manifest",)),
     }

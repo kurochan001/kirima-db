@@ -1,0 +1,83 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "failure",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ps"
+  }
+ ],
+ "parts": [
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 778,
+   "sha256": "c8f7efe31df7fa9fe1fc2b7b8d671cbaa0c4119b33781d5a99e1852c9d5bcecc"
+  },
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/printed.fst",
+   "axis": "sim",
+   "bytes": 676,
+   "sha256": "af598e4043511393142d6504233ceb27cdeaed32c7fb1aa4ac1b1a459b86132a"
+  },
+  {
+   "id": "log",
+   "role": "log",
+   "path": "attachments/log.txt",
+   "bytes": 2902,
+   "sha256": "ea44d8ea5e7ea2a1010edaa024029ce960ebf48447a630ab9a93f5ed357e6475"
+  },
+  {
+   "id": "messages",
+   "role": "stream",
+   "path": "events/messages.jsonl",
+   "bytes": 2192,
+   "sha256": "2285226f98c77e6c0b0f852880eeab1f1105ee3870f91324cf800fe9c9fda143"
+  }
+ ],
+ "streams": [
+  {
+   "id": "messages",
+   "kind": "message",
+   "version": 1,
+   "axis": "sim",
+   "part": "messages",
+   "records": 9,
+   "kept": "all"
+  }
+ ],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "60000"
+  }
+ ],
+ "sources": {
+  "files": [
+   {
+    "file": "adder.sv",
+    "sha256": "973fa2c5d09e409e499318724887e11bc1423773d06a0a3bb225d95fa0caca8b"
+   },
+   {
+    "file": "printed_tb.sv",
+    "sha256": "43d94392fdad74c9c1d9a167c5df5a9bddf194ee96f8eea3082ab55e9384f934"
+   }
+  ]
+ }
+}

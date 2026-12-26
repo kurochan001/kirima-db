@@ -22,15 +22,17 @@ MAX_LINE = 1 << 20
 MAX_DEPTH = 64
 FEATURES = {"required": set(), "append": set(), "optional": set()}
 ROLES = {"stream", "waveform", "design", "result", "coverage", "formal", "log", "attachment"}
-KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "message": 1, "uvm.transaction": 1, "link": 1}
+KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "message": 1, "message.count": 1, "uvm.transaction": 1, "link": 1}
 RESULTS = {"pass", "vacuous", "fail", "disabled", "killed", "pending"}
+SEVERITIES = {"info", "warning", "error", "fatal"}
+REPORTERS = {"task", "uvm", "tool", "unknown"}
 MEMBERS = {  # what sections 7 and 8 say of a member of the data: whether each record has it, and its type or its values
     "assert.attempt": {"result": (True, RESULTS), "expression": (False, "text"), "antecedents": (False, "json"), "antecedents_left_out": (False, "int")},
     "assert.count": {"result": (True, RESULTS), "count": (True, "uint")},
     "force": {"action": (True, {"force", "assign", "deposit"}), "value": (True, "bits"),
               "by": (True, {"statement", "vpi", "uvm", "control", "unknown"}), "after": (False, "bits")},
-    "message": {"severity": (True, {"info", "warning", "error", "fatal"}), "text": (True, "text"),
-                "by": (True, {"task", "uvm", "tool", "unknown"}), "id": (False, "text")},
+    "message": {"severity": (True, SEVERITIES), "text": (True, "text"), "by": (True, REPORTERS), "id": (False, "text"), "printed": (False, "lines")},
+    "message.count": {"severity": (True, SEVERITIES), "by": (True, REPORTERS), "count": (True, "uint"), "id": (False, "text")},
     "uvm.transaction": {"name": (True, "text"), "type": (True, "text"), "attributes": (False, "json")},
     "link": {"from": (True, "json"), "to": (True, "json"), "by": (True, "text"), "certainty": (True, {"observed", "derived", "candidate"}),
              "relation": (True, {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"})},
@@ -184,6 +186,11 @@ def good_range(value):
     return isinstance(value, list) and len(value) == 2 and all(is_int(v, -BIG) for v in value)
 
 
+def good_lines(value):
+    """Where a log prints a message: a part, the first of its lines there, and how many they are."""
+    return isinstance(value, dict) and isinstance(value.get("part"), str) and is_int(value.get("line"), 1) and is_int(value.get("lines"), 1)
+
+
 POINTS = ("sampled", "end")
 
 TYPES = {
@@ -195,6 +202,7 @@ TYPES = {
     "bits": lambda v: isinstance(v, str) and re.fullmatch(r"[01xz]+", v) is not None,
     "json": lambda v: True,
 }
+SHAPES = {**TYPES, "lines": good_lines}  # what a member of a kind may be. A header declares the types alone
 
 
 class Reader:
@@ -352,7 +360,7 @@ class Reader:
                 raise Fault("log-gzip") from None
         name = stream["id"]
         kind, members = self.axes.get(stream.get("axis")), MEMBERS.get(stream["kind"], {}).items()
-        fields, objects, ended, cut, parents = None, {}, False, False, []
+        fields, objects, ended, cut, parents, places = None, {}, False, False, [], []
         number = count = 0
         for line in io.BytesIO(raw):
             if not line.endswith(b"\n"):  # the last one
@@ -376,6 +384,8 @@ class Reader:
                 count += 1
                 if stream["kind"] == "uvm.transaction" and "parent" in v.get("data", {}):
                     parents.append(v["data"]["parent"])
+                if stream["kind"] == "message" and good_lines(place := v.get("data", {}).get("printed")):
+                    places.append(place)
                 yield v, objects
             elif "def" in v:
                 if not (is_int(v["def"]) and int(v["def"].text) == len(objects) and isinstance(v.get("type"), str) and IDENT.match(v["type"])
@@ -398,6 +408,8 @@ class Reader:
         if self.closed and int(stream["records"].text) != count:
             raise Fault("log-end", number)
         if not all(is_int(p) and int(p.text) < count for p in parents):  # now that all are there: a parent may end after its children
+            self.note("ref-missing", name)
+        if not all(p["part"] in self.parts and self.has_line(p["part"], int(p["line"].text) + int(p["lines"].text) - 1) for p in places):
             self.note("ref-missing", name)
 
     def header(self, stream, v):
@@ -450,7 +462,7 @@ class Reader:
             if key not in data:
                 if asked:
                     self.note("field-missing", name)
-            elif not (TYPES[values](data[key]) if isinstance(values, str) else isinstance(data[key], str) and data[key] in values):
+            elif not (SHAPES[values](data[key]) if isinstance(values, str) else isinstance(data[key], str) and data[key] in values):
                 self.note("value-unknown", name)
 
     # -- links ----------------------------------------------------------------

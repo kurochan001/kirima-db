@@ -21,12 +21,14 @@ A reader opens all of these. Read one with `kirima-db read samples/good/<name>.k
 | `uvm` | Six transactions that UVM 2020.3.1 recorded, with a parent, in a log with gzip | `complete` |
 | `scoreboard` | A run of kirimasim 0.7.3 in which a scoreboard of UVM finds two wrong sums. The result has no error, and the log of messages has both. Digests of the sources, a printed log with links to its lines, and two reports of triage beside it | `complete` |
 | `scoreboard-fixed` | The same test with the design corrected. No message is an error, and the scoreboard says that it compared as many sums as before. The second report on `scoreboard` names this run | `complete` |
+| `printed` | A run of kirimasim 0.7.4 whose messages were found in the printed log, each with its place there. The error of the scoreboard has the table of the item after its first line | `complete` |
+| `printed-fixed` | The same test with the design corrected, kept as a `summary`: how many messages there were, and the last one of each object and ID. The printed log lies elsewhere | `complete` |
 | `summary` | `keep` is `summary`: the result, and a design that lies in a shared store | `complete` |
 | `one-file` | `assert-force` as one ZIP file | `complete` |
 | `one-file-folders` | `summary` as one ZIP file that also has an entry for a folder, as `zip -r` makes them | `complete` |
 | `axes` | Every kind of axis, a map between two of them, and names that need care. The values are made up | `complete` |
 | `newer` | What a later program may write: features, a role, kinds, a line, a field and links that a reader of today does not know. Eleven notes | `complete` |
-| `slips` | What a writer can get wrong and a reader still reads: a result, a severity and a certainty that the format does not list, a message without a severity, a parent, two pointers and a line that lead to nothing, a reference of two forms, and a waveform without a span. Eight notes | `complete` |
+| `slips` | What a writer can get wrong and a reader still reads: a result, a severity and a certainty that the format does not list, a message without a severity, a parent, two pointers, a line and a printed line that lead to nothing, a reference of two forms, and a waveform without a span. Nine notes | `complete` |
 | `opened` | The writer has just begun. One log has only its header, and the other nothing yet | `incomplete` |
 | `interrupted` | The writer was stopped within a line | `incomplete` |
 
@@ -109,7 +111,7 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 
 ## Material
 
-`material/` holds what kirimasim 0.7.3 wrote, from sources that were written for this repository. The `.jsonl` files there are in the form of a trial recorder, and not in that of the format. The files that begin with `adder` come from commit `da17b645`, with UVM 2020.3.1.
+`material/` holds what kirimasim 0.7.3 wrote, from sources that were written for this repository. The `.jsonl` files there are in the form of a trial recorder, and not in that of the format. The files that begin with `adder` come from commit `da17b645`, with UVM 2020.3.1. Those that begin with `printed` come from kirimasim 0.7.4 (`73b756fc`), with the same UVM.
 
 | Files | From | Used by |
 | --- | --- | --- |
@@ -121,3 +123,6 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 | `adder.sv`, `adder_fixed.sv`, `adder_tb.sv` | An adder that loses the carry, the same corrected, and a UVM test that writes its messages and items to a file | `scoreboard`, `scoreboard-fixed` |
 | `adder.jsonl`, `adder.result.json`, `adder.stdout.txt`, `adder.vcd` | The run of the test with the first adder | `scoreboard` |
 | `adder_fixed.jsonl`, `adder_fixed.result.json` | The run with the second one | `scoreboard-fixed` |
+| `printed_tb.sv` | Another test of these two adders, whose error takes several lines in the printed log. It writes its messages to a file too | `printed`, `printed-fixed` |
+| `printed.jsonl`, `printed.result.json`, `printed.stdout.txt`, `printed.fst` | Its run with the first adder | `printed` |
+| `printed_fixed.jsonl`, `printed_fixed.result.json`, `printed_fixed.stdout.txt` | Its run with the second one | `printed-fixed` |

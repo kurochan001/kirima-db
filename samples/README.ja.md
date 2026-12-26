@@ -21,12 +21,14 @@
 | `uvm` | UVM 2020.3.1 が記録した 6 つのトランザクション。親があり、ログは gzip | `complete` |
 | `scoreboard` | UVM のスコアボードが誤った和を 2 つ見つけた、kirimasim 0.7.3 の実行。結果にはエラーがなく、メッセージのログには 2 件ともある。ソースのダイジェスト、印字されたログとその行へのリンク、横に置いたトリアージの報告 2 つもある | `complete` |
 | `scoreboard-fixed` | 設計を直した、同じテスト。エラーのメッセージはなく、スコアボードは前と同じ数の和を比べたと報告している。`scoreboard` の 2 つ目の報告が、この実行を挙げている | `complete` |
+| `printed` | 印字されたログからメッセージを見つけた、kirimasim 0.7.4 の実行。メッセージごとに、ログの中の場所がある。スコアボードのエラーは、最初の行の後にアイテムの表が続く | `complete` |
+| `printed-fixed` | 設計を直した、同じテスト。`summary` として、メッセージの数と、対象と ID ごとの最後の 1 件を残した。印字されたログは、別のところにある | `complete` |
 | `summary` | `keep` が `summary`。結果と、共有の置き場所にある設計情報 | `complete` |
 | `one-file` | `assert-force` を 1 つの ZIP にしたもの | `complete` |
 | `one-file-folders` | `summary` を 1 つの ZIP にしたもの。`zip -r` が作るような、フォルダーの項目もある | `complete` |
 | `axes` | すべての種類の軸、軸の対応、扱いに注意の要る名前。値は作り物 | `complete` |
 | `newer` | 後のプログラムが書きうるもの。今の読み手が知らない機能、役割、種類、行、項目、リンク。注記が 11 個 | `complete` |
-| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果、重大度、確かさ、重大度のないメッセージ、何も指さない親、2 つのポインター、行、2 つの形を兼ねた参照、区間のない波形。注記が 8 個 | `complete` |
+| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果、重大度、確かさ、重大度のないメッセージ、何も指さない親、2 つのポインター、行、印字された行、2 つの形を兼ねた参照、区間のない波形。注記が 9 個 | `complete` |
 | `opened` | 書き手が動き始めたところ。1 つのログには見出しだけがあり、もう 1 つにはまだ何もない | `incomplete` |
 | `interrupted` | 書き手が行の途中で止まった | `incomplete` |
 
@@ -109,7 +111,7 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 
 ## もとの素材
 
-`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。名前が `adder` で始まるものは、コミット `da17b645` と UVM 2020.3.1 で採りました。
+`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。名前が `adder` で始まるものは、コミット `da17b645` と UVM 2020.3.1 で採りました。`printed` で始まるものは、kirimasim 0.7.4（`73b756fc`）と、同じ UVM で採りました。
 
 | ファイル | もとにしたもの | 使う見本 |
 | --- | --- | --- |
@@ -121,3 +123,6 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 | `adder.sv`、`adder_fixed.sv`、`adder_tb.sv` | 桁上がりを失う加算器、それを直したもの、メッセージとアイテムをファイルに書く UVM のテスト | `scoreboard`、`scoreboard-fixed` |
 | `adder.jsonl`、`adder.result.json`、`adder.stdout.txt`、`adder.vcd` | 最初の加算器でテストを動かしたもの | `scoreboard` |
 | `adder_fixed.jsonl`、`adder_fixed.result.json` | 直した加算器で動かしたもの | `scoreboard-fixed` |
+| `printed_tb.sv` | 同じ 2 つの加算器の、別のテスト。エラーが、印字されたログで何行にもなる。メッセージはファイルにも書く | `printed`、`printed-fixed` |
+| `printed.jsonl`、`printed.result.json`、`printed.stdout.txt`、`printed.fst` | 最初の加算器で動かしたもの | `printed` |
+| `printed_fixed.jsonl`、`printed_fixed.result.json`、`printed_fixed.stdout.txt` | 直した加算器で動かしたもの | `printed-fixed` |

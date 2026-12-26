@@ -291,7 +291,7 @@ unzip one.ksdb -d back.ksdb
 | `note not-closed` | 書き手がまだ動いているか、途中で止まった。最後の完全な行までの記録は使える |
 | `note span-unknown` | 波形をいつからいつまで記録したかを、書き手が示していない。波形の x は、記録を止めた間のものかもしれない |
 | `note value-unknown` | 書き手の書き間違いか、もっと新しいプログラム。失敗を数えるプログラムが、事象を見落とすことがある |
-| `note ref-missing`、`ref-unknown` | 何も指していないリンクや親。書き手の書き間違いか、途中で切れたログや読めなかったログを指している |
+| `note ref-missing`、`ref-unknown` | 何も指していないリンク、親、印字された行。書き手の書き間違いか、途中で切れたログや読めなかったログを指している |
 | `note file-unlisted` | `.DS_Store` のような、書き手の知らないファイル |
 | `note kind-unknown`、`role-unknown` など | もっと新しいプログラムか、独自の種類。残りは読めている |
 

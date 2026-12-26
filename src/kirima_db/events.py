@@ -13,10 +13,11 @@ import os
 import re
 import unicodedata
 
-from kirima_db.reader import Number, Reader, good_names, gunzip, is_int, parse, text_of, time_key
+from kirima_db.reader import Number, Reader, good_lines, good_names, gunzip, is_int, parse, text_of, time_key
 
 WIDTH = 500  # of a line that is printed for a record, in characters
 TIMES = ("at", "to", "told", "region", "order")  # what a record says of its place in time
+COUNTS = ("assert.count", "message.count")  # kinds of which a record says how often something took place
 
 
 # ---- texts -------------------------------------------------------------------------------------
@@ -129,9 +130,11 @@ class Last:
 
 def failure(kind, data):
     """What a record says of a failure: fail, error or fatal. None when it says of none."""
-    if kind == "assert.attempt" or kind == "assert.count" and data.get("count") != "0":
+    if kind in COUNTS and data.get("count") == "0":
+        return None
+    if kind in ("assert.attempt", "assert.count"):
         return "fail" if data.get("result") == "fail" else None
-    return data["severity"] if kind == "message" and data.get("severity") in ("error", "fatal") else None
+    return data["severity"] if kind in ("message", "message.count") and data.get("severity") in ("error", "fatal") else None
 
 
 def without_numbers(value):
@@ -151,7 +154,7 @@ class Event:
         self.end = time_key(kind, record["to"]) if record.get("to") is not None else self.begin
         self.held = "to" in record and record["to"] is None  # it had not ended when recording ended
         self.failed = failure(self.kind, self.data)
-        self.when = self.begin if self.kind == "assert.count" else self.end  # for a failure, when it was there for the first time
+        self.when = self.begin if self.kind in COUNTS else self.end  # for a failure, when it was there for the first time
         self.order = int(record["order"].text) if "order" in record else None
 
     def key(self, time):
@@ -167,10 +170,12 @@ class Event:
 
     def like(self):
         """By what a failure is known again in another run, in which times and lines may be others."""
-        if self.kind != "message":
+        if self.kind not in ("message", "message.count"):
             return ("assert", self.path())
         who = (self.path(), self.data.get("id") if isinstance(self.data.get("id"), str) else None)
-        return ("message", *who) if who != (None, None) else ("message", without_numbers(self.data.get("text")))
+        if who != (None, None):
+            return ("message", *who)
+        return ("message", without_numbers(self.data.get("text")) if self.kind == "message" else None)  # a count has no text
 
     def line(self, width=WIDTH, more="", word="record"):
         """The line for it. What is cut off there is whole in --json."""
@@ -238,8 +243,10 @@ class Database(Reader):
 
     def would_tell(self, sort):
         """Whether a failure of a sort (Event.like, failed_result) would be seen in this database."""
+        if sort[0] == "message" and len(sort) == 2:  # one with neither object nor ID is known by its text alone
+            return sort[1] is not None and self.tells_all("message")
         if sort[0] in ("message", "assert"):
-            return any(map(self.tells_all, ("message",) if sort[0] == "message" else ("assert.attempt", "assert.count")))
+            return any(map(self.tells_all, ("message", "message.count") if sort[0] == "message" else ("assert.attempt", "assert.count")))
         return bool(self.results()[0])
 
     # -- the result of the run ------------------------------------------------
@@ -262,6 +269,17 @@ class Database(Reader):
         if code is not None and code != 0:
             out["exit_code",] = ("/exit_code", code)
         return out
+
+    def printed(self, event):
+        """What a log prints after the first line of a message: the part, the number of the line after it, and the lines, which may
+        belong to the message or not. None when the message does not say where it is printed, or that cannot be read."""
+        place = event.data.get("printed")
+        if event.kind != "message" or not good_lines(place) or place["part"] not in self.sound:
+            return None
+        first = int(place["line"].text)
+        lines = (self.text(place["part"]) or b"").split(b"\n")
+        lines = lines[:-1] if lines[-1] == b"" else lines
+        return place["part"], first + 1, [line.decode("utf-8", "backslashreplace") for line in lines[first:first + int(place["lines"].text) - 1]]
 
     def digest(self):
         with open(os.path.join(self.folder, "manifest.json"), "rb") as file:

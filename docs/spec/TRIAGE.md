@@ -2,7 +2,7 @@
 
 [日本語](TRIAGE.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: approved on 2026-12-26, not frozen. The points B6 to B10, from a [review on the same day](../notes/review-2026-12-26.md#what-changed-in-the-texts), were approved later on that day, and are part of this text. The schema name is `kirima-db.triage/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The reasons for the choices are in the [note of that day](../notes/ai-triage-2026-12-26.md).
+Status: approved on 2026-12-26, not frozen. The points B6 to B10, from a [review on the same day](../notes/review-2026-12-26.md#what-changed-in-the-texts), were approved later on that day, and so was C4, from the [M1 proposal](../notes/m1-proposal.md#what-changes-in-the-format). They are part of this text. The schema name is `kirima-db.triage/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The reasons for the choices are in the [note of that day](../notes/ai-triage-2026-12-26.md).
 
 [1 What it is](#1-what-it-is) · [2 The file](#2-the-file) · [3 Findings](#3-findings) · [4 Evidence](#4-evidence) · [5 Answers](#5-answers) · [6 What a checker says](#6-what-a-checker-says) · [7 Not in this version](#7-not-in-this-version) · [Guide to triage with an AI](../AI_TRIAGE.md) · [Format of the database](FORMAT.md)
 
@@ -123,7 +123,7 @@ An answer has all of these members:
 
 Only a person can confirm a finding by saying so. An AI or a program that confirms one must name, in its evidence, a run that shows it: `{"run": "<digest of a manifest>"}`. That is the run in which the step of `next` was taken, so it is another run than the one that failed. To refute a finding, any evidence will do.
 
-A checker that has the database of this run looks whether it is `complete`, and whether a failure like those in `about` is still in it. That is a message with the same object and ID, a failure of the same assertion, or, in the result, the same first error or an exit code other than 0. The error of the result, and a message with neither object nor ID, are known again by their text without its numbers. When `about` names no failure, any failure counts. A run that did not record all events of that kind does not tell, so the failure is then not known to be gone.
+A checker that has the database of this run looks whether it is `complete`, and whether a failure like those in `about` is still in it. That is a message with the same object and ID or a count of such messages, a failure of the same assertion, or, in the result, the same first error or an exit code other than 0. The error of the result, and a message with neither object nor ID, are known again by their text without its numbers. When `about` names no failure, any failure counts. A run that did not record all events of that kind does not tell, so the failure is then not known to be gone. For messages, a log of `message.count` that keeps `all` is enough. It has no texts, though, so it does not tell of a message with neither object nor ID.
 
 That a failure is gone does not prove more than that. A run in which the check did not run has no failure either. Before you confirm, see that the second run did as much as the first, with the same stimulus. The [guide](../AI_TRIAGE.md#confirm-or-refute) has a command for it.
 

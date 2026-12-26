@@ -2,7 +2,7 @@
 
 [日本語](FORMAT.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: approved on 2026-12-25, not frozen. Six more points were approved on the same day ([review](../notes/review-2026-12-25.md#six-questions-and-their-answers)). On 2026-12-26 six points for triage by an AI were approved ([note](../notes/ai-triage-2026-12-26.md#what-was-added-to-the-format)), and then the points B1 to B5 ([review](../notes/review-2026-12-26.md#what-changed-in-the-texts)). All of them are part of this text. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
+Status: approved on 2026-12-25, not frozen. Six more points were approved on the same day ([review](../notes/review-2026-12-25.md#six-questions-and-their-answers)). On 2026-12-26 six points for triage by an AI were approved ([note](../notes/ai-triage-2026-12-26.md#what-was-added-to-the-format)), then the points B1 to B5 ([review](../notes/review-2026-12-26.md#what-changed-in-the-texts)), and then C1 to C3 for M1 ([proposal](../notes/m1-proposal.md#what-changes-in-the-format)). All of them are part of this text. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
 
 [1 What it is](#1-what-it-is) · [2 Files and JSON](#2-files-and-json) · [3 The folder](#3-the-folder) · [4 The manifest](#4-the-manifest) · [5 Axes and times](#5-axes-and-times) · [6 Logs](#6-logs) · [7 Kinds](#7-the-kinds-of-this-version) · [8 Links](#8-links) · [9 Compatibility](#9-compatibility) · [10 What a reader says](#10-what-a-reader-says) · [11 What must not be in it](#11-what-must-not-be-in-it) · [12 What is kept](#12-what-is-kept) · [13 Not in this version](#13-not-in-this-version) · [User manual](../USER_MANUAL.md) · [Glossary](../GLOSSARY.md)
 
@@ -218,7 +218,8 @@ A record has:
 | `assert.attempt` | An attempt of an assertion | `result`: `pass`, `vacuous`, `fail`, `disabled`, `killed`, `pending`. `expression`, optional, for a failure. `antecedents`, optional: when an antecedent matched (below) |
 | `assert.count` | How often an assertion had one result, from the first time to the last | `result`, `count` (`uint`) |
 | `force` | A value held over a signal, until the release | `action`: `force`, `assign` or `deposit`. `value` (`bits`). `by`: `statement`, `vpi`, `uvm`, `control`, `unknown`. `after`, optional (`bits`): the value right after the release. A `deposit` is not held, so its record has no `to`. A force of a concatenation is one record for each signal in it |
-| `message` | Something that the run reported, with a severity | `severity`: `info`, `warning`, `error` or `fatal`. `text`: what was reported, without the time and the place that a tool prints around it. `by`: `task` (`$info` to `$fatal`), `uvm`, `tool` (the simulator or another tool), `unknown`. `id`, optional: the ID of a report of UVM |
+| `message` | Something that the run reported, with a severity | `severity`: `info`, `warning`, `error` or `fatal`. `text`: what was reported, without the time and the place that a tool prints around it. `by`: `task` (`$info` to `$fatal`), `uvm`, `tool` (the simulator or another tool), `unknown`. `id`, optional: the ID of a report of UVM. `printed`, optional: where a log prints it (below) |
+| `message.count` | How many messages an object gave with one severity and one ID, from the first time to the last | `severity`, `by` and `id`, optional, as for `message`. `count` (`uint`) |
 | `uvm.transaction` | A transaction | `name`, `type`. `parent`, optional: the `n` of another record of this log. `attributes`, optional: a list of `name`, `value`, `format` (`hex`, `text`, `real`, `time`) |
 | `link` | A link | Section 8 |
 
@@ -227,6 +228,8 @@ Each record has the members that the table does not call optional. A reader note
 A tool may write a kind of its own. It names it with its own first word, and a reader shows it by the declared fields. The names `random`, `coverage`, `race`, `timing`, `ams`, `fmi` and `uvm` are kept for later versions of this text.
 
 UVM prints its reports with `$display`, and the result of kirimasim counts only `$error` and its like. The run of `samples/good/scoreboard.ksdb` has two errors of UVM, and its result has the exit code 0 and no `first_error`. Without a log of messages, only the printed text of the run would say that a check failed.
+
+`printed` is `{"part": "log", "line": 40, "lines": 3}`: the part that holds the printed text, the line of the message there, and how many lines stand from this one up to the next message or to the end of the part. Lines are counted as in section 8. With `printed`, `text` holds the first line only. A message may take several lines, such as the table of an item, and nothing marks where it ends. The lines after the first may therefore belong to it or not, and a program that shows them must say so. In `samples/good/printed.ksdb`, the error has 14 lines after its first. Another form of `printed` gets `value-unknown`. A part that is not there, or a line that the part does not have, gets `ref-missing`.
 
 `antecedents` is a list of `{"implication": 0, "at": "45"}`, in the order in which they were told: at this time, on the axis of the stream, a match of the antecedent of an implication ended. For `|=>` too it is the time of the match, not of the next clock event. The implications of a property are numbered from 0 in the order in which they are written, `#-#` and `#=#` among them. One attempt can have several matches, as in `start ##[1:4] req |=> ack`. An empty list says that there was none. Without the member, the recorder was not told. A writer may keep only the last of many, and then writes in `antecedents_left_out` (`int`) how many earlier ones are missing. The list does not say which match led to a failure; a program that works it out makes a link.
 
@@ -322,9 +325,9 @@ What does not stop the reading is said as a note:
 | `line-unknown` | A line is none of those in section 6 |
 | `field-undeclared` | A record holds data that the header does not declare |
 | `field-missing` | A record lacks a member that section 7 or 8 asks for |
-| `value-unknown` | A record holds a value that section 7 or 8 does not give: another one than those listed for `result`, `action`, `severity`, `by`, `relation` or `certainty`, or one of another type |
+| `value-unknown` | A record holds a value that section 7 or 8 does not give: another one than those listed for `result`, `action`, `severity`, `by`, `relation` or `certainty`, one of another type, or another form of `printed` |
 | `ref-unknown` | An end of a link has a form that the reader does not know, a wrong one, or two of them |
-| `ref-missing` | A link names a record, a part, or a place or a line in a part that is not there. Or a `parent` is no record |
+| `ref-missing` | A link names a record, a part, or a place or a line in a part that is not there. Or a `parent` is no record, or `printed` names a part or a line that is not there |
 | `file-unlisted` | The folder holds a file that the manifest does not name |
 
 ## 11. What must not be in it
@@ -339,7 +342,7 @@ Verdicts, goals and exclusions belong to kirimasim-regress. A database holds wha
 
 | `keep` | Holds |
 | --- | --- |
-| `summary` | The result and the coverage. The default for a run that passed |
+| `summary` | The result and the coverage. Of the messages, how many there were (`message.count`), and the last one of each object and ID, such as the one in which a scoreboard says how much it compared. The default for a run that passed |
 | `failure` | Also the waveform before the failure, and all events. The default for a run that failed |
 | `all` | All that was recorded |
 

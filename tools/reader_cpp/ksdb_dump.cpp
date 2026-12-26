@@ -337,6 +337,13 @@ bool source(const Json* v) {
 bool range(const Json* v) {
     return v && v->kind == Json::List && v->list.size() == 2 && integer(&v->list[0], -kBig) && integer(&v->list[1], -kBig);
 }
+// What `printed` of a message says: the last of its lines in a part. None when it is not of that form.
+std::optional<std::pair<string, std::int64_t>> printedUpTo(const Json* v) {
+    if (!v || !isStr(v->get("part"))) return {};
+    const auto line = integer(v->get("line"), 1), lines = integer(v->get("lines"), 1);
+    if (!line || !lines) return {};
+    return std::pair{v->get("part")->text, *line + *lines - 1};
+}
 bool point(const Json* v) { return isStr(v) && (v->text == "sampled" || v->text == "end"); }
 bool fits(const string& type, const Json& v) {
     if (type == "text") return isStr(&v);
@@ -476,10 +483,14 @@ struct Member {
     bool asked;
     string type;
     std::set<string> values{};
-    bool takes(const Json& v) const { return type.empty() ? isStr(&v) && values.contains(v.text) : fits(type, v); }
+    bool takes(const Json& v) const {
+        if (type.empty()) return isStr(&v) && values.contains(v.text);
+        return type == "printed" ? printedUpTo(&v).has_value() : fits(type, v);
+    }
 };
 const std::vector<Member>& members(const string& kind) {
     static const std::set<string> results{"pass", "vacuous", "fail", "disabled", "killed", "pending"};
+    static const std::set<string> severities{"info", "warning", "error", "fatal"}, speakers{"task", "uvm", "tool", "unknown"};
     static const std::map<string, std::vector<Member>> all{
         {"assert.attempt", {{"result", true, "", results}, {"expression", false, "text"}, {"antecedents", false, "json"}, {"antecedents_left_out", false, "int"}}},
         {"assert.count", {{"result", true, "", results}, {"count", true, "uint"}}},
@@ -489,7 +500,8 @@ const std::vector<Member>& members(const string& kind) {
           {"by", true, "", {"statement", "vpi", "uvm", "control", "unknown"}},
           {"after", false, "bits"}}},
         {"message",
-         {{"severity", true, "", {"info", "warning", "error", "fatal"}}, {"text", true, "text"}, {"by", true, "", {"task", "uvm", "tool", "unknown"}}, {"id", false, "text"}}},
+         {{"severity", true, "", severities}, {"text", true, "text"}, {"by", true, "", speakers}, {"id", false, "text"}, {"printed", false, "printed"}}},
+        {"message.count", {{"severity", true, "", severities}, {"by", true, "", speakers}, {"count", true, "uint"}, {"id", false, "text"}}},
         {"uvm.transaction", {{"name", true, "text"}, {"type", true, "text"}, {"attributes", false, "json"}}},
         {"link",
          {{"from", true, "json"},
@@ -548,8 +560,8 @@ public:
             for (const auto& f : sources->get("files")->list) out.push_back("source " + spell(*f.get("file")) + " " + f.get("sha256")->text);
         }
         std::vector<std::pair<string, Json>> links;
-        static const std::map<string, int> kinds{{"assert.attempt", 1}, {"assert.count", 1}, {"force", 1},
-                                                 {"message", 1},        {"uvm.transaction", 1}, {"link", 1}};
+        static const std::map<string, int> kinds{{"assert.attempt", 1}, {"assert.count", 1},    {"force", 1}, {"message", 1},
+                                                 {"message.count", 1},  {"uvm.transaction", 1}, {"link", 1}};
         for (const auto& s : m_.get("streams")->list) {
             const string &id = s.get("id")->text, &kind = s.get("kind")->text, &part = s.get("part")->text;
             const auto known = kinds.find(kind);
@@ -558,6 +570,7 @@ public:
             objects_.clear();
             lines_.clear();
             parents_.clear();
+            printed_.clear();
             ends_.clear();
             bool ok = raw.contains(part);
             if (ok) try {
@@ -596,10 +609,12 @@ private:
     std::map<string, std::optional<Json>> values_;  // those that a pointer leads into, when they are JSON
     std::map<string, std::uint64_t> lengths_;       // how many lines those have that a line is named of
     std::set<std::pair<string, string>> errors_, notes_;
-    // Of the log that is being read: the objects, the line of each record, the parents that they name, and the data of links.
+    // Of the log that is being read: the objects, the line of each record, the parents that they name, the data of links,
+    // and where its messages are printed: a part, and the last line of the message there.
     std::vector<Json> objects_, ends_;
     std::vector<string> lines_;
     std::vector<std::optional<std::int64_t>> parents_;
+    std::vector<std::pair<string, std::int64_t>> printed_;
 
     static void need(bool ok) { if (!ok) throw Fault{"manifest-field"}; }
     static bool external(const Json& p) { return p.get("external") && p.get("external")->flag; }
@@ -795,6 +810,8 @@ private:
         if (closed_ && std::size_t(*integer(stream.get("records"))) != lines_.size()) throw Fault{"log-end", number};
         for (const auto& n : parents_)  // now that all are there: a parent ends after its children
             if (!n || std::size_t(*n) >= lines_.size()) notes_.emplace("ref-missing", id);
+        for (const auto& [part, last] : printed_)
+            if (!parts_.contains(part) || !hasLine(part, last)) notes_.emplace("ref-missing", id);
     }
 
     static void header(const Json& stream, const Json& v, std::map<string, Field>& fields) {
@@ -857,6 +874,8 @@ private:
         lines_.push_back(text + " data=" + (data ? spell(*data) : "{}"));
         if (kind == "uvm.transaction" && data && data->get("parent")) parents_.push_back(integer(data->get("parent")));
         if (kind == "link") ends_.push_back(data ? *data : Json{});
+        if (kind == "message" && data)
+            if (auto place = printedUpTo(data->get("printed"))) printed_.push_back(std::move(*place));
     }
 
     bool signal(const Json& ref) const {
