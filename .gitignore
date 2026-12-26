@@ -4,4 +4,5 @@ __pycache__/
 /*.ksdb
 /failures.py
 /small.py
+/value.py
 /ksdb_dump

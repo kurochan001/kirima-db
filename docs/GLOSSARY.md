@@ -4,7 +4,7 @@
 
 The words of kirima-db, in short. The exact rules are in the [format](spec/FORMAT.md); where an entry here differs from it, the format holds. The examples come from the [samples](../samples/README.md).
 
-[The database](#the-database) · [Times and values](#times-and-values) · [Logs and records](#logs-and-records) · [Events](#events) · [Links](#links) · [Reading](#reading) · [Tools and formats around it](#tools-and-formats-around-it) · [Words of the project](#words-of-the-project)
+[The database](#the-database) · [Times and values](#times-and-values) · [Logs and records](#logs-and-records) · [Events](#events) · [Links](#links) · [Reading](#reading) · [Triage](#triage) · [Tools and formats around it](#tools-and-formats-around-it) · [Words of the project](#words-of-the-project)
 
 ## The database
 
@@ -23,7 +23,8 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Recorded span | An entry of `recorded`: from when to when, both ends included, and for which scopes, a waveform was recorded |
 | One-file form | The folder packed as one ZIP file with the same name ending, for handing it over |
 | Index | `index.sqlite`, made from the rest for fast search. It can be deleted and made again |
-| Extension | What is worked out later, beside a closed database, in the folder `extensions`. Its content is not defined yet |
+| Extension | What is worked out later, beside a closed database, in the folder `extensions`. Only `extensions/triage/` is defined yet |
+| `sources` | The digests of the source files that ran, and optionally the name of their state in version control, the revision |
 | Feature | A name in the manifest for a change that old readers have to know of. There is none yet |
 
 ## Times and values
@@ -76,6 +77,8 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Force, release | A force puts a value on a signal and holds it against the design, until the release |
 | Deposit | A value put on a signal without holding it. The design may change it at once. Its record has no `to` |
 | Transaction | A piece of work that a testbench follows as one thing, such as a bus transfer, with a beginning, an end and attributes |
+| Message | Something that the run reported with a severity, such as an `$error` or a report of UVM. The kind `message` |
+| Severity | `info`, `warning`, `error` or `fatal` |
 | `assert.count` | A record that counts how often an assertion had one result, in place of a record for each attempt |
 
 ## Links
@@ -102,6 +105,21 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | Error | A code for a part or a log that could not be read. The rest is still read |
 | Note | A code for something that does not stop the reading, such as `file-unlisted` |
 | Cut line | A last line without LF, left by a writer that was stopped. In an open database it is left out |
+
+## Triage
+
+The rules are in [TRIAGE](spec/TRIAGE.md), a draft.
+
+| Term | Meaning |
+| --- | --- |
+| Triage | To find out what made a run fail, and who has to act on it |
+| Brief | What `tools/triage_ksdb.py brief` prints: where to begin, and what the database does not say |
+| Report of triage | A file in `extensions/triage/`, by an AI, a program or a person, with findings or answers |
+| Finding | What someone takes for the cause of a failure, with its evidence. A candidate, until an answer confirms it |
+| Cause | Where the fault lies: `design`, `testbench`, `setup`, `tool` or `unknown` |
+| Evidence | A place that a finding rests on, as a reference, with a quote |
+| Quote | What stands in that place. A program compares it with the database |
+| Answer | `confirmed` or `refuted`, to a finding of another report |
 
 ## Tools and formats around it
 

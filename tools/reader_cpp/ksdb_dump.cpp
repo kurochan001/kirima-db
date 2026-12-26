@@ -324,13 +324,14 @@ bool names(const Json* v) {
     return v && v->kind == Json::List && !v->list.empty() &&
            std::all_of(v->list.begin(), v->list.end(), [](const Json& e) { return word(&e); });
 }
+bool fileName(const Json* v) {  // of the sources, seen from their root
+    if (!isStr(v) || v->text.starts_with('/')) return false;
+    const auto parts = split(v->text);
+    return std::find(parts.begin(), parts.end(), "..") == parts.end();
+}
 bool source(const Json* v) {
-    if (!v || v->kind != Json::Dict || !isStr(v->get("file"))) return false;
-    const string& file = v->get("file")->text;
-    if (!file.empty() && file[0] == '/') return false;
-    for (const auto& part : split(file))
-        if (part == "..") return false;
-    return integer(v->get("line"), 1) && (!v->get("column") || integer(v->get("column"), 1));
+    return v && v->kind == Json::Dict && fileName(v->get("file")) && integer(v->get("line"), 1) &&
+           (!v->get("column") || integer(v->get("column"), 1));
 }
 bool range(const Json* v) {
     return v && v->kind == Json::List && v->list.size() == 2 && integer(&v->list[0], -kBig) && integer(&v->list[1], -kBig);
@@ -451,6 +452,8 @@ bool listed(const string& kind, const string& member, const Json& v) {
         {{"assert.count", "result"}, results},
         {{"force", "action"}, {"force", "assign", "deposit"}},
         {{"force", "by"}, {"statement", "vpi", "uvm", "control", "unknown"}},
+        {{"message", "severity"}, {"info", "warning", "error", "fatal"}},
+        {{"message", "by"}, {"task", "uvm", "tool", "unknown"}},
         {{"link", "relation"}, {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"}},
         {{"link", "certainty"}, {"observed", "derived", "candidate"}}};
     const auto of = values.find({kind, member});
@@ -498,8 +501,13 @@ public:
             }
         for (const auto& [id, p] : parts_)
             if (p->get("role")->text == "waveform" && !spans.contains(id)) notes_.emplace("span-unknown", id);
+        if (const Json* sources = m_.get("sources")) {
+            if (sources->get("revision")) out.push_back("revision " + spell(*sources->get("revision")));
+            for (const auto& f : sources->get("files")->list) out.push_back("source " + spell(*f.get("file")) + " " + f.get("sha256")->text);
+        }
         std::vector<std::pair<string, Json>> links;
-        static const std::map<string, int> kinds{{"assert.attempt", 1}, {"assert.count", 1}, {"force", 1}, {"uvm.transaction", 1}, {"link", 1}};
+        static const std::map<string, int> kinds{{"assert.attempt", 1}, {"assert.count", 1}, {"force", 1},
+                                                 {"message", 1},        {"uvm.transaction", 1}, {"link", 1}};
         for (const auto& s : m_.get("streams")->list) {
             const string &id = s.get("id")->text, &kind = s.get("kind")->text, &part = s.get("part")->text;
             const auto known = kinds.find(kind);
@@ -550,6 +558,7 @@ private:
     std::map<string, std::size_t> counts_;
     std::set<string> sound_;                       // the parts that could be read
     std::map<string, std::optional<Json>> values_;  // those that a pointer leads into, when they are JSON
+    std::map<string, std::uint64_t> lengths_;       // how many lines those have that a line is named of
     std::set<std::pair<string, string>> errors_, notes_;
     std::vector<Json> objects_, records_;
 
@@ -588,6 +597,12 @@ private:
         need(m_.get("writer") && word(m_.get("writer")->get("name")) && word(m_.get("writer")->get("version")));
         for (const char* k : {"axes", "parts", "streams"}) need(dicts(m_.get(k)));
         for (const char* k : {"maps", "recorded"}) need(!m_.get(k) || dicts(m_.get(k)));
+        if (const Json* sources = m_.get("sources")) {
+            need(sources->kind == Json::Dict && dicts(sources->get("files")) && (!sources->get("revision") || word(sources->get("revision"))));
+            std::set<string> once;
+            for (const auto& f : sources->get("files")->list)
+                need(word(f.get("file")) && fileName(f.get("file")) && digest(f.get("sha256")) && once.insert(f.get("file")->text).second);
+        }
         closed_ = m_.get("state")->text == "closed";
         bool paths = true, unique = true;
         for (const auto& p : m_.get("parts")->list) {
@@ -798,6 +813,19 @@ private:
         return at->second && follow(&*at->second, names);
     }
 
+    // Whether a part has a line. The last one may lack its LF. A part whose name ends in .gz is taken out of gzip first.
+    bool hasLine(const string& part, std::int64_t number) {
+        if (!sound_.contains(part)) return true;
+        const auto [at, first] = lengths_.try_emplace(part, 0);
+        if (first) try {
+                std::optional<string> raw = bytes(*parts_[part]);
+                if (parts_[part]->get("path")->text.ends_with(".gz")) raw = gunzip(*raw);
+                if (raw) at->second = std::count(raw->begin(), raw->end(), '\n') + (!raw->empty() && raw->back() != '\n');
+            } catch (const Fault&) {
+            }
+        return std::uint64_t(number) <= at->second;
+    }
+
     void reference(const string& id, const Json* ref) {
         if (ref && isStr(ref->get("record"))) {
             const string& r = ref->get("record")->text;
@@ -808,8 +836,10 @@ private:
         } else if (ref && isStr(ref->get("part"))) {
             const string& part = ref->get("part")->text;
             const auto names = ref->get("pointer") ? steps(ref->get("pointer")) : std::vector<string>{};
-            if (!names) notes_.emplace("ref-unknown", id);
-            else if (!parts_.contains(part) || (ref->get("pointer") && !found(part, *names))) notes_.emplace("ref-missing", id);
+            const auto line = integer(ref->get("line"), 1);
+            if (!names || (ref->get("line") && (ref->get("pointer") || !line))) notes_.emplace("ref-unknown", id);
+            else if (!parts_.contains(part) || (ref->get("pointer") && !found(part, *names)) || (line && !hasLine(part, *line)))
+                notes_.emplace("ref-missing", id);
         } else if (!ref || !(signal(*ref) || source(ref->get("source")) || digest(ref->get("run"))))
             notes_.emplace("ref-unknown", id);
     }

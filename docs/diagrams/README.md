@@ -8,6 +8,7 @@ The SVG files are the sources: edit them directly. Each has its own styles and a
 | --- | --- | --- |
 | [overview](overview.svg) | What goes into a run database, and what it can answer | [README](../../README.md) |
 | [force-and-failure](force-and-failure.svg) | Two failed attempts and the force that was held, from the sample `assert-force` | [README](../../README.md), [user manual](../USER_MANUAL.md#follow-a-failure) |
+| [ai-triage](ai-triage.svg) | The five steps from a failed run to a confirmed cause | [README](../../README.md), [triage with an AI](../AI_TRIAGE.md#in-five-steps) |
 | [manifest-map](manifest-map.svg) | What the members of a manifest name | [Format, section 4](../spec/FORMAT.md#4-the-manifest) |
 | [writer-steps](writer-steps.svg) | The five steps from open to closed | [Format, section 4](../spec/FORMAT.md#4-the-manifest), [user manual](../USER_MANUAL.md#write-a-small-database) |
 | [spans](spans.svg) | What a waveform with a pause holds, from the sample `paused` | [Format, section 4](../spec/FORMAT.md#4-the-manifest), [FAQ](../FAQ.md#why-does-the-span-end-at-39-when-dumpoff-ran-at-40) |

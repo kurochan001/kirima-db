@@ -42,6 +42,13 @@
    "sha256": "3f4cb53a160d909d86df7f2475ed74abdb824f18b28cdc97d7874c1f64a2c96d"
   },
   {
+   "id": "messages",
+   "role": "stream",
+   "path": "events/messages.jsonl",
+   "bytes": 293,
+   "sha256": "7f4b7ea8bff7b30c9bcbd3fe5a4523c34b1b418780f8565b0514fe070936e5a3"
+  },
+  {
    "id": "transactions",
    "role": "stream",
    "path": "events/transactions.jsonl",
@@ -52,8 +59,8 @@
    "id": "links",
    "role": "stream",
    "path": "links/links.jsonl",
-   "bytes": 510,
-   "sha256": "11ae549e68136193937de38945b822b90f5e0842e120d7330fe7fa60f32ed057"
+   "bytes": 774,
+   "sha256": "ca9e4c25df607e7f0a1847cdb58ced9f925522176427c6b5b43d1a076fda0a09"
   }
  ],
  "streams": [
@@ -63,6 +70,15 @@
    "version": 1,
    "axis": "sim",
    "part": "attempts",
+   "records": 1,
+   "kept": "all"
+  },
+  {
+   "id": "messages",
+   "kind": "message",
+   "version": 1,
+   "axis": "sim",
+   "part": "messages",
    "records": 1,
    "kept": "all"
   },
@@ -80,7 +96,7 @@
    "kind": "link",
    "version": 1,
    "part": "links",
-   "records": 2,
+   "records": 4,
    "kept": "all"
   }
  ]

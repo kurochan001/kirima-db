@@ -1,0 +1,47 @@
+{
+ "schema": "kirima-db.triage/1",
+ "of": "6e82a61c0daa4d865cd3f9d16589849ff82c0e78d6d2d58fdb69878abe4b2b9b",
+ "by": {
+  "kind": "ai",
+  "model": "claude-opus-5-6"
+ },
+ "answers": [
+  {
+   "finding": "first#0",
+   "answer": "confirmed",
+   "why": "With adder_fixed.sv, whose register has 9 bits, the scoreboard reports no error.",
+   "evidence": [
+    {
+     "ref": {
+      "run": "24f1534514a11a515a1e2ed0d7c58f65a48f9522e1083e991a4bf04baf8bea48"
+     }
+    }
+   ]
+  },
+  {
+   "finding": "first#1",
+   "answer": "refuted",
+   "why": "The driver reads each sum after the same time, and those without a carry are right.",
+   "evidence": [
+    {
+     "ref": {
+      "record": "items#1"
+     },
+     "quote": {
+      "attributes": [
+       {
+        "value": "7f"
+       },
+       {
+        "value": "01"
+       },
+       {
+        "value": "080"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

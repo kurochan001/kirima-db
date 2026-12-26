@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md)
 
-[User manual](docs/USER_MANUAL.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[User manual](docs/USER_MANUAL.md) · [Triage with an AI](docs/AI_TRIAGE.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
 
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
 [![M0, the format, is done](https://img.shields.io/badge/M0%20format-done-40556B)](docs/notes/m0-proposal.md)
@@ -19,10 +19,11 @@ After a run fails, what is known about it is spread over several files. The wave
 
 ## Status
 
-| What | On 2026-12-25 |
+| What | On 2026-12-26 |
 | --- | --- |
-| The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer |
+| The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. [Six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md) are new, and the maintainer has not reviewed them yet |
 | [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
+| [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here, as a draft |
 | M1: a program that makes databases from files that exist today | Next ([plan](docs/notes/m0-proposal.md#what-comes-next)) |
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
@@ -60,10 +61,24 @@ The [user manual](docs/USER_MANUAL.md) follows this failure step by step, and ha
 The tests also need a C++20 compiler and zlib:
 
 ```sh
-python3 -m unittest tests/test_samples.py
+python3 -m unittest tests/test_samples.py tests/test_triage.py
 ```
 
 They read every sample with both readers, and then compare the two on 3,000 databases with small changes. `KSDB_CHANGES` sets that number.
+
+## Let an AI find the cause
+
+An AI can follow a failure back to its cause, and it can also make up what it did not see. So a program stands before it and after it. `brief` says in a few lines what failed, what was going on at that time, and what the database does not say:
+
+```sh
+python3 tools/triage_ksdb.py brief samples/good/scoreboard.ksdb --sources samples/material
+```
+
+The AI writes what it finds as a report beside the database, and quotes what it rests on. `check` compares each quote with what stands there. A finding stays a candidate until a person or a further run confirms it.
+
+![From a failed run to a confirmed cause, in five steps: a brief by a program, a look and a report by the AI, a check of every quote by a program, and an answer by a person or a further run.](docs/diagrams/ai-triage.svg)
+
+The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, and has the rules for the AI. To put one to work, name the database and that file.
 
 ## What goes in
 
@@ -74,8 +89,10 @@ They read every sample with both readers, and then compare the two on 3,000 data
 | Coverage | `kirimasim --coverage=<file>` | `coverage` |
 | Design | `kirimasim inspect --format=json` | `design` |
 | Reports of formal verification and of kirimasim-unr | These tools | `formal` |
-| Attempts of assertions, forces, transactions | A recorder, through VPI and UVM | `stream` |
+| Attempts of assertions, forces, messages, transactions | A recorder, through VPI and UVM | `stream` |
+| Printed text, such as the output of a run | The simulator | `log` |
 | Links | Programs that find what belongs together | `stream` |
+| Reports of triage | An AI, a program or a person, after the run | None: they stand beside it, in `extensions/triage/` |
 
 ## Contents of the repository
 
@@ -83,13 +100,16 @@ They read every sample with both readers, and then compare the two on 3,000 data
 | --- | --- |
 | [docs/spec/FORMAT.md](docs/spec/FORMAT.md) | The format |
 | [docs/USER_MANUAL.md](docs/USER_MANUAL.md) | How to read a database, write a small one, and find what is wrong |
+| [docs/AI_TRIAGE.md](docs/AI_TRIAGE.md), [docs/spec/TRIAGE.md](docs/spec/TRIAGE.md) | How an AI triages a failure, and what a report of it holds |
 | [docs/FAQ.md](docs/FAQ.md), [docs/GLOSSARY.md](docs/GLOSSARY.md) | Questions with answers, and the words |
 | [docs/notes/m0-proposal.md](docs/notes/m0-proposal.md) | What was chosen, tried and not confirmed |
 | [docs/diagrams](docs/diagrams/README.md) | The figures |
 | [samples/good, samples/bad](samples/README.md) | Databases, each with the lines that a reader must say of it |
+| [samples/triage](samples/README.md#triage) | Reports of triage, each with the lines that the check must say of it |
 | [samples/material](samples/README.md#material) | The outputs of kirimasim that samples are made from |
 | `tools/make_samples.py` | Makes the samples |
 | `tools/read_ksdb.py`, `tools/reader_cpp/ksdb_dump.cpp` | Two readers, written separately from the same text |
+| `tools/triage_ksdb.py` | The brief, the records that fit, and the check of reports |
 
 ## The kirimasim series
 

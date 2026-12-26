@@ -1,0 +1,7 @@
+{"stream":"items","kind":"uvm.transaction","version":1,"axis":"sim","fields":[{"name":"name","type":"text"},{"name":"type","type":"text"},{"name":"parent","type":"int","optional":true},{"name":"attributes","type":"json","optional":true}]}
+{"def":0,"type":"component","path":["uvm_test_top","drv"]}
+{"n":0,"at":"10","to":"20","object":0,"data":{"name":"req","type":"item","attributes":[{"name":"a","value":"01","format":"hex"},{"name":"b","value":"02","format":"hex"},{"name":"sum","value":"003","format":"hex"}]}}
+{"n":1,"at":"30","to":"40","object":0,"data":{"name":"req","type":"item","attributes":[{"name":"a","value":"7f","format":"hex"},{"name":"b","value":"01","format":"hex"},{"name":"sum","value":"080","format":"hex"}]}}
+{"n":2,"at":"50","to":"60","object":0,"data":{"name":"req","type":"item","attributes":[{"name":"a","value":"f0","format":"hex"},{"name":"b","value":"20","format":"hex"},{"name":"sum","value":"110","format":"hex"}]}}
+{"n":3,"at":"70","to":"80","object":0,"data":{"name":"req","type":"item","attributes":[{"name":"a","value":"ff","format":"hex"},{"name":"b","value":"ff","format":"hex"},{"name":"sum","value":"1fe","format":"hex"}]}}
+{"end":4}

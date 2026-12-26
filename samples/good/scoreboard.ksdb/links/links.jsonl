@@ -1,0 +1,4 @@
+{"stream":"links","kind":"link","version":1,"fields":[{"name":"from","type":"json"},{"name":"to","type":"json"},{"name":"relation","type":"text"},{"name":"certainty","type":"text"},{"name":"by","type":"text"}]}
+{"n":0,"data":{"from":{"record":"messages#1"},"to":{"part":"stdout","line":2},"relation":"same_as","certainty":"derived","by":"make_samples"}}
+{"n":1,"data":{"from":{"record":"messages#2"},"to":{"part":"stdout","line":3},"relation":"same_as","certainty":"derived","by":"make_samples"}}
+{"end":2}

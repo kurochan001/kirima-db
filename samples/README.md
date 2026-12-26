@@ -4,7 +4,7 @@
 
 Small run databases, each made to show one thing. Beside `<name>.ksdb` lies `<name>.expected`: for a good sample all lines that a reader must print, and for a bad one the lines that begin with `open`, `error` and `note`. `tools/make_samples.py` makes them all and writes the expected lines from its own values, not from a reader. The tests make them again and compare.
 
-[Good](#good) · [Bad](#bad) · [Material](#material)
+[Good](#good) · [Bad](#bad) · [Triage](#triage) · [Material](#material)
 
 ## Good
 
@@ -19,12 +19,14 @@ A reader opens all of these. Read one with `python3 tools/read_ksdb.py samples/g
 | `deposit` | A `deposit`, which gives a signal a value and does not hold it: its record has no `to`. The values are made up | `complete` |
 | `paused` | A waveform with `$dumpoff` at 40 and `$dumpon` at 70, and the two spans that `recorded` gives for it. The values are made up | `complete` |
 | `uvm` | Six transactions that UVM 2020.3.1 recorded, with a parent, in a log with gzip | `complete` |
+| `scoreboard` | A run of kirimasim 0.7.3 in which a scoreboard of UVM finds two wrong sums. The result has no error, and the log of messages has both. Digests of the sources, a printed log with links to its lines, and two reports of triage beside it | `complete` |
+| `scoreboard-fixed` | The same test with the design corrected. No message is an error. The second report on `scoreboard` names this run | `complete` |
 | `summary` | `keep` is `summary`: the result, and a design that lies in a shared store | `complete` |
 | `one-file` | `assert-force` as one ZIP file | `complete` |
 | `one-file-folders` | `summary` as one ZIP file that also has an entry for a folder, as `zip -r` makes them | `complete` |
 | `axes` | Every kind of axis, a map between two of them, and names that need care. The values are made up | `complete` |
 | `newer` | What a later program may write: features, a role, kinds, a line, a field and links that a reader of today does not know. Eleven notes | `complete` |
-| `slips` | What a writer can get wrong and a reader still reads: a result and a certainty that the format does not list, a parent and two pointers that lead to nothing, and a waveform without a span. Six notes | `complete` |
+| `slips` | What a writer can get wrong and a reader still reads: a result, a severity and a certainty that the format does not list, a parent, two pointers and a line that lead to nothing, and a waveform without a span. Seven notes | `complete` |
 | `opened` | The writer has just begun. One log has only its header, and the other nothing yet | `incomplete` |
 | `interrupted` | The writer was stopped within a line | `incomplete` |
 
@@ -45,6 +47,7 @@ All but the two with the code `archive` are one small database with one fault in
 | `field-wrong` | `bytes` is a string | `refused` | `manifest-field` |
 | `axis-unknown` | The stream names an axis that is not there | `refused` | `manifest-field` |
 | `part-without-stream` | The log is in `parts`, and no stream names it | `refused` | `manifest-field` |
+| `source-twice` | `sources` has one file twice, with two digests | `refused` | `manifest-field` |
 | `map-without-point` | A map from samples to ticks does not say which value it means | `refused` | `manifest-field` |
 | `path-outside` | The path of a part is `../result.json` | `refused` | `path` |
 | `path-absolute` | The path of a part is `/tmp/result.json` | `refused` | `path` |
@@ -72,9 +75,37 @@ All but the two with the code `archive` are one small database with one fault in
 | `log-records-differ` | The manifest counts 3 records, and there are 2 | `incomplete` | `log-end attempts:5` |
 | `log-after-end` | A line stands after the last one | `incomplete` | `log-end attempts:6` |
 
+## Triage
+
+`triage/` holds [reports](../docs/spec/TRIAGE.md) on the sample `scoreboard`. All but the first have one fault. Beside `<name>.json` lies `<name>.expected`: the lines that this command prints.
+
+```sh
+python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
+```
+
+| Report | Fault | Answer | Code |
+| --- | --- | --- | --- |
+| `holds` | None. It is the first report of the sample | `ok` | |
+| `Capital` | Its name begins with a capital letter | `wrong` | `report-name` |
+| `not-json` | A bracket is missing | `wrong` | `report-json` |
+| `schema-other` | The schema is `kirima-db.triage/2` | `wrong` | `report-schema /schema` |
+| `database-other` | It is about another database | `wrong` | `report-other /of` |
+| `person-with-name` | A person wrote it, and is named | `wrong` | `report-field /by/name` |
+| `cause-other` | The cause is `rtl`, which is none of the five | `wrong` | `report-field /findings/0/cause` |
+| `evidence-empty` | The finding rests on nothing | `wrong` | `report-field /findings/0/evidence` |
+| `against-left-out` | It does not say whether anything speaks against it | `wrong` | `report-field /findings/0/against` |
+| `unknown-without-open` | The cause is unknown, and nothing says what is missing | `wrong` | `report-field /findings/0/open` |
+| `ref-in-words` | A record is named without the form of a reference | `wrong` | `ref-unknown /findings/0/evidence/0` |
+| `record-made-up` | It names a record that is not there | `wrong` | `ref-missing /findings/0/evidence/0` |
+| `quote-left-out` | A piece of evidence has no quote | `wrong` | `quote-missing /findings/0/evidence/0` |
+| `quote-made-up` | The quote is not what the record holds | `wrong` | `quote-wrong /findings/0/evidence/0` |
+| `line-next` | The line of the source is the one above | `wrong` | `quote-wrong /findings/0/evidence/3` |
+| `confirmed-by-word` | An AI confirms a finding without a run that shows it | `wrong` | `answer-unproven /answers/0` |
+| `finding-made-up` | It answers a finding that is not there | `wrong` | `ref-missing /answers/0/finding` |
+
 ## Material
 
-`material/` holds what kirimasim 0.7.3 wrote, from sources that were written for this repository. The `.jsonl` files there are in the form of a trial recorder, and not in that of the format.
+`material/` holds what kirimasim 0.7.3 wrote, from sources that were written for this repository. The `.jsonl` files there are in the form of a trial recorder, and not in that of the format. The files that begin with `adder` come from commit `da17b645`, with UVM 2020.3.1.
 
 | Files | From | Used by |
 | --- | --- | --- |
@@ -83,3 +114,6 @@ All but the two with the code `archive` are one small database with one fault in
 | `antecedent.sv`, `antecedent.vcd`, `antecedent.jsonl` | A request that is made twice and answered once | `antecedent` |
 | `force_bits.sv`, `force_bits.vcd`, `force_bits.jsonl` | Forces of parts of a counter | `force-bits`, `slips` |
 | `uvm.jsonl` | A sequence with five items, recorded through UVM 2020.3.1 | `uvm` |
+| `adder.sv`, `adder_fixed.sv`, `adder_tb.sv` | An adder that loses the carry, the same corrected, and a UVM test that writes its messages and items to a file | `scoreboard`, `scoreboard-fixed` |
+| `adder.jsonl`, `adder.result.json`, `adder.stdout.txt`, `adder.vcd` | The run of the test with the first adder | `scoreboard` |
+| `adder_fixed.jsonl`, `adder_fixed.result.json` | The run with the second one | `scoreboard-fixed` |

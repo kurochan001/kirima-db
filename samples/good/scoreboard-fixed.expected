@@ -1,0 +1,15 @@
+open complete
+part result result ok
+part messages stream ok
+part items stream ok
+source "adder_fixed.sv" f6673c7bb8c43d30e48ec08e55c92f68f0e99bdeabf2409c712c484aa07e5f42
+source "adder_tb.sv" b82f1b0309001ce53b67d5ce7e98312481b31a68f50160a6da94ae713293c0a6
+stream messages message 3 records, kept all
+record messages#0 at="0" data={"by":"uvm","id":"RNTST","severity":"info","text":"Running test test..."}
+record messages#1 at="80" data={"by":"uvm","id":"UVM/REPORT/CATCHER","severity":"info","text":"\u000a--- UVM Report catcher Summary ---\u000a\u000a\u000aNumber of demoted UVM_FATAL reports  :    0\u000aNumber of demoted UVM_ERROR reports  :    0\u000aNumber of demoted UVM_WARNING reports:    0\u000aNumber of caught UVM_FATAL reports   :    0\u000aNumber of caught UVM_ERROR reports   :    0\u000aNumber of caught UVM_WARNING reports :    0\u000a"}
+record messages#2 at="80" data={"by":"uvm","id":"UVM/REPORT/SERVER","severity":"info","text":"\u000a--- UVM Report Summary ---\u000a\u000a** Report counts by severity\u000aUVM_INFO :    2\u000aUVM_WARNING :    0\u000aUVM_ERROR :    0\u000aUVM_FATAL :    0\u000a** Report counts by id\u000a[RNTST]     1\u000a[UVM/REPORT/CATCHER]     1\u000a"}
+stream items uvm.transaction 4 records, kept all
+record items#0 at="10" to="20" object=component["uvm_test_top","drv"] data={"attributes":[{"format":"hex","name":"a","value":"01"},{"format":"hex","name":"b","value":"02"},{"format":"hex","name":"sum","value":"003"}],"name":"req","type":"item"}
+record items#1 at="30" to="40" object=component["uvm_test_top","drv"] data={"attributes":[{"format":"hex","name":"a","value":"7f"},{"format":"hex","name":"b","value":"01"},{"format":"hex","name":"sum","value":"080"}],"name":"req","type":"item"}
+record items#2 at="50" to="60" object=component["uvm_test_top","drv"] data={"attributes":[{"format":"hex","name":"a","value":"f0"},{"format":"hex","name":"b","value":"20"},{"format":"hex","name":"sum","value":"110"}],"name":"req","type":"item"}
+record items#3 at="70" to="80" object=component["uvm_test_top","drv"] data={"attributes":[{"format":"hex","name":"a","value":"ff"},{"format":"hex","name":"b","value":"ff"},{"format":"hex","name":"sum","value":"1fe"}],"name":"req","type":"item"}

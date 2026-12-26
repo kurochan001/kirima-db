@@ -12,7 +12,8 @@ How to read a run database, how to write a small one, and what to do when a read
 | --- | --- |
 | Read a database with `tools/read_ksdb.py` | Python 3.11 or later, nothing else |
 | Read one with `tools/reader_cpp/ksdb_dump.cpp` | A C++20 compiler and zlib |
-| Run the tests | Both of the above |
+| Triage a failure with `tools/triage_ksdb.py` | Python 3.11 or later, nothing else |
+| Run the tests | A C++20 compiler and zlib, beside Python |
 | Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none |
 
 No program writes a run database yet. M1 of the [plan](notes/m0-proposal.md#what-comes-next) makes them from files that exist today. Until then, `samples/good` has databases to read, and [a script below](#write-a-small-database) writes a small one.
@@ -47,6 +48,7 @@ The first line is the answer. The others say what stands behind it:
 | `note <code> <where>` | Something that does not stop the reading |
 | `part <id> <role> <state>` | A file. The state is `ok`, `unreadable`, or `external` for a file that lies elsewhere |
 | `span <part> <axis> from=… to=…` | From when to when a waveform was recorded, both ends included |
+| `revision …`, `source "<file>" <digest>` | Which text of the sources ran, when the database says it |
 | `stream <id> <kind> <n> records, kept <kept>` | A log. `kept some` says that the writer left events out |
 | `record <id>#<n> …` | One event: its times, its object, its data |
 
@@ -79,6 +81,8 @@ The sample `assert-force` is a run in which an assertion failed twice. The first
 5. The stream `counts` says how the assertion did in the whole run: 18 attempts passed, 84 were vacuous, 2 were disabled. Only the two that ran during the force failed.
 
 The waveform alone shows that `gnt` is 0. It does not show that a force holds it there.
+
+`python3 tools/triage_ksdb.py brief samples/good/assert-force.ksdb` gathers these five things in one page, with the `source` of each record. How an AI goes on from there is in [Triage with an AI](AI_TRIAGE.md).
 
 ## Look at the files yourself
 
@@ -281,14 +285,14 @@ An `incomplete` database is still of use: whatever has no error could be read, a
 ## Run the tests
 
 ```sh
-python3 -m unittest tests/test_samples.py
+python3 -m unittest tests/test_samples.py tests/test_triage.py
 ```
 
-The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. These variables change them:
+The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_triage.py` does the same for `tools/triage_ksdb.py` and the reports of triage, and needs no compiler. These variables change them:
 
 | Variable | Meaning |
 | --- | --- |
-| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 17 s with 3,000 and 133 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers) |
+| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 29 s with 3,000 and 149 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_triage.py` takes a tenth of the number |
 | `KSDB_SEED` | Which changes, 1 without it. Another number makes other databases |
 | `KSDB_COUNTS` | With any value, prints how often each answer came |
 | `CXX` | The C++ compiler, `c++` without it |

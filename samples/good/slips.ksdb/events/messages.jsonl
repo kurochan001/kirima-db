@@ -1,0 +1,3 @@
+{"stream":"messages","kind":"message","version":1,"axis":"sim","fields":[{"name":"severity","type":"text"},{"name":"text","type":"text"},{"name":"by","type":"text"},{"name":"id","type":"text","optional":true}]}
+{"n":0,"at":"20","data":{"severity":"UVM_ERROR","text":"t","by":"uvm"}}
+{"end":1}

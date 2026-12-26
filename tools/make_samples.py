@@ -1,6 +1,6 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""Makes samples/good and samples/bad, with what a reader must say of each.
+"""Makes samples/good, samples/bad and samples/triage, with what a reader or a checker must say of each.
 
 The expected lines come from the values that are written here, not from a reader.
 The same input gives the same bytes. usage: make_samples.py <folder>
@@ -43,6 +43,7 @@ FIELDS = {
     "assert.attempt": [("result", "text", 0), ("expression", "text", 1), ("antecedents", "json", 1), ("antecedents_left_out", "int", 1)],
     "assert.count": [("result", "text", 0), ("count", "uint", 0)],
     "force": [("action", "text", 0), ("value", "bits", 0), ("by", "text", 0), ("after", "bits", 1)],
+    "message": [("severity", "text", 0), ("text", "text", 0), ("by", "text", 0), ("id", "text", 1)],
     "uvm.transaction": [("name", "text", 0), ("type", "text", 0), ("parent", "int", 1), ("attributes", "json", 1)],
     "link": [("from", "json", 0), ("to", "json", 0), ("relation", "text", 0), ("certainty", "text", 0), ("by", "text", 0)],
 }
@@ -98,10 +99,21 @@ class Db:
                 s.pop("records", None)
         return self
 
+    def manifest(self):
+        return (json.dumps(self.m, ensure_ascii=False, indent=1) + "\n").encode()
+
+    def digest(self):
+        return hashlib.sha256(self.manifest()).hexdigest()
+
+    def report(self, name, **report):
+        """A report of triage beside the database, which has to be sealed before."""
+        report = {"schema": "kirima-db.triage/1", "of": self.digest(), **report}
+        self.files[f"extensions/triage/{name}.json"] = (json.dumps(report, ensure_ascii=False, indent=1) + "\n").encode()
+        return report
+
     def write(self, folder, manifest=None):
         shutil.rmtree(folder, ignore_errors=True)
-        manifest = manifest or (json.dumps(self.m, ensure_ascii=False, indent=1) + "\n").encode()
-        for path, raw in {"manifest.json": manifest, **self.files}.items():
+        for path, raw in {"manifest.json": manifest or self.manifest(), **self.files}.items():
             if raw is None:  # a file that is meant to be missing
                 continue
             os.makedirs(os.path.dirname(os.path.join(folder, path)), exist_ok=True)
@@ -112,7 +124,10 @@ class Db:
         parts = [f"part {p['id']} {p['role']} {'external' if p.get('external') else 'ok'}" for p in self.m["parts"]]
         spans = [f"span {r['part']} {r['axis']} from={spelled(r['from'])} to={spelled(r['to'])} scopes={spelled(r['scopes'])}"
                  for r in self.m.get("recorded", [])]
-        return [f"open {state}", *(f"note {n}" for n in sorted(notes)), *parts, *spans, *self.expect_streams]
+        sources = self.m.get("sources", {"files": []})
+        texts = [f"revision {spelled(sources['revision'])}"] if "revision" in sources else []
+        texts += [f"source {spelled(f['file'])} {f['sha256']}" for f in sources["files"]]
+        return [f"open {state}", *(f"note {n}" for n in sorted(notes)), *parts, *spans, *texts, *self.expect_streams]
 
 
 def rows(name):
@@ -288,6 +303,64 @@ def uvm():
     return db.seal()
 
 
+def scoreboard(name="adder"):
+    """A run of kirimasim 0.7.3 with UVM 2020.3.1 in which a scoreboard finds two wrong sums, or the same with the design corrected.
+
+    The results of both runs hold exit code 0 and no error, since UVM prints its reports with $display. Only the messages tell them apart."""
+    db, log = Db(keep="failure" if name == "adder" else "all"), rows(name + ".jsonl")
+    db.axis(id="sim", kind="ticks", precision="1ns")
+    db.part("result", "result", "attachments/result.json", material(name + ".result.json"))
+    items = [r for r in log if r["k"] == "item"]
+    reports = [r for r in log if r["k"] == "message"]
+    messages = []
+    for r in reports:
+        data = {"severity": r["s"].removeprefix("UVM_").lower(), "text": r["m"], "by": "uvm", "id": r["id"]}
+        messages.append({"at": str(r["t"]), **({"object": 0} if r["x"] else {}), **({"source": {"file": r["f"], "line": r["l"]}} if r["f"] else {}), "data": data})
+    db.stream("messages", "message", messages, axis="sim", objects=[{"type": "component", "path": ["uvm_test_top", "scb"]}])
+    db.stream("items", "uvm.transaction", axis="sim", objects=[{"type": "component", "path": ["uvm_test_top", "drv"]}], records=[
+        {"at": str(r["t0"]), "to": str(r["t1"]), "object": 0, "data": {"name": "req", "type": "item", "attributes": [
+            {"name": n, "value": r[n], "format": "hex"} for n in ("a", "b", "sum")]}} for r in items])
+    if name == "adder":
+        db.part("waves", "waveform", "waves/adder.vcd", material("adder.vcd"), axis="sim")
+        db.part("stdout", "log", "attachments/stdout.txt", material("adder.stdout.txt"))
+        printed = material("adder.stdout.txt").decode().split("\n")
+        db.stream("links", "link", [
+            {"data": {"from": {"record": f"messages#{i}"}, "to": {"part": "stdout", "line": next(n for n, line in enumerate(printed, 1) if r["m"] in line)},
+                      "relation": "same_as", "certainty": "derived", "by": "make_samples"}} for i, r in enumerate(reports) if r["s"] == "UVM_ERROR"])
+        db.m["recorded"] = [{"part": "waves", "axis": "sim", "from": "0", "to": "80", "scopes": [["tb"]]}]
+    db.m["sources"] = {"files": [{"file": n, "sha256": hashlib.sha256(material(n)).hexdigest()} for n in (name + ".sv", "adder_tb.sv")]}
+    return db.seal()
+
+
+def triaged():
+    """The run of scoreboard(), with a report of an AI on its failure, and a second one that answers it after another run."""
+    db, corrected = scoreboard(), scoreboard("adder_fixed")
+    wrong = [{"record": "messages#1"}, {"record": "messages#2"}]
+    sums = [{"value": "7f"}, {"value": "01"}, {"value": "080"}]
+    db.report("first", by={"kind": "ai", "model": "claude-opus-5-6"}, findings=[
+        {"about": wrong, "cause": "design",
+         "claim": "The adder loses the carry. Its register low has 8 bits, so bit 8 of sum is always 0.",
+         "evidence": [
+             {"ref": {"record": "messages#1"}, "quote": {"text": "f0 + 20: expected 110, got 010"}},
+             {"ref": {"part": "stdout", "line": 3}, "quote": "ff + ff: expected 1fe, got 0fe"},
+             {"ref": {"source": {"file": "adder.sv", "line": 2}}, "quote": "with the carry in bit 8"},
+             {"ref": {"source": {"file": "adder.sv", "line": 5}}, "quote": "low <= a + b"},
+             {"ref": {"signal": ["tb", "dut", "sum"], "axis": "sim", "at": "60", "point": "end"}, "quote": "000010000"}],
+         "against": [], "open": [],
+         "next": "Run again with a register of 9 bits. Both errors should be gone."},
+        {"about": wrong, "cause": "testbench",
+         "claim": "The driver reads sum before the design has worked it out.",
+         "evidence": [{"ref": {"source": {"file": "adder_tb.sv", "line": 73}}, "quote": "req.sum = v.sum"}],
+         "against": [{"ref": {"record": "items#1"}, "quote": {"attributes": sums}}], "open": [],
+         "next": "Read sum one clock later. If this is the cause, both errors go away without a change of the design."}])
+    db.report("second", by={"kind": "ai", "model": "claude-opus-5-6"}, answers=[
+        {"finding": "first#0", "answer": "confirmed", "why": "With adder_fixed.sv, whose register has 9 bits, the scoreboard reports no error.",
+         "evidence": [{"ref": {"run": corrected.digest()}}]},
+        {"finding": "first#1", "answer": "refuted", "why": "The driver reads each sum after the same time, and those without a carry are right.",
+         "evidence": [{"ref": {"record": "items#1"}, "quote": {"attributes": sums}}]}])
+    return db
+
+
 def interrupted():
     """The writer stopped in the middle of a line."""
     db = Db(state="open")
@@ -359,10 +432,11 @@ def slips():
     db.part("waves", "waveform", "waves/run.vcd", material("force_bits.vcd"), axis="sim")
     db.part("result", "result", "attachments/result.json", material("result.json"))
     db.stream("attempts", "assert.attempt", axis="sim", records=[{"at": "10", "to": "20", "data": {"result": "failed"}}])
+    db.stream("messages", "message", axis="sim", records=[{"at": "20", "data": {"severity": "UVM_ERROR", "text": "t", "by": "uvm"}}])
     db.stream("transactions", "uvm.transaction", axis="sim", records=[{"at": "10", "to": "20", "data": {"name": "t", "type": "item", "parent": 7}}])
     db.stream("links", "link", [
-        {"data": {"from": {"record": "attempts#0"}, "to": {"part": "result", "pointer": pointer}, "relation": "same_as", "certainty": certainty,
-                  "by": "t"}} for pointer, certainty in (("/no/such", "guess"), ("first_error", "derived"))])
+        {"data": {"from": {"record": "attempts#0"}, "to": {"part": "result", **place}, "relation": "same_as", "certainty": certainty, "by": "t"}}
+        for place, certainty in (({"pointer": "/no/such"}, "guess"), ({"pointer": "first_error"}, "derived"), ({"line": 2}, "derived"), ({"line": 0}, "derived"))])
     return db.seal()
 
 
@@ -419,6 +493,7 @@ def bad():
     manifest("field-wrong", lambda m: m["parts"][0].update(bytes="3"), "manifest-field")
     manifest("axis-unknown", lambda m: m["streams"][0].update(axis="simulation"), "manifest-field")
     manifest("part-without-stream", lambda m: m["streams"].clear(), "manifest-field")
+    manifest("source-twice", lambda m: m.update(sources={"files": [{"file": "tb.sv", "sha256": d * 64} for d in "01"]}), "manifest-field")
     manifest("map-without-point", lambda m: (m["axes"].append({"id": "formal", "kind": "samples"}), m.update(
         maps=[{"from": "formal", "to": "sim", "scale": 10, "offset": 5}])), "manifest-field")
     manifest("path-outside", lambda m: m["parts"][0].update(path="../result.json"), "path")
@@ -457,6 +532,40 @@ def bad():
     return made
 
 
+def reports():
+    """name -> (the bytes of a report on good/scoreboard.ksdb, the lines of `check` with the sources at hand). One fault in all but the first."""
+    db = triaged()
+    first, second = (json.loads(db.files[f"extensions/triage/{name}.json"]) for name in ("first", "second"))
+    made = {"holds": (first, ["report holds ok", "note not-checked /findings/0/evidence/4"])}
+
+    def fault(name, change, code, report=first, shown=None, notes=("not-checked /findings/0/evidence/4",)):
+        changed = json.loads(json.dumps(report))
+        change(changed)
+        made[name] = changed, [f"report {shown or name} wrong", f"error {code}", *(f"note {n}" for n in notes)]
+
+    def evidence(report, n=0):
+        return report["findings"][0]["evidence"][n]
+
+    fault("Capital", lambda r: None, "report-name", shown='"Capital"', notes=())
+    fault("schema-other", lambda r: r.update(schema="kirima-db.triage/2"), "report-schema /schema", notes=())
+    fault("database-other", lambda r: r.update(of="0" * 64), "report-other /of", notes=())
+    fault("cause-other", lambda r: r["findings"][0].update(cause="rtl"), "report-field /findings/0/cause")
+    fault("evidence-empty", lambda r: r["findings"][0].update(evidence=[]), "report-field /findings/0/evidence", notes=())
+    fault("unknown-without-open", lambda r: r["findings"][0].update(cause="unknown"), "report-field /findings/0/open")
+    fault("against-left-out", lambda r: r["findings"][0].pop("against"), "report-field /findings/0/against")
+    fault("person-with-name", lambda r: r.update(by={"kind": "person", "name": "A. Person"}), "report-field /by/name")
+    fault("ref-in-words", lambda r: evidence(r).update(ref="messages#1"), "ref-unknown /findings/0/evidence/0")
+    fault("record-made-up", lambda r: evidence(r).update(ref={"record": "messages#9"}), "ref-missing /findings/0/evidence/0")
+    fault("quote-left-out", lambda r: evidence(r).pop("quote"), "quote-missing /findings/0/evidence/0")
+    fault("quote-made-up", lambda r: evidence(r)["quote"].update(text="f0 + 20: expected 110, got 000"), "quote-wrong /findings/0/evidence/0")
+    fault("line-next", lambda r: evidence(r, 3)["ref"]["source"].update(line=4), "quote-wrong /findings/0/evidence/3")
+    fault("confirmed-by-word", lambda r: r["answers"][0].update(evidence=[evidence(first)]), "answer-unproven /answers/0", second, notes=())
+    fault("finding-made-up", lambda r: r["answers"][0].update(finding="first#2"), "ref-missing /answers/0/finding", second, notes=("not-checked /answers/0/evidence/0",))
+    raw = {name: ((json.dumps(report, ensure_ascii=False, indent=1) + "\n").encode(), lines) for name, (report, lines) in made.items()}
+    raw["not-json"] = raw["holds"][0].replace(b'"by": {', b'"by": ', 1), ["report not-json wrong", "error report-json"]
+    return raw
+
+
 def archive(folder, path, extra=(), folders=False, way=zipfile.ZIP_STORED):
     files = {}
     for root, _, names in os.walk(folder):
@@ -478,7 +587,7 @@ def make(root):
         with open(os.path.join(root, folder, name + ".expected"), "w", encoding="utf-8", newline="\n") as file:
             file.write("\n".join(lines) + "\n")
 
-    for folder in ("good", "bad"):
+    for folder in ("good", "bad", "triage"):
         shutil.rmtree(os.path.join(root, folder), ignore_errors=True)
         os.makedirs(os.path.join(root, folder))
     good = {
@@ -489,13 +598,15 @@ def make(root):
         "deposit": (deposit(), "complete", ()),
         "paused": (paused(), "complete", ()),
         "uvm": (uvm(), "complete", ()),
+        "scoreboard": (triaged(), "complete", ()),
+        "scoreboard-fixed": (scoreboard("adder_fixed"), "complete", ()),
         "summary": (summary(), "complete", ()),
         "axes": (axes(), "complete", [f"kind-unknown {s}" for s in ("steps", "samples", "points", "events", "sweep", "untimed")]),
         "newer": (newer(), "complete", ("feature-append signed-manifest", "feature-optional thumbnails", "role-unknown preview",
                                         "kind-unknown races", "kind-version forces", "line-unknown forces", "field-undeclared forces",
                                         "ref-unknown links", "ref-missing links", "value-unknown links", "file-unlisted other/readme.txt")),
-        "slips": (slips(), "complete", ("span-unknown waves", "value-unknown attempts", "ref-missing transactions", "value-unknown links",
-                                        "ref-missing links", "ref-unknown links")),
+        "slips": (slips(), "complete", ("span-unknown waves", "value-unknown attempts", "value-unknown messages", "ref-missing transactions",
+                                        "value-unknown links", "ref-missing links", "ref-unknown links")),
         "interrupted": (interrupted(), "incomplete", ("not-closed manifest", "cut-line attempts")),
         "opened": (opened(), "incomplete", ("not-closed manifest",)),
     }
@@ -513,6 +624,10 @@ def make(root):
     say("bad", "archive-outside", ["open refused archive"])
     archive(os.path.join(root, "good", "summary.ksdb"), os.path.join(root, "bad", "archive-bzip2.ksdb"), way=zipfile.ZIP_BZIP2)
     say("bad", "archive-bzip2", ["open refused archive"])
+    for name, (raw, lines) in reports().items():
+        with open(os.path.join(root, "triage", name + ".json"), "wb") as file:
+            file.write(raw)
+        say("triage", name, lines)
 
 
 if __name__ == "__main__":

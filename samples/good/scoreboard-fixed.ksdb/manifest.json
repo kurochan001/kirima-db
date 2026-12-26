@@ -1,0 +1,76 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "all",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 610,
+   "sha256": "e4bdf924cf89348f2f0cccced3d0efe04d89729fe9be3bab41b882b72134e996"
+  },
+  {
+   "id": "messages",
+   "role": "stream",
+   "path": "events/messages.jsonl",
+   "bytes": 1201,
+   "sha256": "63294fe25945cfff01dd40316eca892973b5833de78d722a77b479cdbf134a94"
+  },
+  {
+   "id": "items",
+   "role": "stream",
+   "path": "events/items.jsonl",
+   "bytes": 1172,
+   "sha256": "a3c12e6770da31692e44c8c776f5b88e2a9d975d1bb09ed8a2945061a05824a8"
+  }
+ ],
+ "streams": [
+  {
+   "id": "messages",
+   "kind": "message",
+   "version": 1,
+   "axis": "sim",
+   "part": "messages",
+   "records": 3,
+   "kept": "all"
+  },
+  {
+   "id": "items",
+   "kind": "uvm.transaction",
+   "version": 1,
+   "axis": "sim",
+   "part": "items",
+   "records": 4,
+   "kept": "all"
+  }
+ ],
+ "sources": {
+  "files": [
+   {
+    "file": "adder_fixed.sv",
+    "sha256": "f6673c7bb8c43d30e48ec08e55c92f68f0e99bdeabf2409c712c484aa07e5f42"
+   },
+   {
+    "file": "adder_tb.sv",
+    "sha256": "b82f1b0309001ce53b67d5ce7e98312481b31a68f50160a6da94ae713293c0a6"
+   }
+  ]
+ }
+}

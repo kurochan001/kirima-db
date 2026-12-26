@@ -12,7 +12,8 @@
 | --- | --- |
 | `tools/read_ksdb.py` でデータベースを読む | Python 3.11 以降。ほかには何も要らない |
 | `tools/reader_cpp/ksdb_dump.cpp` で読む | C++20 のコンパイラと zlib |
-| 試験を動かす | 上の両方 |
+| `tools/triage_ksdb.py` で失敗をトリアージする | Python 3.11 以降。ほかには何も要らない |
+| 試験を動かす | Python のほかに、C++20 のコンパイラと zlib |
 | 波形を見る | Surfer や GTKWave など、手元のビューア。このリポジトリーにはない |
 
 実行データベースを書くプログラムは、まだありません。[計画](notes/m0-proposal.ja.md#次に行うこと)の M1 が、今あるファイルから作ります。それまでは、`samples/good` に読めるデータベースがあり、[下のスクリプト](#小さなデータベースを書く)で小さなものを書けます。
@@ -47,6 +48,7 @@ record forces#0 at="300" to="380" object=signal["tb","dut","gnt"] data={"action"
 | `note <code> <where>` | 読むのを妨げないこと |
 | `part <id> <role> <state>` | ファイル 1 つ。状態は `ok`、`unreadable`、ほかの場所にあるファイルなら `external` |
 | `span <part> <axis> from=… to=…` | 波形を、いつからいつまで記録したか。両端も入る |
+| `revision …`、`source "<file>" <digest>` | ソースのどの版が実行されたか。データベースに書いてあるときに出る |
 | `stream <id> <kind> <n> records, kept <kept>` | ログ 1 つ。`kept some` は、書き手が一部の事象を省いたことを示す |
 | `record <id>#<n> …` | 事象 1 つ。時刻、対象、データ |
 
@@ -79,6 +81,8 @@ c++ -std=c++20 -O2 tools/reader_cpp/ksdb_dump.cpp -lz -o ksdb_dump
 5. ログ `counts` から、実行全体でのアサーションの様子が分かります。成功が 18 回、空虚な成功が 84 回、無効が 2 回です。失敗したのは、force の間に動いていた 2 つだけです。
 
 波形だけでは、`gnt` が 0 であることは分かっても、force がそうしていることは分かりません。
+
+`python3 tools/triage_ksdb.py brief samples/good/assert-force.ksdb` は、この 5 つを、記録ごとの `source` も付けて 1 ページにまとめます。AI がそこから先をどう進めるかは、[AI によるトリアージ](AI_TRIAGE.ja.md)にあります。
 
 ## ファイルを直接見る
 
@@ -281,14 +285,14 @@ unzip one.ksdb -d back.ksdb
 ## 試験を動かす
 
 ```sh
-python3 -m unittest tests/test_samples.py
+python3 -m unittest tests/test_samples.py tests/test_triage.py
 ```
 
-試験は、見本を作り直してリポジトリーのものと比べ、それぞれを 2 つの読み手で読み、文書が見本について述べたことを確かめます。続けて、少しずつ変えたデータベースで 2 つの読み手を比べます。次の変数で変えられます。
+試験は、見本を作り直してリポジトリーのものと比べ、それぞれを 2 つの読み手で読み、文書が見本について述べたことを確かめます。続けて、少しずつ変えたデータベースで 2 つの読み手を比べます。`tests/test_triage.py` は、`tools/triage_ksdb.py` とトリアージの報告について同じことをします。コンパイラは要りません。次の変数で変えられます。
 
 | 変数 | 意味 |
 | --- | --- |
-| `KSDB_CHANGES` | 変えたデータベースの数。なければ 3,000。試験全体で、3,000 個なら 17 秒、30,000 個なら 133 秒（[最後の節](#2-つの読み手の限界)のマシンで） |
+| `KSDB_CHANGES` | 変えたデータベースの数。なければ 3,000。試験全体で、3,000 個なら 29 秒、30,000 個なら 149 秒（[最後の節](#2-つの読み手の限界)のマシンで）。`tests/test_triage.py` は、この数の 10 分の 1 を使う |
 | `KSDB_SEED` | 変え方。なければ 1。数を変えると、別のデータベースになる |
 | `KSDB_COUNTS` | 値があれば、それぞれの答えが何回出たかを表示する |
 | `CXX` | C++ コンパイラ。なければ `c++` |

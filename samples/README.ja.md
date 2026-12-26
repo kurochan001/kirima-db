@@ -4,7 +4,7 @@
 
 小さな実行データベースです。それぞれが 1 つのことを示します。`<name>.ksdb` の横に `<name>.expected` があります。良い見本では、読み手が出すべき行のすべてです。悪い見本では、`open`、`error`、`note` で始まる行です。どれも `tools/make_samples.py` が作り、出すべき行は、読み手からではなく自分の値から書きます。試験は、見本を作り直して比べます。
 
-[良い見本](#良い見本) · [悪い見本](#悪い見本) · [もとの素材](#もとの素材)
+[良い見本](#良い見本) · [悪い見本](#悪い見本) · [トリアージの報告](#トリアージの報告) · [もとの素材](#もとの素材)
 
 ## 良い見本
 
@@ -19,12 +19,14 @@
 | `deposit` | 信号に値を与えて保たない `deposit`。記録に `to` はない。値は作り物 | `complete` |
 | `paused` | `$dumpoff` が 40、`$dumpon` が 70 の波形と、`recorded` が示す 2 つの区間。値は作り物 | `complete` |
 | `uvm` | UVM 2020.3.1 が記録した 6 つのトランザクション。親があり、ログは gzip | `complete` |
+| `scoreboard` | UVM のスコアボードが誤った和を 2 つ見つけた、kirimasim 0.7.3 の実行。結果にはエラーがなく、メッセージのログには 2 件ともある。ソースのダイジェスト、印字されたログとその行へのリンク、横に置いたトリアージの報告 2 つもある | `complete` |
+| `scoreboard-fixed` | 設計を直した、同じテスト。エラーのメッセージはない。`scoreboard` の 2 つ目の報告が、この実行を挙げている | `complete` |
 | `summary` | `keep` が `summary`。結果と、共有の置き場所にある設計情報 | `complete` |
 | `one-file` | `assert-force` を 1 つの ZIP にしたもの | `complete` |
 | `one-file-folders` | `summary` を 1 つの ZIP にしたもの。`zip -r` が作るような、フォルダーの項目もある | `complete` |
 | `axes` | すべての種類の軸、軸の対応、扱いに注意の要る名前。値は作り物 | `complete` |
 | `newer` | 後のプログラムが書きうるもの。今の読み手が知らない機能、役割、種類、行、項目、リンク。注記が 11 個 | `complete` |
-| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果と確かさ、何も指さない親と 2 つのポインター、区間のない波形。注記が 6 個 | `complete` |
+| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果、重大度、確かさ、何も指さない親、2 つのポインター、行、区間のない波形。注記が 7 個 | `complete` |
 | `opened` | 書き手が動き始めたところ。1 つのログには見出しだけがあり、もう 1 つにはまだ何もない | `incomplete` |
 | `interrupted` | 書き手が行の途中で止まった | `incomplete` |
 
@@ -45,6 +47,7 @@
 | `field-wrong` | `bytes` が文字列 | `refused` | `manifest-field` |
 | `axis-unknown` | ログが、存在しない軸を指す | `refused` | `manifest-field` |
 | `part-without-stream` | ログが `parts` にあり、どのログの項目も指していない | `refused` | `manifest-field` |
+| `source-twice` | `sources` に同じファイルが 2 回あり、ダイジェストが違う | `refused` | `manifest-field` |
 | `map-without-point` | サンプルからティックへの対応が、どちらの値かを示していない | `refused` | `manifest-field` |
 | `path-outside` | 部品のパスが `../result.json` | `refused` | `path` |
 | `path-absolute` | 部品のパスが `/tmp/result.json` | `refused` | `path` |
@@ -72,9 +75,37 @@
 | `log-records-differ` | 台帳は記録を 3 つと数えるが、2 つしかない | `incomplete` | `log-end attempts:5` |
 | `log-after-end` | 最後の行の後ろに、もう 1 行ある | `incomplete` | `log-end attempts:6` |
 
+## トリアージの報告
+
+`triage/` には、見本 `scoreboard` についての[報告](../docs/spec/TRIAGE.ja.md)があります。最初のもののほかは、誤りを 1 つずつ入れてあります。`<name>.json` の横の `<name>.expected` は、次のコマンドが出す行です。
+
+```sh
+python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
+```
+
+| 報告 | 誤り | 答え | 符号 |
+| --- | --- | --- | --- |
+| `holds` | なし。見本の最初の報告と同じもの | `ok` | |
+| `Capital` | 名前が大文字で始まる | `wrong` | `report-name` |
+| `not-json` | 括弧が 1 つない | `wrong` | `report-json` |
+| `schema-other` | スキーマが `kirima-db.triage/2` | `wrong` | `report-schema /schema` |
+| `database-other` | 別のデータベースについての報告 | `wrong` | `report-other /of` |
+| `person-with-name` | 人が書いた報告に、名前がある | `wrong` | `report-field /by/name` |
+| `cause-other` | 原因が、5 つのどれでもない `rtl` | `wrong` | `report-field /findings/0/cause` |
+| `evidence-empty` | 所見に根拠がない | `wrong` | `report-field /findings/0/evidence` |
+| `against-left-out` | 合わないことがあったかどうかを書いていない | `wrong` | `report-field /findings/0/against` |
+| `unknown-without-open` | 原因が分からないのに、足りないものを書いていない | `wrong` | `report-field /findings/0/open` |
+| `ref-in-words` | 記録を、参照の形で書いていない | `wrong` | `ref-unknown /findings/0/evidence/0` |
+| `record-made-up` | 存在しない記録を挙げている | `wrong` | `ref-missing /findings/0/evidence/0` |
+| `quote-left-out` | 根拠に引用がない | `wrong` | `quote-missing /findings/0/evidence/0` |
+| `quote-made-up` | 引用が、記録にあるものと違う | `wrong` | `quote-wrong /findings/0/evidence/0` |
+| `line-next` | ソースの行が 1 つ上になっている | `wrong` | `quote-wrong /findings/0/evidence/3` |
+| `confirmed-by-word` | AI が、それを示す実行を挙げずに所見を確定した | `wrong` | `answer-unproven /answers/0` |
+| `finding-made-up` | 存在しない所見に答えている | `wrong` | `ref-missing /answers/0/finding` |
+
 ## もとの素材
 
-`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。
+`material/` には、kirimasim 0.7.3 が書いたものがあります。もとのソースは、このリポジトリーのために書いたものです。ここの `.jsonl` は試作の記録器の形で、この形式ではありません。名前が `adder` で始まるものは、コミット `da17b645` と UVM 2020.3.1 で採りました。
 
 | ファイル | もとにしたもの | 使う見本 |
 | --- | --- | --- |
@@ -83,3 +114,6 @@
 | `antecedent.sv`、`antecedent.vcd`、`antecedent.jsonl` | 2 度出して 1 度しか答えのない要求 | `antecedent` |
 | `force_bits.sv`、`force_bits.vcd`、`force_bits.jsonl` | カウンターの一部への force | `force-bits`、`slips` |
 | `uvm.jsonl` | アイテム 5 つのシーケンスを、UVM 2020.3.1 で記録したもの | `uvm` |
+| `adder.sv`、`adder_fixed.sv`、`adder_tb.sv` | 桁上がりを失う加算器、それを直したもの、メッセージとアイテムをファイルに書く UVM のテスト | `scoreboard`、`scoreboard-fixed` |
+| `adder.jsonl`、`adder.result.json`、`adder.stdout.txt`、`adder.vcd` | 最初の加算器でテストを動かしたもの | `scoreboard` |
+| `adder_fixed.jsonl`、`adder_fixed.result.json` | 直した加算器で動かしたもの | `scoreboard-fixed` |

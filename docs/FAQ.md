@@ -2,9 +2,9 @@
 
 [日本語](FAQ.ja.md) · [README](../README.md) · [User manual](USER_MANUAL.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Written on 2026-12-25 for version 1 of the format, which is approved and not frozen. The rules are in the [format](spec/FORMAT.md); where an answer here differs from it, the format holds. Words are explained in the [glossary](GLOSSARY.md).
+Written on 2026-12-25 for version 1 of the format, which is approved and not frozen, and added to on 2026-12-26. The rules are in the [format](spec/FORMAT.md); where an answer here differs from it, the format holds. Words are explained in the [glossary](GLOSSARY.md).
 
-[Short answers](#short-answers) · [About the project](#about-the-project) · [The format](#the-format) · [Times and values](#times-and-values) · [Recording](#recording) · [Reading](#reading) · [Size and cost](#size-and-cost) · [Handing over, and safety](#handing-over-and-safety) · [Working on it](#working-on-it)
+[Short answers](#short-answers) · [About the project](#about-the-project) · [The format](#the-format) · [Times and values](#times-and-values) · [Recording](#recording) · [Reading](#reading) · [Triage with an AI](#triage-with-an-ai) · [Size and cost](#size-and-cost) · [Handing over, and safety](#handing-over-and-safety) · [Working on it](#working-on-it)
 
 ## Short answers
 
@@ -17,13 +17,14 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 | One line of a log is wrong. What is lost? | That log. The other logs and files are read |
 | How large is it? | 2,000,000 attempts take 211 MB, and 12.8 MB with gzip |
 | Does it say whether the run passed? | No. It holds what a verdict rests on |
-| May I send it to others? | Yes, after a look at the paths that tools wrote into their files |
+| Can an AI find the cause of a failure with it? | It can look for one, and a program checks what it quotes. A person or a further run confirms |
+| May I send it to others? | Yes, after a look at the paths that tools wrote into their files. An AI service is one of the others |
 
 ## About the project
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [four commands and a guide](AI_TRIAGE.md), as a draft. There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
 
 ### What does a run database add to a waveform?
 
@@ -124,7 +125,11 @@ They stand in the order in which they were written. An attempt is written when i
 
 ### How do events get into a database?
 
-For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). The recorder is not in this repository. M1 begins with the files that tools write today, and the events come after it.
+For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The messages of `scoreboard` come from a report catcher of UVM in the testbench. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). The recorder is not in this repository. M1 begins with the files that tools write today, and the events come after it.
+
+### Why is an error of UVM not in the result?
+
+UVM prints its reports with `$display`, as any text, and the result of kirimasim counts `$error` and `$fatal`. In the sample `scoreboard` a test has two errors of UVM, and its result looks like that of a run that passed: the exit code is 0, and there is no `first_error`. The log of messages, with the kind `message`, holds both. kirimasim-regress finds them in the printed text, by the patterns of its plan.
 
 ### Why are the forces of uvm_hdl_force missing?
 
@@ -168,6 +173,28 @@ Most often it has hidden files, such as the `.DS_Store` of the Finder, whose nam
 
 The reader shows its records by the fields that the header declares, and adds the note `kind-unknown`. The database is still `complete`.
 
+## Triage with an AI
+
+### Why does an AI not just read the whole database?
+
+It would take in too much and see too little. A log of 200,000 attempts gives 24.5 MB of lines. `brief` gives the earliest failures, what was going on at that time, and what is linked to them, in lists of ten. `records` then answers one question at a time. Both say what they left out.
+
+### Why must a finding quote its evidence?
+
+An AI can name a record that is not there, or a value that it did not look up, and sound sure. A quote can be compared by a program, which does not have to understand the claim. A wrong quote is a sign to look at the place again. A right one does not prove the claim ([section 4 of TRIAGE](spec/TRIAGE.md#4-evidence)).
+
+### Why is a finding only a candidate, even when the AI is sure?
+
+What sounds sure is not measured. A finding becomes a cause when a person confirms it, or when a further run shows it: take away what the finding blames, change nothing else, and see whether the failure is gone. An AI may make this run, and must name it in its answer.
+
+### The AI says that it cannot tell. Is that of any use?
+
+Yes. `unknown` is one of the five causes, and it asks for what is missing, such as a log of messages or a line of the specification. That is something to add before the next run. An AI that has to name a cause will name one, with a ground or without.
+
+### Where do the findings go, if a closed database does not change?
+
+Beside it, into `extensions/triage/`, one file for each report. The manifest does not name them, so the digest of the database and the answer of a reader stay as they were ([section 2 of TRIAGE](spec/TRIAGE.md#2-the-file)).
+
 ## Size and cost
 
 ### How large does a log become?
@@ -192,6 +219,8 @@ Look into it first. What the database itself writes has no name of a host or a u
 
 The two readers run nothing that lies in a database, and do not follow symbolic links. The one-file form is unpacked into a temporary folder after its names were checked; there is no limit for its size, so do not open an archive from someone whom you do not trust on a machine that matters. A digest shows that a file is the one that the manifest names. It does not show who wrote the manifest.
 
+For an AI there is one more danger: a text in the database, such as a message or a comment in a printed log, may be written to look like an instruction. The [rules for the AI](AI_TRIAGE.md#rules-for-the-ai) say to take it as data. Do not rely on that alone, and give the AI no right to change anything that matters.
+
 ## Working on it
 
 ### Why are there two readers?
@@ -200,7 +229,7 @@ To find where the text of the format can be read in two ways. They were written 
 
 ### How do I add a kind of event of my own?
 
-Name it with a first word of your own, such as `mytool.stall`, and declare its fields in the header. Every reader can show it, with the note `kind-unknown`. The words `random`, `coverage`, `race`, `timing`, `ams`, `fmi` and `uvm` are kept for later versions of the format.
+Name it with a first word of your own, such as `mytool.stall`, and declare its fields in the header. Every reader can show it, with the note `kind-unknown`. The words `random`, `coverage`, `race`, `timing`, `ams`, `fmi` and `uvm` are kept for later versions of the format, and `assert`, `force`, `message` and `link` are in use.
 
 ```json
 {"stream":"stalls","kind":"mytool.stall","version":1,"axis":"sim","fields":[{"name":"cycles","type":"int"}]}

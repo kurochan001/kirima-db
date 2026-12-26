@@ -1,0 +1,119 @@
+{
+ "schema": "kirima-db.run/1",
+ "state": "closed",
+ "keep": "failure",
+ "writer": {
+  "name": "make_samples",
+  "version": "1"
+ },
+ "features": {
+  "required": [],
+  "append": [],
+  "optional": []
+ },
+ "axes": [
+  {
+   "id": "sim",
+   "kind": "ticks",
+   "precision": "1ns"
+  }
+ ],
+ "parts": [
+  {
+   "id": "result",
+   "role": "result",
+   "path": "attachments/result.json",
+   "bytes": 604,
+   "sha256": "62168e20f9c0d04743dc24993d8698a8dbe6ff73d6a0c273f46ec4792c794785"
+  },
+  {
+   "id": "messages",
+   "role": "stream",
+   "path": "events/messages.jsonl",
+   "bytes": 1536,
+   "sha256": "505df06938dd2e3acc345a80c6bdf3887f6a053b0596e411de384946194febf0"
+  },
+  {
+   "id": "items",
+   "role": "stream",
+   "path": "events/items.jsonl",
+   "bytes": 1172,
+   "sha256": "526881b0314fbc08203c97bdf9cd0a0ce454898ae40d5671aea184ae9a98690f"
+  },
+  {
+   "id": "waves",
+   "role": "waveform",
+   "path": "waves/adder.vcd",
+   "axis": "sim",
+   "bytes": 1048,
+   "sha256": "67fae456a8ecdd27bb6058ea2d0056cdfab728a28f8f6b43191968284081c8c2"
+  },
+  {
+   "id": "stdout",
+   "role": "log",
+   "path": "attachments/stdout.txt",
+   "bytes": 894,
+   "sha256": "71c1b35e9549ed080fb23b426d2bb25d66d5965eeb5963823190d24b3a3301c0"
+  },
+  {
+   "id": "links",
+   "role": "stream",
+   "path": "links/links.jsonl",
+   "bytes": 507,
+   "sha256": "c0e5083a905d9b977121b5fad4317d5ee9d161f102cc9cfdfbb48a112ac82a7e"
+  }
+ ],
+ "streams": [
+  {
+   "id": "messages",
+   "kind": "message",
+   "version": 1,
+   "axis": "sim",
+   "part": "messages",
+   "records": 5,
+   "kept": "all"
+  },
+  {
+   "id": "items",
+   "kind": "uvm.transaction",
+   "version": 1,
+   "axis": "sim",
+   "part": "items",
+   "records": 4,
+   "kept": "all"
+  },
+  {
+   "id": "links",
+   "kind": "link",
+   "version": 1,
+   "part": "links",
+   "records": 2,
+   "kept": "all"
+  }
+ ],
+ "recorded": [
+  {
+   "part": "waves",
+   "axis": "sim",
+   "from": "0",
+   "to": "80",
+   "scopes": [
+    [
+     "tb"
+    ]
+   ]
+  }
+ ],
+ "sources": {
+  "files": [
+   {
+    "file": "adder.sv",
+    "sha256": "973fa2c5d09e409e499318724887e11bc1423773d06a0a3bb225d95fa0caca8b"
+   },
+   {
+    "file": "adder_tb.sv",
+    "sha256": "b82f1b0309001ce53b67d5ce7e98312481b31a68f50160a6da94ae713293c0a6"
+   }
+  ]
+ }
+}

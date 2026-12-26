@@ -23,12 +23,13 @@ MAX_LINE = 1 << 20
 MAX_DEPTH = 64
 FEATURES = {"required": set(), "append": set(), "optional": set()}
 ROLES = {"stream", "waveform", "design", "result", "coverage", "formal", "log", "attachment"}
-KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "uvm.transaction": 1, "link": 1}
+KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "message": 1, "uvm.transaction": 1, "link": 1}
 RESULTS = {"pass", "vacuous", "fail", "disabled", "killed", "pending"}
 LISTED = {  # the values that sections 7 and 8 give for a member of the data
     "assert.attempt": {"result": RESULTS},
     "assert.count": {"result": RESULTS},
     "force": {"action": {"force", "assign", "deposit"}, "by": {"statement", "vpi", "uvm", "control", "unknown"}},
+    "message": {"severity": {"info", "warning", "error", "fatal"}, "by": {"task", "uvm", "tool", "unknown"}},
     "link": {"relation": {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"},
              "certainty": {"observed", "derived", "candidate"}},
 }
@@ -167,9 +168,12 @@ def good_names(value):
     return isinstance(value, list) and len(value) > 0 and all(isinstance(v, str) and v for v in value)
 
 
+def good_file(value):
+    return isinstance(value, str) and not value.startswith("/") and ".." not in value.split("/")
+
+
 def good_source(value):
-    return (isinstance(value, dict) and isinstance(value.get("file"), str) and not value["file"].startswith("/")
-            and ".." not in value["file"].split("/") and is_int(value.get("line"), 1)
+    return (isinstance(value, dict) and good_file(value.get("file")) and is_int(value.get("line"), 1)
             and ("column" not in value or is_int(value["column"], 1)))
 
 
@@ -193,7 +197,7 @@ TYPES = {
 class Reader:
     def __init__(self, folder):
         self.folder, self.lines, self.errors, self.notes = folder, [], [], []
-        self.records, self.sound, self.values = {}, set(), {}
+        self.records, self.sound, self.values, self.lengths = {}, set(), {}, {}
 
     def error(self, code, where):
         self.errors.append((code, where))
@@ -237,6 +241,12 @@ class Reader:
         need(isinstance(writer, dict) and all(isinstance(writer.get(k), str) and writer[k] for k in ("name", "version")))
         need(all(isinstance(m.get(k), list) and all(isinstance(e, dict) for e in m[k]) for k in ("axes", "parts", "streams")))
         need(all(isinstance(m.get(k, []), list) and all(isinstance(e, dict) for e in m.get(k, [])) for k in ("maps", "recorded")))
+        if "sources" in m:
+            sources = m["sources"]
+            need(isinstance(sources, dict) and isinstance(sources.get("files"), list) and all(isinstance(f, dict) for f in sources["files"]))
+            need("revision" not in sources or isinstance(sources["revision"], str) and sources["revision"])
+            need(all(good_file(f.get("file")) and f["file"] and isinstance(f.get("sha256"), str) and DIGEST.match(f["sha256"]) for f in sources["files"]))
+            need(len({f["file"] for f in sources["files"]}) == len(sources["files"]))
         closed = m["state"] == "closed"
         for part in m["parts"]:
             need(isinstance(part.get("id"), str) and IDENT.match(part["id"]))
@@ -462,6 +472,23 @@ class Reader:
                 return False
         return True
 
+    def text(self, id):
+        """The bytes of a part, taken out of gzip when its name ends in .gz. None when that cannot be done."""
+        try:
+            raw = self.part_bytes(self.parts[id], True)
+            return gunzip(raw) if self.parts[id]["path"].endswith(".gz") else raw
+        except (Fault, EOFError, zlib.error):
+            return None
+
+    def has_line(self, id, number):
+        """Whether a part has a line. Not looked for in a part that is external or could not be read."""
+        if id not in self.sound:
+            return True
+        if id not in self.lengths:
+            raw = self.text(id) or b""
+            self.lengths[id] = raw.count(b"\n") + (raw[-1:] not in (b"", b"\n"))
+        return number <= self.lengths[id]
+
     def problem(self, ref):
         """What is wrong with a reference, as a code of section 10. None when it leads somewhere, or when that cannot be seen from here."""
         if isinstance(ref, dict):
@@ -470,9 +497,12 @@ class Reader:
                 return None if stream in self.records and TICKS.match(n) and int(n) < self.records[stream] else "ref-missing"
             if isinstance(ref.get("part"), str):
                 pointer = ref.get("pointer", "")
-                if not isinstance(pointer, str) or not POINTER.match(pointer):
+                if not isinstance(pointer, str) or not POINTER.match(pointer) or "line" in ref and ("pointer" in ref or not is_int(ref["line"], 1)):
                     return "ref-unknown"
-                return "ref-missing" if ref["part"] not in self.parts or "pointer" in ref and not self.found(ref["part"], pointer) else None
+                if ref["part"] not in self.parts or "pointer" in ref and not self.found(ref["part"], pointer) or \
+                        "line" in ref and not self.has_line(ref["part"], int(ref["line"].text)):
+                    return "ref-missing"
+                return None
             if self.signal(ref) or good_source(ref.get("source")) or \
                     isinstance(ref.get("run"), str) and DIGEST.match(ref["run"]):
                 return None
@@ -524,6 +554,10 @@ class Reader:
         for part in m["parts"]:
             if part["role"] == "waveform" and part["id"] not in {r["part"] for r in spans}:
                 self.note("span-unknown", part["id"])
+        sources = m.get("sources", {"files": []})
+        if "revision" in sources:
+            out.append(f"revision {text_of(sources['revision'])}")
+        out += [f"source {text_of(f['file'])} {f['sha256']}" for f in sources["files"]]
         for s in m["streams"]:
             if KINDS.get(s["kind"]) is None:
                 self.note("kind-unknown", s["id"])

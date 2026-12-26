@@ -8,6 +8,7 @@ SVG ファイルがもとのファイルです。直接編集してください�
 | --- | --- | --- |
 | [overview](overview.ja.svg) | 実行データベースに入るものと、答えられること | [README](../../README.ja.md) |
 | [force-and-failure](force-and-failure.ja.svg) | 失敗した 2 つの試行と、そのとき効いていた force。見本 `assert-force` から | [README](../../README.ja.md)、[ユーザーマニュアル](../USER_MANUAL.ja.md#失敗をたどる) |
+| [ai-triage](ai-triage.ja.svg) | 失敗した実行から、確かめた原因までの 5 つの手順 | [README](../../README.ja.md)、[AI によるトリアージ](../AI_TRIAGE.ja.md#5-つの手順) |
 | [manifest-map](manifest-map.ja.svg) | 台帳の項目が指すもの | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳) |
 | [writer-steps](writer-steps.ja.svg) | open から closed までの 5 つの手順 | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳)、[ユーザーマニュアル](../USER_MANUAL.ja.md#小さなデータベースを書く) |
 | [spans](spans.ja.svg) | 途中で止めた波形が持つもの。見本 `paused` から | [形式の 4 節](../spec/FORMAT.ja.md#4-台帳)、[FAQ](../FAQ.ja.md#40-で-dumpoff-したのになぜ区間は-39-で終わるのですか) |

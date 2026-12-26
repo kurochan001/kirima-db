@@ -1,0 +1,118 @@
+{
+ "schema": "kirima-db.triage/1",
+ "of": "6e82a61c0daa4d865cd3f9d16589849ff82c0e78d6d2d58fdb69878abe4b2b9b",
+ "by": {
+  "kind": "person",
+  "name": "A. Person"
+ },
+ "findings": [
+  {
+   "about": [
+    {
+     "record": "messages#1"
+    },
+    {
+     "record": "messages#2"
+    }
+   ],
+   "cause": "design",
+   "claim": "The adder loses the carry. Its register low has 8 bits, so bit 8 of sum is always 0.",
+   "evidence": [
+    {
+     "ref": {
+      "record": "messages#1"
+     },
+     "quote": {
+      "text": "f0 + 20: expected 110, got 010"
+     }
+    },
+    {
+     "ref": {
+      "part": "stdout",
+      "line": 3
+     },
+     "quote": "ff + ff: expected 1fe, got 0fe"
+    },
+    {
+     "ref": {
+      "source": {
+       "file": "adder.sv",
+       "line": 2
+      }
+     },
+     "quote": "with the carry in bit 8"
+    },
+    {
+     "ref": {
+      "source": {
+       "file": "adder.sv",
+       "line": 5
+      }
+     },
+     "quote": "low <= a + b"
+    },
+    {
+     "ref": {
+      "signal": [
+       "tb",
+       "dut",
+       "sum"
+      ],
+      "axis": "sim",
+      "at": "60",
+      "point": "end"
+     },
+     "quote": "000010000"
+    }
+   ],
+   "against": [],
+   "open": [],
+   "next": "Run again with a register of 9 bits. Both errors should be gone."
+  },
+  {
+   "about": [
+    {
+     "record": "messages#1"
+    },
+    {
+     "record": "messages#2"
+    }
+   ],
+   "cause": "testbench",
+   "claim": "The driver reads sum before the design has worked it out.",
+   "evidence": [
+    {
+     "ref": {
+      "source": {
+       "file": "adder_tb.sv",
+       "line": 73
+      }
+     },
+     "quote": "req.sum = v.sum"
+    }
+   ],
+   "against": [
+    {
+     "ref": {
+      "record": "items#1"
+     },
+     "quote": {
+      "attributes": [
+       {
+        "value": "7f"
+       },
+       {
+        "value": "01"
+       },
+       {
+        "value": "080"
+       }
+      ]
+     }
+    }
+   ],
+   "open": [],
+   "next": "Read sum one clock later. If this is the cause, both errors go away without a change of the design."
+  }
+ ]
+}

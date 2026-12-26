@@ -1,0 +1,27 @@
+UVM_INFO @ 0: reporter [RNTST] Running test test...
+UVM_ERROR adder_tb.sv(87) @ 60: uvm_test_top.scb [SCB] f0 + 20: expected 110, got 010
+UVM_ERROR adder_tb.sv(87) @ 80: uvm_test_top.scb [SCB] ff + ff: expected 1fe, got 0fe
+UVM_INFO uvm/base/uvm_report_catcher.svh(720) @ 80: reporter [UVM/REPORT/CATCHER] 
+--- UVM Report catcher Summary ---
+
+
+Number of demoted UVM_FATAL reports  :    0
+Number of demoted UVM_ERROR reports  :    0
+Number of demoted UVM_WARNING reports:    0
+Number of caught UVM_FATAL reports   :    0
+Number of caught UVM_ERROR reports   :    0
+Number of caught UVM_WARNING reports :    0
+
+UVM_INFO uvm/base/uvm_report_server.svh(1009) @ 80: reporter [UVM/REPORT/SERVER] 
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    2
+UVM_WARNING :    0
+UVM_ERROR :    2
+UVM_FATAL :    0
+** Report counts by id
+[RNTST]     1
+[SCB]     2
+[UVM/REPORT/CATCHER]     1
+

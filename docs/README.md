@@ -8,6 +8,7 @@ Choose by what you want to know. Where a document and the [format](spec/FORMAT.m
 | --- | --- | --- |
 | What a run database is, and what it is good for | [README](../README.md) | [FAQ: what it adds to a waveform](FAQ.md#what-does-a-run-database-add-to-a-waveform) |
 | How to read one | [User manual: read a database](USER_MANUAL.md#read-a-database) | [Follow a failure](USER_MANUAL.md#follow-a-failure) |
+| How an AI finds the cause of a failure | [Triage with an AI](AI_TRIAGE.md) | [TRIAGE: the report](spec/TRIAGE.md) |
 | How to read one from a program | [User manual: read it from your own program](USER_MANUAL.md#read-it-from-your-own-program) | [Format](spec/FORMAT.md) |
 | How to write one | [User manual: write a small database](USER_MANUAL.md#write-a-small-database) | [Format, sections 4 and 6](spec/FORMAT.md#4-the-manifest) |
 | What a code of the reader means | [Format, section 10](spec/FORMAT.md#10-what-a-reader-says) | [User manual: when something is wrong](USER_MANUAL.md#when-something-is-wrong), and the [sample](../samples/README.md#bad) with that code |
@@ -20,6 +21,8 @@ Choose by what you want to know. Where a document and the [format](spec/FORMAT.m
 
 - [Format](spec/FORMAT.md): the rules. It is approved and not frozen.
 - [User manual](USER_MANUAL.md): how to read, write, pack and check a database.
+- [Triage with an AI](AI_TRIAGE.md): the steps from a failed run to a confirmed cause, and the rules for the AI.
+- [Report of triage](spec/TRIAGE.md): what a report holds, and what the check says of it. It is a draft.
 - [FAQ](FAQ.md) and [glossary](GLOSSARY.md): questions with answers, and the words.
 - [Samples](../samples/README.md): what each of the small databases shows.
 - [Figures](diagrams/README.md): the SVG files and where they are used.
@@ -30,3 +33,4 @@ The files in `notes/` are proposals and records with a date. They are not change
 
 - [M0 proposal](notes/m0-proposal.md): the seven choices of the format, what was tried, and what to measure before the freeze.
 - [Review of 2026-12-25](notes/review-2026-12-25.md): what was found and corrected, and six questions about the format with their answers.
+- [Triage by an AI, 2026-12-26](notes/ai-triage-2026-12-26.md): what was missing, what was added, what was left out, and four questions.
