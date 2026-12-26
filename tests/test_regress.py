@@ -8,14 +8,13 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 import unittest.mock
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(HERE, "src"), os.path.join(HERE, "tests")]
 from kirima_db import make, reader, regress  # noqa: E402
-from test_make import MATERIAL, digest, raw_of, result, summary  # noqa: E402
+from test_make import MATERIAL, digest, raw_of, result, summary, work  # noqa: E402
 from test_samples import CHANGES, ENVIRONMENT, PROGRAM, SEED, second  # noqa: E402
 
 START = "kirimasim: info: kirimasim 0.7.4 (commit 0) seed=0 args: tb.sv\n"
@@ -28,11 +27,7 @@ class Regress(unittest.TestCase):
     """A regression is put together from its lines and files. `then` is where it took place, which is not where it lies."""
 
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        self.addCleanup(os.chdir, os.getcwd())
-        self.work, self.then, self.rows = temporary.name, "/then/out", []
-        os.chdir(self.work)
+        self.work, self.then, self.rows = work(self), "/then/out", []
 
     def write(self, name, content):
         os.makedirs(os.path.dirname(name) or ".", exist_ok=True)

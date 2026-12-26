@@ -65,13 +65,21 @@ def numbers(value):
     return reader.parse(json.dumps(value).encode())
 
 
+def work(case):
+    """A folder for a test, which works in it. It has two paths on every system, as the folder for temporary files has them on macOS."""
+    temporary = tempfile.TemporaryDirectory()
+    case.addCleanup(temporary.cleanup)
+    case.addCleanup(os.chdir, os.getcwd())
+    folder = os.path.join(temporary.name, "work")
+    os.mkdir(os.path.join(temporary.name, "real"))
+    os.symlink("real", folder)
+    os.chdir(folder)
+    return folder
+
+
 class Make(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        self.work = temporary.name
-        self.addCleanup(os.chdir, os.getcwd())
-        os.chdir(self.work)
+        self.work = work(self)
 
     def put(self, name, content):
         with open(name, "wb") as file:

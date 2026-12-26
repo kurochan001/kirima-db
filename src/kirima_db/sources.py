@@ -29,8 +29,12 @@ def files_of(paths):
 
 
 def name_of(path, root):
-    """The name of a file, seen from a folder, with / between the folders. A UnicodeError when it has no name in UTF-8."""
+    """The name of a file, seen from a folder, with / between the folders. A folder may have two paths, as /var and /private/var of macOS,
+    so what does not lie below it by its path may still do so by the place that the path leads to. A UnicodeError when it has no name in UTF-8."""
     name = os.path.relpath(os.path.abspath(path), os.path.abspath(root)).replace(os.sep, "/")
+    if name.split("/")[0] == "..":
+        real = os.path.relpath(os.path.realpath(path), os.path.realpath(root)).replace(os.sep, "/")
+        name = name if real.split("/")[0] == ".." else real
     name.encode("utf-8")
     return name
 
