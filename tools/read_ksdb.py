@@ -5,7 +5,9 @@
 A reader for checking the format, with the standard library only. The other one,
 reader_cpp/ksdb_dump.cpp, was written from the same text and prints the same lines.
 """
+import contextlib
 import hashlib
+import io
 import json
 import math
 import os
@@ -148,8 +150,8 @@ def gunzip(raw):
     return b"".join(out)
 
 
-def leads(value, pointer):
-    """Whether a pointer of RFC 6901 leads to something in a JSON value."""
+def follow(value, pointer):
+    """What a pointer of RFC 6901 leads to in a JSON value. A LookupError when it leads to nothing."""
     for name in pointer.split("/")[1:]:
         name = name.replace("~1", "/").replace("~0", "~")
         if isinstance(value, dict) and name in value:
@@ -157,8 +159,8 @@ def leads(value, pointer):
         elif isinstance(value, list) and TICKS.match(name) and int(name) < len(value):
             value = value[int(name)]
         else:
-            return False
-    return True
+            raise LookupError(pointer)
+    return value
 
 
 def good_names(value):
@@ -325,6 +327,8 @@ class Reader:
 
     # -- a log ----------------------------------------------------------------
     def log(self, stream, raw):
+        """Each record of a log, with the objects that are known by then. A Fault may come after some
+        of them: the log is then unreadable as a whole, and what was given before counts for nothing."""
         path = self.parts[stream["part"]]["path"]
         if path.endswith(".gz"):
             try:
@@ -332,17 +336,20 @@ class Reader:
             except (EOFError, zlib.error):
                 raise Fault("log-gzip") from None
         name = stream["id"]
-        whole, _, rest = raw.rpartition(b"\n")
-        lines = whole.split(b"\n") if raw.count(b"\n") else []
         kind, listed = self.axes.get(stream.get("axis")), LISTED.get(stream["kind"], {}).items()
-        fields, objects, records, ended = None, {}, [], False
-        for number, line in enumerate(lines, 1):
+        fields, objects, ended, cut, parents = None, {}, False, False, []
+        number = count = 0
+        for line in io.BytesIO(raw):
+            if not line.endswith(b"\n"):  # the last one
+                cut = True
+                break
+            number += 1
             if ended:
                 raise Fault("log-end", number)
             try:
-                if len(line) > MAX_LINE:
+                if len(line) - 1 > MAX_LINE:
                     raise ValueError("too long")
-                v = parse(line)
+                v = parse(line[:-1])
                 if not isinstance(v, dict):
                     raise ValueError("no object")
             except ValueError:
@@ -350,7 +357,11 @@ class Reader:
             if number == 1:
                 fields = self.header(stream, v)
             elif "n" in v:
-                records.append(self.record(name, v, kind, fields, listed, objects, len(records), number))
+                self.record(name, v, kind, fields, listed, objects, count, number)
+                count += 1
+                if stream["kind"] == "uvm.transaction" and "parent" in v.get("data", {}):
+                    parents.append(v["data"]["parent"])
+                yield v, objects
             elif "def" in v:
                 if not (is_int(v["def"]) and int(v["def"].text) == len(objects) and isinstance(v.get("type"), str) and IDENT.match(v["type"])
                         and good_names(v.get("path")) and ("source" not in v or good_source(v["source"]))
@@ -358,24 +369,21 @@ class Reader:
                     raise Fault("log-object", number)
                 objects[len(objects)] = v
             elif "end" in v:
-                if not is_int(v["end"]) or int(v["end"].text) != len(records):
+                if not is_int(v["end"]) or int(v["end"].text) != count:
                     raise Fault("log-end", number)
                 ended = True
             else:
                 self.note("line-unknown", name)
-        if rest:
+        if cut:
             if self.closed:
-                raise Fault("log-end", len(lines) + 1)
+                raise Fault("log-end", number + 1)
             self.note("cut-line", name)
         if self.closed and not ended:
-            raise Fault("log-header" if not lines else "log-end", len(lines) + 1)
-        if self.closed and int(stream["records"].text) != len(records):
-            raise Fault("log-end", len(lines))
-        if stream["kind"] == "uvm.transaction":  # a parent may be written after its children
-            parents = [r["data"]["parent"] for r in records if "parent" in r.get("data", {})]
-            if not all(is_int(p) and int(p.text) < len(records) for p in parents):
-                self.note("ref-missing", name)
-        return objects, records
+            raise Fault("log-header" if number == 0 else "log-end", number + 1)
+        if self.closed and int(stream["records"].text) != count:
+            raise Fault("log-end", number)
+        if not all(is_int(p) and int(p.text) < count for p in parents):  # now that all are there: a parent may end after its children
+            self.note("ref-missing", name)
 
     def header(self, stream, v):
         ok = v.get("stream") == stream["id"] and v.get("kind") == stream["kind"] and v.get("axis") == stream.get("axis")
@@ -425,7 +433,6 @@ class Reader:
         for key, values in listed:
             if key in data and not (isinstance(data[key], str) and data[key] in values):
                 self.note("value-unknown", name)
-        return v
 
     # -- links ----------------------------------------------------------------
     def signal(self, ref):
@@ -437,37 +444,52 @@ class Reader:
         point = ref.get("point") in POINTS if "point" in ref else kind != "ticks"
         return kind is not None and time_key(kind, ref.get("at")) is not None and point
 
-    def found(self, id, pointer):
-        """Whether a pointer leads to something in a part. Not looked for in a part that is external or could not be read."""
-        if id not in self.sound:
-            return True
+    def at(self, id, pointer):
+        """What a pointer leads to in a part. A LookupError when it leads to nothing, also when the part is no JSON."""
         if id not in self.values:
             try:
                 self.values[id] = [parse(self.part_bytes(self.parts[id], True))]
             except (Fault, ValueError):  # no JSON
                 self.values[id] = []
-        return any(leads(value, pointer) for value in self.values[id])
+        return follow(self.values[id][0], pointer)
 
-    def reference(self, name, ref):
+    def found(self, id, pointer):
+        """Whether a pointer leads to something in a part. Not looked for in a part that is external or could not be read."""
+        if id in self.sound:
+            try:
+                self.at(id, pointer)
+            except LookupError:
+                return False
+        return True
+
+    def problem(self, ref):
+        """What is wrong with a reference, as a code of section 10. None when it leads somewhere, or when that cannot be seen from here."""
         if isinstance(ref, dict):
             if isinstance(ref.get("record"), str):
                 stream, _, n = ref["record"].partition("#")
-                if stream not in self.records or not TICKS.match(n) or int(n) >= self.records[stream]:
-                    self.note("ref-missing", name)
-                return
+                return None if stream in self.records and TICKS.match(n) and int(n) < self.records[stream] else "ref-missing"
             if isinstance(ref.get("part"), str):
                 pointer = ref.get("pointer", "")
                 if not isinstance(pointer, str) or not POINTER.match(pointer):
-                    self.note("ref-unknown", name)
-                elif ref["part"] not in self.parts or "pointer" in ref and not self.found(ref["part"], pointer):
-                    self.note("ref-missing", name)
-                return
+                    return "ref-unknown"
+                return "ref-missing" if ref["part"] not in self.parts or "pointer" in ref and not self.found(ref["part"], pointer) else None
             if self.signal(ref) or good_source(ref.get("source")) or \
                     isinstance(ref.get("run"), str) and DIGEST.match(ref["run"]):
-                return
-        self.note("ref-unknown", name)
+                return None
+        return "ref-unknown"
 
     # -- all ------------------------------------------------------------------
+    def take(self, stream, record, objects):
+        """What read() keeps of a record: the line that is printed for it. None leaves it out."""
+        line = f"record {stream['id']}#{record['n'].text}"
+        for key in ("at", "to", "told", "region", "order"):
+            if key in record:
+                line += f" {key}={text_of(record[key])}"
+        if "object" in record:
+            o = objects[int(record["object"].text)]
+            line += f" object={o['type']}{text_of(o['path'])}{text_of(o['range']) if 'range' in o else ''}"
+        return line + " data=" + text_of(record.get("data", {}))
+
     def read(self):
         try:
             self.manifest()
@@ -510,51 +532,60 @@ class Reader:
             if s["part"] not in raw:
                 out.append(f"stream {s['id']} {s['kind']} unreadable")
                 continue
+            count, kept, ends = 0, [], []
             try:
-                objects, records = self.log(s, raw[s["part"]])
+                for record, objects in self.log(s, raw[s["part"]]):
+                    count += 1
+                    if (one := self.take(s, record, objects)) is not None:
+                        kept.append(one)
+                    if s["kind"] == "link":
+                        ends.append((s["id"], record))
             except Fault as fault:
                 self.error(fault.code, s["id"] + (f":{fault.line}" if fault.line else ""))
                 out.append(f"stream {s['id']} {s['kind']} unreadable")
                 continue
-            self.records[s["id"]] = len(records)
-            out.append(f"stream {s['id']} {s['kind']} {len(records)} records, kept {s['kept']}")
-            for r in records:
-                line = f"record {s['id']}#{r['n'].text}"
-                for key in ("at", "to", "told", "region", "order"):
-                    if key in r:
-                        line += f" {key}={text_of(r[key])}"
-                if "object" in r:
-                    o = objects[int(r["object"].text)]
-                    line += f" object={o['type']}{text_of(o['path'])}{text_of(o['range']) if 'range' in o else ''}"
-                out.append(line + " data=" + text_of(r.get("data", {})))
-                if s["kind"] == "link":
-                    links.append((s["id"], r))
+            self.records[s["id"]] = count
+            out.append(f"stream {s['id']} {s['kind']} {count} records, kept {s['kept']}")
+            out += kept
+            links += ends
         for name, r in links:
             for key in ("from", "to"):
-                self.reference(name, r.get("data", {}).get(key))
+                if code := self.problem(r.get("data", {}).get(key)):
+                    self.note(code, name)
         state = "complete" if self.closed and not self.errors else "incomplete"
         return [f"open {state}"] + [f"error {c} {w}" for c, w in sorted(self.errors)] + \
             [f"note {c} {w}" for c, w in sorted(self.notes, key=lambda n: (n[0], n[1].encode()))] + out
 
 
+def unpack(path, folder):
+    """Whether the one-file form could be unpacked into a folder."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            files = [i for i in archive.infolist() if not i.filename.endswith("/")]  # a folder needs no entry
+            names = [i.filename for i in files]
+            if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names) or \
+                    any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in files):
+                return False
+            archive.extractall(folder, files)
+    except Exception:  # each way of compression raises errors of its own for damaged data
+        return False
+    return True
+
+
+@contextlib.contextmanager
+def folder_of(path):
+    """The folder of a database, for as long as it is read. For the one-file form, a temporary one, or None."""
+    if not os.path.isfile(path):
+        yield path
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        yield folder if unpack(path, folder) else None
+
+
 def read(path):
     """The lines for a database: a folder, or a file (a ZIP archive of one)."""
-    if os.path.isdir(path):
-        return Reader(path).read()
-    if not os.path.isfile(path):
-        return ["open refused manifest-missing"]
-    with tempfile.TemporaryDirectory() as folder:
-        try:
-            with zipfile.ZipFile(path) as archive:
-                files = [i for i in archive.infolist() if not i.filename.endswith("/")]  # a folder needs no entry
-                names = [i.filename for i in files]
-                if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names) or \
-                        any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in files):
-                    return ["open refused archive"]
-                archive.extractall(folder, files)
-        except Exception:  # each way of compression raises errors of its own for damaged data
-            return ["open refused archive"]
-        return Reader(folder).read()
+    with folder_of(path) as folder:
+        return Reader(folder).read() if folder else ["open refused archive"]
 
 
 if __name__ == "__main__":

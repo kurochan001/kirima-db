@@ -299,11 +299,11 @@ To change the samples, change `tools/make_samples.py` and run `python3 tools/mak
 
 ## Limits of the two readers
 
-The readers are there to check the format. They keep all records in memory, and are not made for speed. Measured on 2026-12-25 on a virtual machine with two cores (Xeon, 2.3 GHz; Ubuntu 24.04.5, Python 3.13.18, GCC 13.3 with `-O2`):
+The readers are there to check the format, and are not made for speed. The one in C++ keeps all records in memory, and the one in Python the lines that it prints. Measured on 2026-12-25 and 2026-12-26 on a virtual machine with two cores (Xeon, 2.3 GHz; Ubuntu 24.04.5, Python 3.13.18, GCC 13.3 with `-O2`):
 
 | What was read | Python | C++ |
 | --- | --- | --- |
-| A log of 2,000,000 attempts, 211 MB, or 12.8 MB with gzip | About a minute, 4.5 GiB of memory | 8 s, 3.7 GiB |
+| A log of 2,000,000 attempts, 199 MB | 34 to 44 s, 1.0 GiB of memory | 8 s, 3.7 GiB |
 | A waveform of 1 GiB, for its digest | 0.8 s, 20 MiB | 8.5 s, 3.2 GiB |
 
 A program that works with large logs should take them line by line, as [the program above](#read-it-from-your-own-program) reads them, and keep only what it needs.
