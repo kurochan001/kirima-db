@@ -7,9 +7,9 @@ import os
 import re
 import secrets
 
-from events_ksdb import Database, Line, plain
-from read_ksdb import DIGEST, FORMS, IDENT, TICKS, TYPES, Number, parse, text_of, time_key
-from wave_ksdb import Waves, agrees
+from kirima_db.events import Database, Line, plain
+from kirima_db.reader import DIGEST, FORMS, IDENT, TICKS, TYPES, Number, parse, text_of, time_key
+from kirima_db.waves import Waves, agrees
 
 SCHEMA = "kirima-db.triage/1"
 FOLDER = os.path.join("extensions", "triage")

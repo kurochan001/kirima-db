@@ -1,6 +1,6 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""tools/triage_ksdb.py and its modules: the brief, records, signals, two runs, and the checks of reports.
+"""The commands for triage: the brief, records, signals, two runs, and the checks of reports.
 
 Needs the standard library only. What needs pywellen is left out where it is not installed, and all else runs without it.
 """
@@ -18,21 +18,17 @@ import unittest
 import unittest.mock
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [os.path.join(HERE, "tools"), os.path.join(HERE, "tests")]
-import events_ksdb  # noqa: E402
-import read_ksdb  # noqa: E402
-import report_ksdb  # noqa: E402
-import triage_ksdb  # noqa: E402
-import wave_ksdb  # noqa: E402
-from test_samples import CHANGES, SAMPLES, SEED, change_text, change_value, files_of, objects, places, put, VALUES  # noqa: E402
+sys.path[:0] = [os.path.join(HERE, "src"), os.path.join(HERE, "tests")]
+from kirima_db import events, reader, reports, triage  # noqa: E402
+from kirima_db.waves import READS  # noqa: E402
+from test_samples import CHANGES, ENVIRONMENT, PROGRAM, SAMPLES, SEED, VALUES, change_text, change_value, files_of, objects, places, put  # noqa: E402
 
-PROGRAM = os.path.join(HERE, "tools", "triage_ksdb.py")
 MATERIAL = os.path.join(SAMPLES, "material")
 RUNS = os.path.join(SAMPLES, "good")
 HIDDEN = tempfile.TemporaryDirectory()  # a pywellen that cannot be imported, so that the output is the same everywhere
 with open(os.path.join(HIDDEN.name, "pywellen.py"), "w", encoding="utf-8") as stub:
     stub.write("raise ImportError('hidden by the test')\n")
-with_waves = unittest.skipUnless(wave_ksdb.READS, "pywellen is not installed")
+with_waves = unittest.skipUnless(READS, "pywellen is not installed")
 
 
 def sample(name):
@@ -40,8 +36,8 @@ def sample(name):
 
 
 def run(*arguments, waves=False):
-    path = os.environ.get("PYTHONPATH", "") if waves else HIDDEN.name
-    done = subprocess.run([sys.executable, PROGRAM, *arguments], capture_output=True, encoding="utf-8", cwd=HERE, timeout=60, env={**os.environ, "PYTHONPATH": path})
+    hidden = {} if waves else {"PYTHONPATH": os.pathsep.join([HIDDEN.name, ENVIRONMENT["PYTHONPATH"]])}
+    done = subprocess.run([*PROGRAM, *arguments], capture_output=True, encoding="utf-8", cwd=HERE, timeout=60, env={**ENVIRONMENT, **hidden})
     return done.returncode, done.stdout.split("\n")[:-1], done.stderr
 
 
@@ -51,10 +47,10 @@ def database(path, logs, **members):
     manifest = {"schema": "kirima-db.run/1", "state": "closed", "keep": "all", "writer": {"name": "test", "version": "1"},
                 "features": {"required": [], "append": [], "optional": []}, "axes": [{"id": "sim", "kind": "ticks", "precision": "1ns"}],
                 "parts": [], "streams": [], **members}
-    for id, (kind, objects, records, kept) in logs.items():
+    for id, (kind, defined, records, kept) in logs.items():
         fields = sorted({name for r in records for name in r["data"]})
         lines = [{"stream": id, "kind": kind, "version": 1, "axis": "sim", "fields": [{"name": n, "type": "json", "optional": True} for n in fields]},
-                 *({"def": i, **o} for i, o in enumerate(objects)), *({"n": i, **r} for i, r in enumerate(records)), {"end": len(records)}]
+                 *({"def": i, **o} for i, o in enumerate(defined)), *({"n": i, **r} for i, r in enumerate(records)), {"end": len(records)}]
         raw = "".join(json.dumps(line) + "\n" for line in lines).encode()
         with open(os.path.join(path, "events", id + ".jsonl"), "wb") as file:
             file.write(raw)
@@ -138,7 +134,7 @@ class Triage(unittest.TestCase):
                 results.append(json.load(file))
         self.assertEqual({key for key in results[0] if results[0][key] != results[1][key]}, {"args", "timing"})
         self.assertEqual((results[0]["exit_code"], results[0]["reports"]["error"], "first_error" in results[0]), (0, 0, False))
-        counts = [sum(" and " not in line and '"severity":"error"' in line for line in read_ksdb.read(sample(n))) for n in ("scoreboard", "scoreboard-fixed")]
+        counts = [sum(" and " not in line and '"severity":"error"' in line for line in reader.read(sample(n))) for n in ("scoreboard", "scoreboard-fixed")]
         self.assertEqual(counts, [2, 0])
 
     def test_quotes(self):
@@ -231,7 +227,7 @@ class Triage(unittest.TestCase):
     def test_a_report_changes_nothing_in_the_database(self):
         """It is put beside, once under one name. The reader says the same of the database as before."""
         path = self.copy("assert-force")
-        before = read_ksdb.read(path)
+        before = reader.read(path)
         with open(os.path.join(path, "manifest.json"), "rb") as file:
             digest = hashlib.sha256(file.read()).hexdigest()
         report = os.path.join(self.work, "mine.json")
@@ -244,13 +240,13 @@ class Triage(unittest.TestCase):
                 answer = run("add", path, report, *(("--name", name) if name else ()))
                 self.assertEqual((answer[0], answer[1][-1], answer[2]), (code, last, ""))
         self.assertEqual(sorted(os.listdir(os.path.join(path, "extensions", "triage"))), ["mine.json", "other.json"])
-        self.assertEqual(read_ksdb.read(path), before)
+        self.assertEqual(reader.read(path), before)
         self.assertEqual(run("add", sample("one-file"), report)[0], 3)
 
     def test_one_name_is_given_once(self):
         """Of several that want one name at the same time, one gets it, and nothing else is left behind."""
         path, report = self.copy("scoreboard"), os.path.join(SAMPLES, "triage", "holds.json")
-        started = [subprocess.Popen([sys.executable, PROGRAM, "add", path, report], stdout=subprocess.PIPE, encoding="utf-8") for _ in range(6)]
+        started = [subprocess.Popen([*PROGRAM, "add", path, report], stdout=subprocess.PIPE, encoding="utf-8", env=ENVIRONMENT) for _ in range(6)]
         ends = [(p.communicate(timeout=60)[0].split("\n")[-2], p.returncode) for p in started]
         self.assertEqual(sorted(ends), [("added extensions/triage/holds.json", 0)] + [("error report-name", 1)] * 5)
         self.assertEqual(files_of(os.path.join(path, "extensions")), ["triage/first.json", "triage/holds.json", "triage/second.json"])
@@ -260,19 +256,19 @@ class Triage(unittest.TestCase):
 
         def slowly(fresh, target):
             """Another writer comes in just before the first one puts its report there."""
-            said.append(triage_ksdb.put(b"2", folder, "a.json"))
+            said.append(reports.put(b"2", folder, "a.json"))
             replace(fresh, target)
 
         with unittest.mock.patch("os.link", side_effect=PermissionError(1, "no hard links")), unittest.mock.patch("os.replace", slowly):  # as on some file systems
-            self.assertEqual([triage_ksdb.put(raw, folder, "a.json") for raw in (b"1", b"3")], [True, False])
+            self.assertEqual([reports.put(raw, folder, "a.json") for raw in (b"1", b"3")], [True, False])
         self.assertEqual((said, files_of(os.path.dirname(folder))), ([False], ["folder/a.json"]))
         with open(os.path.join(folder, "a.json"), "rb") as file:
             self.assertEqual(file.read(), b"1")
 
     def test_a_number_is_compared_as_it_is_written(self):
         """A seed may have 64 bits, more than binary64 tells apart."""
-        big, near, whole, other = (read_ksdb.parse(text) for text in (b"18446744073709551615", b"18446744073709551614", b"1", b"1.0"))
-        self.assertEqual([report_ksdb.same(*pair) for pair in ((big, big), (big, near), (whole, other), (whole, big), (whole, True))], [True, False, True, False, False])
+        big, near, whole, other = (reader.parse(text) for text in (b"18446744073709551615", b"18446744073709551614", b"1", b"1.0"))
+        self.assertEqual([reports.same(*pair) for pair in ((big, big), (big, near), (whole, other), (whole, big), (whole, True))], [True, False, True, False, False])
 
     def test_a_report_goes_into_the_database_only(self):
         """Not to where a link leads that came with a database, and there is an answer when it cannot be written."""
@@ -298,7 +294,7 @@ class Triage(unittest.TestCase):
                 if name.endswith(".ksdb"):
                     with self.subTest(name):
                         path = os.path.join(SAMPLES, folder, name)
-                        answer = [line for line in read_ksdb.read(path) if line.split()[0] in ("open", "error", "note")]
+                        answer = [line for line in reader.read(path) if line.split()[0] in ("open", "error", "note")]
                         code, lines, wrong = run("brief", path)
                         self.assertEqual((code, wrong), ({"complete": 0, "incomplete": 1, "refused": 2}[answer[0].split()[1]], ""))
                         self.assertEqual([line for line in lines if line.split(" ")[0] in ("open", "error", "note")], answer)
@@ -835,17 +831,17 @@ class Triage(unittest.TestCase):
             with self.subTest(name), open(os.path.join(HERE, "docs", "spec", name), encoding="utf-8") as file:
                 example, = re.findall(r"```json\n(.*?)```", file.read(), re.S)
                 self.assertEqual(self.said(json.loads(example), sample("assert-force")), ["note not-checked /findings/0/first_wrong"])
-                if wave_ksdb.READS:
+                if READS:
                     self.assertEqual(self.said(json.loads(example), sample("assert-force"), waves=True), [])
 
     def test_the_commands_in_the_guide(self):
         """Where the guide shows what a command prints, it prints that. Lines left out are marked, and so are cut ones."""
         for name in ("AI_TRIAGE.md", "AI_TRIAGE.ja.md"):
             with open(os.path.join(HERE, "docs", name), encoding="utf-8") as file:
-                found = re.findall(r"```sh\npython3 tools/triage_ksdb\.py ([^\n]+)\n```\n(?:\n(?!```).+\n)*\n```text\n(.*?)```", file.read(), re.S)
+                found = re.findall(r"```sh\nkirima-db ([^\n]+)\n```\n(?:\n(?!```).+\n)*\n```text\n(.*?)```", file.read(), re.S)
             self.assertEqual([command.split()[0] for command, _ in found], ["brief", "records", "signal", "check", "compare", "signal"])
             for command, output in found:
-                if command.startswith("signal") and not wave_ksdb.READS:
+                if command.startswith("signal") and not READS:
                     continue
                 with self.subTest(name, command=command):
                     printed = iter(run(*command.split(), waves=command.startswith("signal"))[1])
@@ -894,24 +890,24 @@ class Triage(unittest.TestCase):
             for file in (os.path.join(self.work, "new.json"), os.path.join(path, "extensions", "triage", "new.json")):
                 with open(file, "w", encoding="utf-8") as out:
                     json.dump(report, out)
-            expected = read_ksdb.read(path)[0]
+            expected = reader.read(path)[0]
             with self.subTest(turn):
                 def answer(command, *arguments, root=None, runs=None):
                     """The lines of a command, whose text and objects both can be written."""
-                    db = events_ksdb.Database(path)
-                    if command is triage_ksdb.check:
-                        db = report_ksdb.Checker(db, root, runs)
-                    code, sections = triage_ksdb.Brief(db, root, runs, 3).lines() if command == "brief" else command(db, *arguments)
-                    self.assertEqual(json.loads(events_ksdb.as_json(code, sections))["exit"], code)
-                    return events_ksdb.as_text(sections).split("\n")
+                    db = events.Database(path)
+                    if command is triage.check:
+                        db = reports.Checker(db, root, runs)
+                    code, sections = triage.Brief(db, root, runs, 3).lines() if command == "brief" else command(db, *arguments)
+                    self.assertEqual(json.loads(events.as_json(code, sections))["exit"], code)
+                    return events.as_text(sections).split("\n")
 
                 for root, runs in ((None, None), (MATERIAL, RUNS)):
                     self.assertIn(expected, answer("brief", root=root, runs=runs))
-                    self.assertRegex(answer(triage_ksdb.check, [os.path.join(self.work, "new.json")], root=root, runs=runs)[0], r"^(open refused [a-z-]+|report new (ok|wrong))$")
-                answer(triage_ksdb.records, [], None, "tb", None, "50", None, 3)
-                answer(lambda db: triage_ksdb.Two(db, events_ksdb.Database(sample("scoreboard-fixed")), 3).lines())
-                answer(lambda db: triage_ksdb.Two(events_ksdb.Database(sample("scoreboard-fixed")), db, 3).lines())
-                answer(triage_ksdb.signals, ["tb", "tb.clk", "tb.q"], "5", "50", 3)
+                    self.assertRegex(answer(triage.check, [os.path.join(self.work, "new.json")], root=root, runs=runs)[0], r"^(open refused [a-z-]+|report new (ok|wrong))$")
+                answer(triage.records, [], None, "tb", None, "50", None, 3)
+                answer(lambda db: triage.Two(db, events.Database(sample("scoreboard-fixed")), 3).lines())
+                answer(lambda db: triage.Two(events.Database(sample("scoreboard-fixed")), db, 3).lines())
+                answer(triage.signals, ["tb", "tb.clk", "tb.q"], "5", "50", 3)
 
 
 if __name__ == "__main__":

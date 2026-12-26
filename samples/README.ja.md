@@ -8,7 +8,7 @@
 
 ## 良い見本
 
-読み手は、これらをすべて開けます。`python3 tools/read_ksdb.py samples/good/<name>.ksdb` で読みます。
+読み手は、これらをすべて開けます。`kirima-db read samples/good/<name>.ksdb` で読みます。
 
 | 見本 | 示すこと | 答え |
 | --- | --- | --- |
@@ -81,7 +81,7 @@
 `triage/` には、見本 `scoreboard` についての[報告](../docs/spec/TRIAGE.ja.md)があります。最初のもののほかは、誤りを 1 つずつ入れてあります。`<name>.json` の横の `<name>.expected` は、pywellen がないときに次のコマンドが出す行です。
 
 ```sh
-python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
+kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
 ```
 
 | 報告 | 誤り | 答え | 符号 |

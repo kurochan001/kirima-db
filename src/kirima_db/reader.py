@@ -1,9 +1,9 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
-"""Reads a run database (docs/spec/FORMAT.md) and prints what it holds.
+"""Reads a run database (docs/spec/FORMAT.md) and says what it holds.
 
 A reader for checking the format, with the standard library only. The other one,
-reader_cpp/ksdb_dump.cpp, was written from the same text and prints the same lines.
+tools/reader_cpp/ksdb_dump.cpp, was written from the same text and prints the same lines.
 """
 import contextlib
 import hashlib
@@ -12,7 +12,6 @@ import json
 import math
 import os
 import re
-import sys
 import tempfile
 import zipfile
 import zlib
@@ -630,16 +629,3 @@ def read(path):
     """The lines for a database: a folder, or a file (a ZIP archive of one)."""
     with folder_of(path) as folder:
         return Reader(folder).read() if folder else ["open refused archive"]
-
-
-if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("usage: read_ksdb.py <name>.ksdb", file=sys.stderr)
-        sys.exit(3)
-    lines = read(sys.argv[1])
-    sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    try:
-        print("\n".join(lines), flush=True)
-    except BrokenPipeError:  # head and less may leave before the end
-        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-    sys.exit(0 if lines[0] == "open complete" else 2 if lines[0].startswith("open refused") else 1)

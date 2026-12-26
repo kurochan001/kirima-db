@@ -16,11 +16,13 @@ import unittest
 import zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(HERE, "tools"))
+sys.path[:0] = [os.path.join(HERE, "src"), os.path.join(HERE, "tools")]
 import make_samples  # noqa: E402
-import read_ksdb  # noqa: E402
+from kirima_db import reader  # noqa: E402
 
 SAMPLES = os.path.join(HERE, "samples")
+PROGRAM = [sys.executable, "-m", "kirima_db"]
+ENVIRONMENT = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [os.path.join(HERE, "src"), os.environ.get("PYTHONPATH")]))}
 CHANGES, SEED = (int(os.environ.get(name, usual)) for name, usual in (("KSDB_CHANGES", "3000"), ("KSDB_SEED", "1")))
 
 
@@ -147,7 +149,7 @@ class Samples(unittest.TestCase):
     def test_good(self):
         for path, expected in self.cases("good"):
             with self.subTest(os.path.basename(path)):
-                self.assertEqual(read_ksdb.read(path), expected)
+                self.assertEqual(reader.read(path), expected)
                 if os.path.isdir(path):
                     self.assertEqual(self.second(path), expected)
 
@@ -155,7 +157,7 @@ class Samples(unittest.TestCase):
         """Nothing that cannot be read passes for something that is empty."""
         for path, expected in self.cases("bad"):
             with self.subTest(os.path.basename(path)):
-                lines = read_ksdb.read(path)
+                lines = reader.read(path)
                 self.assertEqual([x for x in lines if x.split()[0] in ("open", "error", "note")], expected)
                 if os.path.isdir(path):
                     self.assertEqual(self.second(path), lines)
@@ -209,11 +211,11 @@ class Samples(unittest.TestCase):
 
     def test_exit_codes(self):
         """Both programs end with the answer, and with 3 when they are called in a wrong way."""
-        python = [sys.executable, os.path.join(HERE, "tools", "read_ksdb.py")]
+        python = [*PROGRAM, "read"]
         for code, arguments in ((0, ["good/summary.ksdb"]), (1, ["good/interrupted.ksdb"]), (2, ["bad/schema-newer.ksdb"]), (3, []), (3, ["a", "b"])):
             for program in (python, [self.program]):
                 with self.subTest(code, program=os.path.basename(program[-1])):
-                    done = subprocess.run([*program, *(os.path.join(SAMPLES, a) for a in arguments)], capture_output=True, timeout=20)
+                    done = subprocess.run([*program, *(os.path.join(SAMPLES, a) for a in arguments)], capture_output=True, timeout=20, env=ENVIRONMENT)
                     self.assertEqual(done.returncode, code)
 
     def test_the_list_of_the_samples(self):
@@ -231,14 +233,14 @@ class Samples(unittest.TestCase):
                 self.assertEqual(listed, found)
 
     def test_the_outputs_in_the_documents(self):
-        """Where a document shows what read_ksdb.py prints, it prints that. Lines left out are marked."""
+        """Where a document shows what kirima-db read prints, it prints that. Lines left out are marked."""
         shown = 0
         for name in ("README.md", "README.ja.md", os.path.join("docs", "USER_MANUAL.md"), os.path.join("docs", "USER_MANUAL.ja.md")):
             with open(os.path.join(HERE, name), encoding="utf-8") as file:
                 text = file.read()
-            for sample, output in re.findall(r"```sh\npython3 tools/read_ksdb\.py (samples/\S+)\n```\n(?:\n(?!```).+\n)*\n```text\n(.*?)```", text, re.S):
+            for sample, output in re.findall(r"```sh\nkirima-db read (samples/\S+)\n```\n(?:\n(?!```).+\n)*\n```text\n(.*?)```", text, re.S):
                 with self.subTest(name, sample=sample):
-                    printed = iter(read_ksdb.read(os.path.join(HERE, sample)))
+                    printed = iter(reader.read(os.path.join(HERE, sample)))
                     for line in output.splitlines():
                         self.assertTrue(line == "\u2026" or line in printed, line)
                     shown += 1
@@ -246,6 +248,12 @@ class Samples(unittest.TestCase):
 
     def test_the_programs_in_the_manual(self):
         """The two programs of the manual do what the manual shows, and both readers take the database."""
+        command = os.path.join(self.work, "bin", "kirima-db")  # as pip would install it
+        os.makedirs(os.path.dirname(command))
+        with open(command, "w", encoding="utf-8") as file:
+            file.write(f'#!/bin/sh\nexec "{sys.executable}" -m kirima_db "$@"\n')
+        os.chmod(command, 0o755)
+        installed = {**ENVIRONMENT, "PATH": os.pathsep.join([os.path.dirname(command), os.environ["PATH"]])}
         for name in ("USER_MANUAL.md", "USER_MANUAL.ja.md"):
             with self.subTest(name), open(os.path.join(HERE, "docs", name), encoding="utf-8") as file:
                 text = file.read()
@@ -259,12 +267,12 @@ class Samples(unittest.TestCase):
                     path = os.path.join(self.work, f"program{number}.py")
                     with open(path, "w", encoding="utf-8") as out:
                         out.write(program)
-                    done = subprocess.run([sys.executable, path, *arguments], cwd=HERE, capture_output=True, encoding="utf-8", timeout=60)
+                    done = subprocess.run([sys.executable, path, *arguments], cwd=HERE, capture_output=True, encoding="utf-8", timeout=60, env=installed)
                     self.assertEqual((done.returncode, done.stderr), (0, ""))
                     said.append(done.stdout)
                 self.assertEqual(said, [outputs[1], ""])
-                self.assertEqual("\n".join(read_ksdb.read(small)) + "\n", outputs[2])
-                self.assertEqual(self.second(small), read_ksdb.read(small))
+                self.assertEqual("\n".join(reader.read(small)) + "\n", outputs[2])
+                self.assertEqual(self.second(small), reader.read(small))
 
     def test_the_kind_of_the_faq(self):
         """The log with a kind of one's own is read, with one note."""
@@ -280,7 +288,7 @@ class Samples(unittest.TestCase):
                 with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as manifest:
                     json.dump(whole, manifest)
                 put(path, "events/stalls.jsonl", log.encode())
-                lines = read_ksdb.read(path)
+                lines = reader.read(path)
                 self.assertEqual(lines[:2], ["open complete", "note kind-unknown stalls"])
                 self.assertIn('record stalls#0 at="1200" to="1450" object=interface["tb","dut","axi"] data={"cycles":25}', lines)
                 self.assertEqual(self.second(path), lines)
@@ -300,7 +308,7 @@ class Samples(unittest.TestCase):
                 whole["streams"] = [{"id": "attempts", "kind": "assert.attempt", "version": 1, "axis": "sim", "part": "attempts", "records": 1, "kept": "some"}]
                 with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as out:
                     json.dump(whole, out)
-                lines = read_ksdb.read(path)
+                lines = reader.read(path)
                 self.assertEqual((lines[0], len(lines)), ("open complete", 6), lines)
                 self.assertEqual(self.second(path), lines)
 
@@ -317,7 +325,7 @@ class Samples(unittest.TestCase):
     def test_an_empty_folder(self):
         empty = os.path.join(self.work, "empty.ksdb")
         os.makedirs(empty)
-        self.assertEqual(read_ksdb.read(empty), ["open refused manifest-missing"])
+        self.assertEqual(reader.read(empty), ["open refused manifest-missing"])
         self.assertEqual(self.second(empty), ["open refused manifest-missing"])
 
     def test_names_of_files_that_need_care(self):
@@ -332,7 +340,7 @@ class Samples(unittest.TestCase):
                     notes.append("note file-unlisted " + shown)
             except OSError:  # macOS takes only names in UTF-8
                 self.assertEqual(name, b"caf\xe9")
-        lines = read_ksdb.read(path)
+        lines = reader.read(path)
         self.assertEqual([x for x in lines if x.startswith("note")], sorted(notes, key=str.encode))
         self.assertEqual(self.second(path), lines)
 
@@ -349,7 +357,7 @@ class Samples(unittest.TestCase):
                 shutil.copytree(os.path.join(SAMPLES, "good", sample + ".ksdb"), path)
                 os.chmod(os.path.join(path, name), 0)
                 try:
-                    lines, other = read_ksdb.read(path), self.second(path)
+                    lines, other = reader.read(path), self.second(path)
                 finally:
                     os.chmod(os.path.join(path, name), 0o700)  # so that it can be removed
                 self.assertIn(said, lines)
@@ -361,8 +369,8 @@ class Samples(unittest.TestCase):
             with self.subTest(name):
                 path, target = os.path.join(self.work, name + ".ksdb"), os.path.join(SAMPLES, "good", name + ".ksdb")
                 os.symlink(path if name == "itself" else target, path)
-                expected = ["open refused manifest-missing"] if name == "itself" else read_ksdb.read(target)
-                self.assertEqual(read_ksdb.read(path), expected)
+                expected = ["open refused manifest-missing"] if name == "itself" else reader.read(target)
+                self.assertEqual(reader.read(path), expected)
                 if name != "one-file":
                     self.assertEqual(self.second(path), expected)
 
@@ -389,7 +397,7 @@ class Samples(unittest.TestCase):
                 with self.subTest(part, pointer=str(pointer)[:20]):
                     link = {"from": {"part": "result"}, "to": {"part": part, "pointer": pointer}, "relation": "reads", "certainty": "observed", "by": "t"}
                     put(path, "links/links.jsonl", (header + json.dumps({"n": 0, "data": link}) + '\n{"end":1}\n').encode())
-                    lines = read_ksdb.read(path)
+                    lines = reader.read(path)
                     self.assertEqual([x for x in lines if x.startswith("note") and x.endswith(" links")], [f"note {note} links"] if note else [])
                     self.assertEqual(self.second(path), lines)
 
@@ -419,7 +427,7 @@ class Samples(unittest.TestCase):
                     with self.subTest(part, line=str(number), more=more):
                         link = {"from": {"part": "result"}, "to": {"part": part, "line": number, **more}, "relation": "same_as", "certainty": "observed", "by": "t"}
                         put(path, "links/links.jsonl", (header + json.dumps({"n": 0, "data": link}) + '\n{"end":1}\n').encode())
-                        said = read_ksdb.read(path)
+                        said = reader.read(path)
                         expected = "ref-unknown" if more else note
                         self.assertEqual([x for x in said if x.startswith("note")], [f"note {expected} links"] if expected else [])
                         self.assertEqual(self.second(path), said)
@@ -441,7 +449,7 @@ class Samples(unittest.TestCase):
             with self.subTest(str(sources)):
                 with open(os.path.join(path, "manifest.json"), "w", encoding="utf-8") as out:
                     json.dump({**manifest, "sources": sources}, out)
-                said = read_ksdb.read(path)
+                said = reader.read(path)
                 if lines is None:
                     self.assertEqual(said, ["open refused manifest-field"])
                 else:
@@ -469,7 +477,7 @@ class Samples(unittest.TestCase):
                     db = make_samples.Db()
                     db.stream("log", kind, [{"data": case}], fields=fields)
                     db.seal().write(path)
-                    said = read_ksdb.read(path)
+                    said = reader.read(path)
                     self.assertEqual({line.split()[1] for line in said if line.startswith("note")}, notes)
                     self.assertEqual(self.second(path), said)
 
@@ -489,7 +497,7 @@ class Samples(unittest.TestCase):
                 db.stream("links", "link", [])
                 db.m["recorded"] = [{"part": part, **span} for part, span in recorded]
                 db.seal().write(path)
-                said = read_ksdb.read(path)
+                said = reader.read(path)
                 self.assertEqual(said[0], "open complete" if good else "open refused manifest-field")
                 self.assertEqual(self.second(path), said)
 
@@ -504,7 +512,7 @@ class Samples(unittest.TestCase):
                     ref = {one: forms[one], "comment": 5, **({two: value} if two not in (None, one) else {})}
                     db.stream("links", "link", [{"data": {"from": ref, "to": ref, "relation": "same_as", "certainty": "derived", "by": "t"}}])
                     db.seal().write(path)
-                    said = read_ksdb.read(path)
+                    said = reader.read(path)
                     with self.subTest(str(ref)):
                         self.assertEqual([line for line in said if line.startswith("note")], [] if two in (None, one) else ["note ref-unknown links"])
                         self.assertEqual(self.second(path), said)
@@ -517,7 +525,7 @@ class Samples(unittest.TestCase):
             log = [{"stream": "attempts", "kind": "assert.attempt", "version": 1, "axis": "sim", "fields": [{"name": "a\0b", "type": "int"}]},
                    *({"n": n, "at": "1", "data": {name: n}} for n in (0, 1)), {"end": 2}]
             put(path, "events/attempts.jsonl", "".join(json.dumps(line) + "\n" for line in log).encode())
-            lines = read_ksdb.read(path)
+            lines = reader.read(path)
             self.assertEqual(lines[0], answer)
             self.assertEqual(self.second(path), lines)
 
@@ -543,7 +551,7 @@ class Samples(unittest.TestCase):
                 shutil.rmtree(path, ignore_errors=True)
                 shutil.copytree(os.path.join(SAMPLES, "good", "uvm.ksdb"), path)
                 put(path, name, changed)
-                lines = read_ksdb.read(path)
+                lines = reader.read(path)
                 self.assertEqual("error log-gzip transactions" not in lines, good)
                 self.assertEqual(self.second(path), lines)
 
@@ -560,13 +568,13 @@ class Samples(unittest.TestCase):
             with open(path, "wb") as file:
                 file.write(packed.getvalue())
             known = way in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-            self.assertEqual(read_ksdb.read(path)[0], "open complete" if known else "open refused archive")
+            self.assertEqual(reader.read(path)[0], "open complete" if known else "open refused archive")
             for _ in range(200):
                 raw = bytearray(packed.getvalue())
                 raw[rng.randrange(len(raw))] ^= 1 << rng.randrange(8)
                 with open(path, "wb") as file:
                     file.write(raw)
-                self.assertRegex(read_ksdb.read(path)[0], r"^open (complete|incomplete|refused [a-z-]+)$")
+                self.assertRegex(reader.read(path)[0], r"^open (complete|incomplete|refused [a-z-]+)$")
 
     def test_a_symbolic_link_is_not_followed(self):
         path = os.path.join(self.work, "link.ksdb")
@@ -574,8 +582,8 @@ class Samples(unittest.TestCase):
         result = os.path.join(path, "attachments", "result.json")
         os.rename(result, os.path.join(self.work, "elsewhere.json"))
         os.symlink(os.path.join(self.work, "elsewhere.json"), result)
-        self.assertIn("error part-missing result", read_ksdb.read(path))
-        self.assertEqual(self.second(path), read_ksdb.read(path))
+        self.assertIn("error part-missing result", reader.read(path))
+        self.assertEqual(self.second(path), reader.read(path))
 
     def test_antecedent_times_follow_from_the_waveform(self):
         """`start ##[1:4] req`, worked out again from the values before each edge of clk."""
@@ -635,7 +643,7 @@ class Samples(unittest.TestCase):
                     changed = [*texts[:number], json.dumps(line, ensure_ascii=False), *texts[number + 1:]]
                     put(path, name, ("\n".join(changed) + "\n").encode())
                     count += 1
-                    self.assertEqual(self.second(path), read_ksdb.read(path), f"{source} {name}:{number + 1} {place} {member}: {value!r}")
+                    self.assertEqual(self.second(path), reader.read(path), f"{source} {name}:{number + 1} {place} {member}: {value!r}")
             if name != "manifest.json":  # as it was, for the next one
                 put(path, name, ("\n".join(texts) + "\n").encode())
         self.assertGreater(count, 1000)
@@ -657,7 +665,7 @@ class Samples(unittest.TestCase):
             raw = gzip.decompress(raw) if target.endswith(".gz") else raw
             raw = change_text(rng, raw, pieces) if turn % 3 == 0 else change_value(rng, raw, target == "manifest.json")
             put(path, target, gzip.compress(raw, 1) if target.endswith(".gz") else raw)
-            lines = read_ksdb.read(path)
+            lines = reader.read(path)
             code = " ".join(lines[0].split()[1:]) + " " + " ".join(sorted({x.split()[1] for x in lines if x.startswith("error")}))
             seen[code] = seen.get(code, 0) + 1
             if self.second(path) != lines:

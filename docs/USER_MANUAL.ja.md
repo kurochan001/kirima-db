@@ -4,24 +4,39 @@
 
 実行データベースの読み方、小さなデータベースの書き方、読み手が問題を示したときの対処をまとめます。決まりは[形式](spec/FORMAT.ja.md)にあり、このマニュアルと食い違うときは形式に従います。
 
-[用意するもの](#用意するもの) · [データベースを読む](#データベースを読む) · [失敗をたどる](#失敗をたどる) · [ファイルを直接見る](#ファイルを直接見る) · [自分のプログラムで読む](#自分のプログラムで読む) · [小さなデータベースを書く](#小さなデータベースを書く) · [1 つのファイルにして渡す](#1-つのファイルにして渡す) · [うまくいかないとき](#うまくいかないとき) · [試験を動かす](#試験を動かす) · [2 つの読み手の限界](#2-つの読み手の限界)
+[用意するもの](#用意するもの) · [コマンドを入れる](#コマンドを入れる) · [データベースを読む](#データベースを読む) · [失敗をたどる](#失敗をたどる) · [ファイルを直接見る](#ファイルを直接見る) · [自分のプログラムで読む](#自分のプログラムで読む) · [小さなデータベースを書く](#小さなデータベースを書く) · [1 つのファイルにして渡す](#1-つのファイルにして渡す) · [うまくいかないとき](#うまくいかないとき) · [試験を動かす](#試験を動かす) · [2 つの読み手の限界](#2-つの読み手の限界)
 
 ## 用意するもの
 
 | すること | 要るもの |
 | --- | --- |
-| `tools/read_ksdb.py` でデータベースを読む | Python 3.11 以降。ほかには何も要らない |
+| `kirima-db read` でデータベースを読む | Python 3.11 以降。ほかには何も要らない |
 | `tools/reader_cpp/ksdb_dump.cpp` で読む | C++20 のコンパイラと zlib |
-| `tools/triage_ksdb.py` で失敗をトリアージする | Python 3.11 以降。信号の値を見るには [pywellen](https://pypi.org/project/pywellen/) も要る |
+| `kirima-db` のほかのコマンドで失敗をトリアージする | Python 3.11 以降。信号の値を見るには [pywellen](https://pypi.org/project/pywellen/) も要る |
 | 試験を動かす | Python のほかに、C++20 のコンパイラと zlib |
-| 波形を見る | Surfer や GTKWave など、手元のビューア。このリポジトリーにはないが、信号の動きは `triage_ksdb.py signal` で表示できる |
+| 波形を見る | Surfer や GTKWave など、手元のビューア。このリポジトリーにはないが、信号の動きは `kirima-db signal` で表示できる |
 
 実行データベースを書くプログラムは、まだありません。[M1](notes/m1-proposal.ja.md) で、今あるファイルから作れるようにします。それまでは、`samples/good` に読めるデータベースがあり、[下のスクリプト](#小さなデータベースを書く)で小さなものを書けます。
+
+## コマンドを入れる
+
+このリポジトリーを clone して、そのルートで次のようにします。
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+kirima-db --version
+```
+
+コマンドは、`.venv/bin/activate` を動かしたシェルで使えます。pip は、パッケージを作るために setuptools を取ってきます。コマンドそのものは、Python のほかに何も要りません。できることの一覧は `kirima-db --help` で見られます。
+
+何も入れずに使うこともできます。このリポジトリーのルートで、`kirima-db` の代わりに `PYTHONPATH=src python3 -m kirima_db` と書きます。
 
 ## データベースを読む
 
 ```sh
-python3 tools/read_ksdb.py samples/good/assert-force.ksdb
+kirima-db read samples/good/assert-force.ksdb
 ```
 
 ```text
@@ -82,7 +97,7 @@ c++ -std=c++20 -O2 tools/reader_cpp/ksdb_dump.cpp -lz -o ksdb_dump
 
 波形だけでは、`gnt` が 0 であることは分かっても、force がそうしていることは分かりません。
 
-`python3 tools/triage_ksdb.py brief samples/good/assert-force.ksdb` は、この 5 つを、記録ごとの `source` も付けて 1 ページにまとめます。AI がそこから先をどう進めるかは、[AI によるトリアージ](AI_TRIAGE.ja.md)にあります。
+`kirima-db brief samples/good/assert-force.ksdb` は、この 5 つを、記録ごとの `source` も付けて 1 ページにまとめます。AI がそこから先をどう進めるかは、[AI によるトリアージ](AI_TRIAGE.ja.md)にあります。
 
 ## ファイルを直接見る
 
@@ -99,7 +114,7 @@ gzip -dc samples/good/uvm.ksdb/events/transactions.jsonl.gz | head -3
 
 ## 自分のプログラムで読む
 
-失敗した試行と、それに結ばれたものを表示するプログラムです。標準ライブラリだけで動きます。このリポジトリーのルートに `failures.py` という名前で保存してください。
+失敗した試行と、それに結ばれたものを表示するプログラムです。標準ライブラリだけで動き、中で `kirima-db` を呼びます。このリポジトリーのルートに `failures.py` という名前で保存してください。
 
 ```python
 """Prints the failed attempts of a database, and what is linked to them."""
@@ -110,7 +125,7 @@ import sys
 from pathlib import Path
 
 database = Path(sys.argv[1])
-answer = subprocess.run([sys.executable, "tools/read_ksdb.py", database], capture_output=True, encoding="utf-8").stdout
+answer = subprocess.run(["kirima-db", "read", database], capture_output=True, encoding="utf-8").stdout
 if not answer.startswith("open complete\n"):
     sys.exit(answer.partition("\npart ")[0])  # say what is wrong, not half of an answer
 
@@ -228,7 +243,7 @@ write_manifest()                                       # 5. one rename closes it
 
 ```sh
 python3 small.py samples/material/force_bits.vcd small.ksdb
-python3 tools/read_ksdb.py small.ksdb
+kirima-db read small.ksdb
 ```
 
 ```text
@@ -249,7 +264,7 @@ record forces#0 at="22" to="42" object=signal["tb","d","n"][3,0] data={"action":
 ```sh
 cp -r samples/good/assert-force.ksdb run.ksdb
 (cd run.ksdb && zip -X -r ../one.ksdb manifest.json . -x '.*' '*/.*')
-python3 tools/read_ksdb.py one.ksdb
+kirima-db read one.ksdb
 unzip one.ksdb -d back.ksdb
 ```
 
@@ -285,10 +300,10 @@ unzip one.ksdb -d back.ksdb
 ## 試験を動かす
 
 ```sh
-python3 -m unittest tests/test_samples.py tests/test_triage.py
+python3 -m unittest discover -s tests
 ```
 
-試験は、見本を作り直してリポジトリーのものと比べ、それぞれを 2 つの読み手で読み、文書が見本について述べたことを確かめます。続けて、少しずつ変えたデータベースで 2 つの読み手を比べます。`tests/test_triage.py` は、`tools/triage_ksdb.py` とトリアージの報告について同じことをします。コンパイラは要りません。波形の試験は、pywellen があるときだけ動きます。次の変数で変えられます。
+試験は、見本を作り直してリポジトリーのものと比べ、それぞれを 2 つの読み手で読み、文書が見本について述べたことを確かめます。続けて、少しずつ変えたデータベースで 2 つの読み手を比べます。`tests/test_triage.py` は、トリアージのコマンドと報告について同じことをします。コンパイラは要りません。波形の試験は、pywellen があるときだけ動きます。次の変数で変えられます。
 
 | 変数 | 意味 |
 | --- | --- |

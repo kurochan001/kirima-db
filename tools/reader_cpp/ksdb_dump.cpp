@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 
 // The second reader of a run database (docs/spec/FORMAT.md), to find where the text of the
-// format can be read in two ways. It prints the same lines as tools/read_ksdb.py. It reads
-// folders only, and needs zlib.
+// format can be read in two ways. It prints the same lines as kirima-db read, whose program
+// is src/kirima_db/reader.py. It reads folders only, and needs zlib.
 //
 //   c++ -std=c++20 -O2 ksdb_dump.cpp -lz -o ksdb_dump
 #include <algorithm>
@@ -920,7 +920,7 @@ int main(int argc, char** argv) {
         return 3;
     }
     if (std::error_code why; fs::is_regular_file(argv[1], why)) {
-        std::fputs("ksdb_dump reads folders only; tools/read_ksdb.py reads the one-file form too\n", stderr);
+        std::fputs("ksdb_dump reads folders only; kirima-db read takes the one-file form too\n", stderr);
         return 3;
     }
     const auto lines = Reader(argv[1]).read();

@@ -24,10 +24,12 @@ Written on 2026-12-26. The [rules for a report](spec/TRIAGE.md) are approved and
 
 ## Follow a failure
 
+The commands need `kirima-db` ([how to install it](USER_MANUAL.md#install-the-command)). They are shown here in the root of this repository.
+
 In the sample `scoreboard`, a UVM test finds two wrong sums. The simulator ended with the exit code 0 and counted no error, since UVM prints its reports with `$display`. The brief shows the failure from the log of messages:
 
 ```sh
-python3 tools/triage_ksdb.py brief samples/good/scoreboard.ksdb --sources samples/material
+kirima-db brief samples/good/scoreboard.ksdb --sources samples/material
 ```
 
 ```text
@@ -50,7 +52,7 @@ record messages#2 at="80" object=component["uvm_test_top","scb"] source="adder_t
 A line begins with the name to cite it by: `messages#1` is a record, and `result /exit_code` a place in a part. Next, look at the items that the driver sent before the first error:
 
 ```sh
-python3 tools/triage_ksdb.py records samples/good/scoreboard.ksdb --stream items --to 60
+kirima-db records samples/good/scoreboard.ksdb --stream items --to 60
 ```
 
 ```text
@@ -63,7 +65,7 @@ record items#2 at="50" to="60" object=component["uvm_test_top","drv"] data={"att
 `7f` and `01` give `080`, which is right. `f0` and `20` give `010`: the carry is gone. The scoreboard noticed it at 60. The waveform says when the sum went wrong:
 
 ```sh
-python3 tools/triage_ksdb.py signal samples/good/scoreboard.ksdb tb.dut.sum --from 50 --to 60
+kirima-db signal samples/good/scoreboard.ksdb tb.dut.sum --from 50 --to 60
 ```
 
 ```text
@@ -79,7 +81,7 @@ It was the clock edge at 55: `sampled` is the value before the edge, and `end` t
 The report `first.json` beside the database says this, with the place at 55 as `first_wrong`. It names a second idea too: the driver may read the sum too early. The check looks up what the reports quote:
 
 ```sh
-python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb --sources samples/material --runs samples/good
+kirima-db check samples/good/scoreboard.ksdb --sources samples/material --runs samples/good
 ```
 
 ```text
@@ -92,7 +94,7 @@ Each quote stands where the report says. Without pywellen, the program cannot re
 This is the run that the test made with a register of 9 bits. Both errors were gone. That alone does not prove the finding: a run that checks nothing has no error either. So look at the two side by side:
 
 ```sh
-python3 tools/triage_ksdb.py compare samples/good/scoreboard.ksdb samples/good/scoreboard-fixed.ksdb
+kirima-db compare samples/good/scoreboard.ksdb samples/good/scoreboard-fixed.ksdb
 ```
 
 ```text
@@ -141,7 +143,7 @@ The scoreboard compared 4 sums as before, and the stimulus was the same. The sec
 
 A path is written as `tb.dut.sum`, or as `["tb","a.b"]` when a name holds a dot itself. `brief`, `check` and `add` take two folders. `--sources <folder>` is the root of your sources, and the files there are compared with those that ran. `--runs <folder>` holds other databases, or is one, and the runs that answers name are looked at there.
 
-With `--json`, a command gives the same lines as objects, for a program: `sections`, each with its `lines`. In each object, `line` is the first word of the line, or `text`, `count` or `place` for a line that begins with no word of its own. A text that the line cuts off is whole there. All commands are in `tools/triage_ksdb.py`, with its modules beside it, and need Python 3.11 or later. They run nothing that lies in a database.
+With `--json`, a command gives the same lines as objects, for a program: `sections`, each with its `lines`. In each object, `line` is the first word of the line, or `text`, `count` or `place` for a line that begins with no word of its own. A text that the line cuts off is whole there. The commands run nothing that lies in a database.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -154,12 +156,12 @@ What a report looks like is in [TRIAGE](spec/TRIAGE.md#3-findings), with an exam
 
 ## Read the value of a signal
 
-`signal` reads the waveform with [pywellen](https://pypi.org/project/pywellen/), which nothing else in this repository needs: `pip install pywellen`. It was tried with version 0.25.7, on FST and VCD files. Where it is installed, `check` also compares the values that a report quotes.
+`signal` reads the waveform with [pywellen](https://pypi.org/project/pywellen/), which nothing else in this repository needs: `python -m pip install pywellen`, in the environment in which `kirima-db` is. It was tried with version 0.25.7, on FST and VCD files. Where it is installed, `check` also compares the values that a report quotes.
 
 At a clock edge of the sample `assert-force`:
 
 ```sh
-python3 tools/triage_ksdb.py signal samples/good/assert-force.ksdb tb.gnt --from 290 --to 300
+kirima-db signal samples/good/assert-force.ksdb tb.gnt --from 290 --to 300
 ```
 
 ```text

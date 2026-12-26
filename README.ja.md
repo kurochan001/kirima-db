@@ -32,10 +32,18 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 
 ## 試してみる
 
-Python 3.11 以降で動きます。
+Python 3.11 以降で動きます。このリポジトリーを clone して、そのルートで次のようにします。
 
 ```sh
-python3 tools/read_ksdb.py samples/good/assert-force.ksdb
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
+
+これで、コマンド `kirima-db` が使えます。見本を読ませてみます。
+
+```sh
+kirima-db read samples/good/assert-force.ksdb
 ```
 
 `force` のためにアサーションが失敗した実行の、部品と記録を並べます。
@@ -61,7 +69,7 @@ record links#0 data={"by":"make_samples","certainty":"derived","from":{"record":
 試験には、C++20 のコンパイラと zlib も要ります。
 
 ```sh
-python3 -m unittest tests/test_samples.py tests/test_triage.py
+python3 -m unittest discover -s tests
 ```
 
 すべての見本を 2 つの読み手で読み、続けて、少しずつ変えた 3,000 個のデータベースで 2 つの答えを比べます。個数は `KSDB_CHANGES` で変えられます。
@@ -71,7 +79,7 @@ python3 -m unittest tests/test_samples.py tests/test_triage.py
 AI は、失敗から原因までさかのぼれますが、見ていないものをでっち上げることもあります。そこで、AI の前と後にプログラムを置きます。`brief` は、何が失敗したか、そのとき何が動いていたか、データベースから何が分からないかを、数行で示します。
 
 ```sh
-python3 tools/triage_ksdb.py brief samples/good/scoreboard.ksdb --sources samples/material
+kirima-db brief samples/good/scoreboard.ksdb --sources samples/material
 ```
 
 AI はそこから、事象を `records` で、信号の値を `signal` で調べ、実行が最初におかしくなったところまでさかのぼります。見つけたことはデータベースの横に報告として書き、根拠を引用します。`check` は、引用を 1 つずつ、そこに書いてあることと比べます。人か、もう一度の実行が確定するまで、所見は候補のままです。その実行が裏付けになるかどうかは、`compare` で分かります。
@@ -107,9 +115,9 @@ AI はそこから、事象を `records` で、信号の値を `signal` で調�
 | [samples/good、samples/bad](samples/README.ja.md) | 見本のデータベース。読み手が答えるべき行を、それぞれに付けてある |
 | [samples/triage](samples/README.ja.md#トリアージの報告) | トリアージの報告。検査が示すべき行を、それぞれに付けてある |
 | [samples/material](samples/README.ja.md#もとの素材) | 見本のもとにした、kirimasim の出力 |
+| `src/kirima_db` | コマンド `kirima-db`。読み手、失敗した実行の要約、条件に合う記録、信号の値、2 つの実行の比較、報告の検査 |
+| `tools/reader_cpp/ksdb_dump.cpp` | もう 1 つの読み手。同じ文章から別に書いた |
 | `tools/make_samples.py` | 見本を作る |
-| `tools/read_ksdb.py`、`tools/reader_cpp/ksdb_dump.cpp` | 同じ文章から別々に書いた 2 つの読み手 |
-| `tools/triage_ksdb.py` と、`events_ksdb.py`、`report_ksdb.py`、`wave_ksdb.py` | 失敗した実行の要約、条件に合う記録、信号の値、2 つの実行の比較、報告の検査 |
 
 ## kirimasim シリーズ
 

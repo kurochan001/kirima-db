@@ -13,7 +13,7 @@ import os
 import re
 import unicodedata
 
-from read_ksdb import Number, Reader, good_names, gunzip, is_int, parse, text_of, time_key
+from kirima_db.reader import Number, Reader, good_names, gunzip, is_int, parse, text_of, time_key
 
 WIDTH = 500  # of a line that is printed for a record, in characters
 TIMES = ("at", "to", "told", "region", "order")  # what a record says of its place in time

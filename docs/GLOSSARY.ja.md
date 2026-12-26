@@ -113,8 +113,8 @@ kirima-db の言葉を短く説明します。正確な決まりは[形式](spec
 | 用語 | 意味 |
 | --- | --- |
 | トリアージ（triage） | 実行が失敗した原因と、誰が対応すべきかを見極めること |
-| 要約（brief） | `tools/triage_ksdb.py brief` が出すもの。どこから見るかと、データベースから分からないことを示す |
-| 2 回目の実行（second run） | 所見を確定するか否定するために、1 点だけ変えて動かした実行。`tools/triage_ksdb.py compare` で 1 回目と並べて見る |
+| 要約（brief） | `kirima-db brief` が出すもの。どこから見るかと、データベースから分からないことを示す |
+| 2 回目の実行（second run） | 所見を確定するか否定するために、1 点だけ変えて動かした実行。`kirima-db compare` で 1 回目と並べて見る |
 | トリアージの報告（report） | AI、プログラム、人のどれかが書いて `extensions/triage/` に置くファイル。所見か答えを持つ |
 | 所見（finding） | 失敗の原因だと考えたことと、その根拠。答えが確定するまでは候補 |
 | 原因（cause） | 誤りがどこにあるか。`design`、`testbench`、`setup`、`tool`、`unknown` |

@@ -8,7 +8,7 @@ it, `READS` is false and no value is known. It was tried with version 0.25.7, on
 import os
 import re
 
-from read_ksdb import TYPES, Number, time_key
+from kirima_db.reader import TYPES, Number, time_key
 
 try:
     import pywellen

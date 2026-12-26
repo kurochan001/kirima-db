@@ -6,7 +6,7 @@ Status: approved on 2026-12-25, not frozen. Six more points were approved on the
 
 [1 What it is](#1-what-it-is) · [2 Files and JSON](#2-files-and-json) · [3 The folder](#3-the-folder) · [4 The manifest](#4-the-manifest) · [5 Axes and times](#5-axes-and-times) · [6 Logs](#6-logs) · [7 Kinds](#7-the-kinds-of-this-version) · [8 Links](#8-links) · [9 Compatibility](#9-compatibility) · [10 What a reader says](#10-what-a-reader-says) · [11 What must not be in it](#11-what-must-not-be-in-it) · [12 What is kept](#12-what-is-kept) · [13 Not in this version](#13-not-in-this-version) · [User manual](../USER_MANUAL.md) · [Glossary](../GLOSSARY.md)
 
-"Must" is a rule that a program can check. The two readers in `tools/` check every rule that has a code in section 10, and [`samples/`](../../samples/README.md) has an example of each code.
+"Must" is a rule that a program can check. The two readers in this repository check every rule that has a code in section 10, and [`samples/`](../../samples/README.md) has an example of each code.
 
 ## 1. What it is
 

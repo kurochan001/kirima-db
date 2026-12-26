@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kirima-db"
+dynamic = ["version"]
+description = "Reads the run databases of the kirimasim series, and helps to find what made a run fail"
+readme = "README.md"
+license = "Apache-2.0 WITH LLVM-exception"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+kirima-db = "kirima_db.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "kirima_db.__version__" }
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+# The rules that find errors, not matters of style. ruff's own default is wider;
+# written out, these do not change with a new version of ruff.
+select = ["E4", "E7", "E9", "F"]

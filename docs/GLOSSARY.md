@@ -113,8 +113,8 @@ The rules are in [TRIAGE](spec/TRIAGE.md).
 | Term | Meaning |
 | --- | --- |
 | Triage | To find out what made a run fail, and who has to act on it |
-| Brief | What `tools/triage_ksdb.py brief` prints: where to begin, and what the database does not say |
-| Second run | A run in which one thing was changed, to confirm or refute a finding. `tools/triage_ksdb.py compare` puts it beside the first |
+| Brief | What `kirima-db brief` prints: where to begin, and what the database does not say |
+| Second run | A run in which one thing was changed, to confirm or refute a finding. `kirima-db compare` puts it beside the first |
 | Report of triage | A file in `extensions/triage/`, by an AI, a program or a person, with findings or answers |
 | Finding | What someone takes for the cause of a failure, with its evidence. A candidate, until an answer confirms it |
 | Cause | Where the fault lies: `design`, `testbench`, `setup`, `tool` or `unknown` |

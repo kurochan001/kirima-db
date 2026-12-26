@@ -19,7 +19,7 @@
   </style>
   <rect width="880" height="488" rx="8" fill="#ffffff"/>
   <text x="24" y="32" class="heading" text-anchor="start">読み手の答え方</text>
-  <text x="24" y="56" class="subtitle" text-anchor="start">終了コードは、tools/ の 2 つの読み手のもの</text>
+  <text x="24" y="56" class="subtitle" text-anchor="start">終了コードは、2 つの読み手のもの</text>
   <rect x="24" y="76" width="262" height="52" rx="7" fill="#eff6ff" stroke="#3b6f9e" stroke-width="1.3"/>
   <text x="155" y="107" class="body strong" text-anchor="middle">1. ZIP なら展開する</text>
   <text x="330" y="107" class="code" xml:space="preserve">archive</text>

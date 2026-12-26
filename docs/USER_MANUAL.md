@@ -4,24 +4,39 @@
 
 How to read a run database, how to write a small one, and what to do when a reader complains. The rules are in the [format](spec/FORMAT.md); where this manual differs from it, the format holds.
 
-[What you need](#what-you-need) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
+[What you need](#what-you-need) · [Install the command](#install-the-command) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
 
 ## What you need
 
 | To do this | You need |
 | --- | --- |
-| Read a database with `tools/read_ksdb.py` | Python 3.11 or later, nothing else |
+| Read a database with `kirima-db read` | Python 3.11 or later, nothing else |
 | Read one with `tools/reader_cpp/ksdb_dump.cpp` | A C++20 compiler and zlib |
-| Triage a failure with `tools/triage_ksdb.py` | Python 3.11 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
+| Triage a failure with the other commands of `kirima-db` | Python 3.11 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
 | Run the tests | A C++20 compiler and zlib, beside Python |
-| Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none, but `triage_ksdb.py signal` prints what a signal did |
+| Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none, but `kirima-db signal` prints what a signal did |
 
 No program writes a run database yet. [M1](notes/m1-proposal.md) will make them from files that exist today. Until then, `samples/good` has databases to read, and [a script below](#write-a-small-database) writes a small one.
+
+## Install the command
+
+In the root of a clone of this repository:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+kirima-db --version
+```
+
+The command is there in each shell in which `.venv/bin/activate` ran. pip fetches setuptools to build the package; the command itself needs nothing but Python. `kirima-db --help` lists what it can do.
+
+Without installing anything, `PYTHONPATH=src python3 -m kirima_db` stands for `kirima-db` in the root of this repository.
 
 ## Read a database
 
 ```sh
-python3 tools/read_ksdb.py samples/good/assert-force.ksdb
+kirima-db read samples/good/assert-force.ksdb
 ```
 
 ```text
@@ -82,7 +97,7 @@ The sample `assert-force` is a run in which an assertion failed twice. The first
 
 The waveform alone shows that `gnt` is 0. It does not show that a force holds it there.
 
-`python3 tools/triage_ksdb.py brief samples/good/assert-force.ksdb` gathers these five things in one page, with the `source` of each record. How an AI goes on from there is in [Triage with an AI](AI_TRIAGE.md).
+`kirima-db brief samples/good/assert-force.ksdb` gathers these five things in one page, with the `source` of each record. How an AI goes on from there is in [Triage with an AI](AI_TRIAGE.md).
 
 ## Look at the files yourself
 
@@ -99,7 +114,7 @@ Do not save a file from an editor. A closed database does not change, and the re
 
 ## Read it from your own program
 
-This program prints the failed attempts and what is linked to them. It needs only the standard library. Save it as `failures.py` in the root of this repository.
+This program prints the failed attempts and what is linked to them. It needs only the standard library, and calls `kirima-db`. Save it as `failures.py` in the root of this repository.
 
 ```python
 """Prints the failed attempts of a database, and what is linked to them."""
@@ -110,7 +125,7 @@ import sys
 from pathlib import Path
 
 database = Path(sys.argv[1])
-answer = subprocess.run([sys.executable, "tools/read_ksdb.py", database], capture_output=True, encoding="utf-8").stdout
+answer = subprocess.run(["kirima-db", "read", database], capture_output=True, encoding="utf-8").stdout
 if not answer.startswith("open complete\n"):
     sys.exit(answer.partition("\npart ")[0])  # say what is wrong, not half of an answer
 
@@ -228,7 +243,7 @@ write_manifest()                                       # 5. one rename closes it
 
 ```sh
 python3 small.py samples/material/force_bits.vcd small.ksdb
-python3 tools/read_ksdb.py small.ksdb
+kirima-db read small.ksdb
 ```
 
 ```text
@@ -249,7 +264,7 @@ A folder can be packed as one file, a ZIP archive with the same name ending:
 ```sh
 cp -r samples/good/assert-force.ksdb run.ksdb
 (cd run.ksdb && zip -X -r ../one.ksdb manifest.json . -x '.*' '*/.*')
-python3 tools/read_ksdb.py one.ksdb
+kirima-db read one.ksdb
 unzip one.ksdb -d back.ksdb
 ```
 
@@ -285,10 +300,10 @@ An `incomplete` database is still of use: whatever has no error could be read, a
 ## Run the tests
 
 ```sh
-python3 -m unittest tests/test_samples.py tests/test_triage.py
+python3 -m unittest discover -s tests
 ```
 
-The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_triage.py` does the same for `tools/triage_ksdb.py` and the reports of triage, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
+The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_triage.py` does the same for the commands for triage and their reports, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
 
 | Variable | Meaning |
 | --- | --- |

@@ -8,7 +8,7 @@ Small run databases, each made to show one thing. Beside `<name>.ksdb` lies `<na
 
 ## Good
 
-A reader opens all of these. Read one with `python3 tools/read_ksdb.py samples/good/<name>.ksdb`.
+A reader opens all of these. Read one with `kirima-db read samples/good/<name>.ksdb`.
 
 | Sample | Shows | Answer |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ All but the two with the code `archive` are one small database with one fault in
 `triage/` holds [reports](../docs/spec/TRIAGE.md) on the sample `scoreboard`. All but the first have one fault. Beside `<name>.json` lies `<name>.expected`: the lines that this command prints without pywellen.
 
 ```sh
-python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
+kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
 ```
 
 | Report | Fault | Answer | Code |

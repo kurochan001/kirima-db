@@ -32,10 +32,18 @@ The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found
 
 ## Try it
 
-Python 3.11 or later:
+With Python 3.11 or later, in the root of a clone of this repository:
 
 ```sh
-python3 tools/read_ksdb.py samples/good/assert-force.ksdb
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+```
+
+This gives you the command `kirima-db`. Let it read a sample:
+
+```sh
+kirima-db read samples/good/assert-force.ksdb
 ```
 
 It lists the parts and records of a run in which a `force` makes an assertion fail:
@@ -61,7 +69,7 @@ The [user manual](docs/USER_MANUAL.md) follows this failure step by step, and ha
 The tests also need a C++20 compiler and zlib:
 
 ```sh
-python3 -m unittest tests/test_samples.py tests/test_triage.py
+python3 -m unittest discover -s tests
 ```
 
 They read every sample with both readers, and then compare the two on 3,000 databases with small changes. `KSDB_CHANGES` sets that number.
@@ -71,7 +79,7 @@ They read every sample with both readers, and then compare the two on 3,000 data
 An AI can follow a failure back to its cause, and it can also make up what it did not see. So a program stands before it and after it. `brief` says in a few lines what failed, what was going on at that time, and what the database does not say:
 
 ```sh
-python3 tools/triage_ksdb.py brief samples/good/scoreboard.ksdb --sources samples/material
+kirima-db brief samples/good/scoreboard.ksdb --sources samples/material
 ```
 
 From there the AI goes back to the place where the run first went wrong, with `records` for the events and `signal` for the values. It writes what it finds as a report beside the database, and quotes what it rests on. `check` compares each quote with what stands there. A finding stays a candidate until a person or a further run confirms it, and `compare` shows whether that run proves anything.
@@ -107,9 +115,9 @@ The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, an
 | [samples/good, samples/bad](samples/README.md) | Databases, each with the lines that a reader must say of it |
 | [samples/triage](samples/README.md#triage) | Reports of triage, each with the lines that the check must say of it |
 | [samples/material](samples/README.md#material) | The outputs of kirimasim that samples are made from |
+| `src/kirima_db` | The command `kirima-db`: a reader, the brief, the records that fit, the values of signals, two runs side by side, and the check of reports |
+| `tools/reader_cpp/ksdb_dump.cpp` | A second reader, written separately from the same text |
 | `tools/make_samples.py` | Makes the samples |
-| `tools/read_ksdb.py`, `tools/reader_cpp/ksdb_dump.cpp` | Two readers, written separately from the same text |
-| `tools/triage_ksdb.py`, with `events_ksdb.py`, `report_ksdb.py` and `wave_ksdb.py` | The brief, the records that fit, the values of signals, two runs side by side, and the check of reports |
 
 ## The kirimasim series
 

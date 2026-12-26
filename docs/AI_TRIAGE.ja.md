@@ -24,10 +24,12 @@ AI が、失敗した実行から、ほかの人が確かめられる所見に�
 
 ## 失敗をたどる
 
+コマンドには `kirima-db` が要ります（[入れ方](USER_MANUAL.ja.md#コマンドを入れる)）。ここでは、このリポジトリーのルートで動かします。
+
 見本の `scoreboard` では、UVM のテストが、誤った和を 2 つ見つけています。それでも、シミュレータの終了コードは 0 で、エラーは 1 件も数えられていません。UVM が報告を `$display` で書くためです。`brief` は、メッセージのログから失敗を示します。
 
 ```sh
-python3 tools/triage_ksdb.py brief samples/good/scoreboard.ksdb --sources samples/material
+kirima-db brief samples/good/scoreboard.ksdb --sources samples/material
 ```
 
 ```text
@@ -50,7 +52,7 @@ record messages#2 at="80" object=component["uvm_test_top","scb"] source="adder_t
 行の初めには、根拠として挙げるときの名前があります。`messages#1` は記録で、`result /exit_code` は部品の中の場所です。次に、最初のエラーまでにドライバーが送ったものを見ます。
 
 ```sh
-python3 tools/triage_ksdb.py records samples/good/scoreboard.ksdb --stream items --to 60
+kirima-db records samples/good/scoreboard.ksdb --stream items --to 60
 ```
 
 ```text
@@ -63,7 +65,7 @@ record items#2 at="50" to="60" object=component["uvm_test_top","drv"] data={"att
 `7f` と `01` の和は `080` で、合っています。`f0` と `20` の和は `010` で、桁上がりが消えています。スコアボードがこれに気付いたのは 60 です。和がいつおかしくなったかは、波形から分かります。
 
 ```sh
-python3 tools/triage_ksdb.py signal samples/good/scoreboard.ksdb tb.dut.sum --from 50 --to 60
+kirima-db signal samples/good/scoreboard.ksdb tb.dut.sum --from 50 --to 60
 ```
 
 ```text
@@ -79,7 +81,7 @@ change at="55" sampled=010000000 end=000010000
 データベースの横にある報告 `first.json` は、このことを書き、55 の場所を `first_wrong` に挙げています。もう 1 つの考えも挙げています。ドライバーが和を早く読みすぎている、というものです。検査は、報告の引用を調べます。
 
 ```sh
-python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb --sources samples/material --runs samples/good
+kirima-db check samples/good/scoreboard.ksdb --sources samples/material --runs samples/good
 ```
 
 ```text
@@ -92,7 +94,7 @@ report second ok
 この実行は、レジスターを 9 ビットにして、テストをもう一度動かしたものです。エラーは 2 件ともなくなりました。しかし、それだけでは所見の裏付けになりません。何も検査しない実行にも、エラーはないからです。そこで、2 つの実行を並べて見ます。
 
 ```sh
-python3 tools/triage_ksdb.py compare samples/good/scoreboard.ksdb samples/good/scoreboard-fixed.ksdb
+kirima-db compare samples/good/scoreboard.ksdb samples/good/scoreboard-fixed.ksdb
 ```
 
 ```text
@@ -141,7 +143,7 @@ Nothing that this program can see. Whether the one thing was changed that the fi
 
 パスは `tb.dut.sum` のように書きます。名前そのものにドットがあれば、`["tb","a.b"]` のように書きます。`brief`、`check`、`add` には、フォルダーを 2 つ指定できます。`--sources <folder>` は手元のソースの根で、そこにあるファイルを、実行されたものと比べます。`--runs <folder>` は、ほかのデータベースを入れたフォルダーか、データベースそのもので、答えに挙げた実行をそこから探して調べます。
 
-`--json` を付けると、同じ行を、プログラム向けのオブジェクトで出力します。`sections` に節が並び、それぞれの `lines` に行があります。オブジェクトの `line` は、行の最初の語です。決まった語で始まらない行では、`text`、`count`、`place` のどれかです。行では途中で切った文も、省略せずに入っています。コマンドはどれも `tools/triage_ksdb.py` と、その横にあるモジュールにあり、Python 3.11 以降で動きます。データベースの中にあるものを動かすことはありません。
+`--json` を付けると、同じ行を、プログラム向けのオブジェクトで出力します。`sections` に節が並び、それぞれの `lines` に行があります。オブジェクトの `line` は、行の最初の語です。決まった語で始まらない行では、`text`、`count`、`place` のどれかです。行では途中で切った文も、省略せずに入っています。コマンドが、データベースの中にあるものを動かすことはありません。
 
 | 終了コード | 意味 |
 | --- | --- |
@@ -154,12 +156,12 @@ Nothing that this program can see. Whether the one thing was changed that the fi
 
 ## 信号の値を読む
 
-`signal` は、[pywellen](https://pypi.org/project/pywellen/) で波形を読みます。このリポジトリーのほかのものには要りません。`pip install pywellen` で入れてください。版 0.25.7 で、FST と VCD のファイルを試しました。入っていれば、`check` も、報告に引用された値を波形と比べます。
+`signal` は、[pywellen](https://pypi.org/project/pywellen/) で波形を読みます。このリポジトリーのほかのものには要りません。`kirima-db` を入れた環境で、`python -m pip install pywellen` とすれば入ります。版 0.25.7 で、FST と VCD のファイルを試しました。入っていれば、`check` も、報告に引用された値を波形と比べます。
 
 見本 `assert-force` の、クロックの立ち上がりのところです。
 
 ```sh
-python3 tools/triage_ksdb.py signal samples/good/assert-force.ksdb tb.gnt --from 290 --to 300
+kirima-db signal samples/good/assert-force.ksdb tb.gnt --from 290 --to 300
 ```
 
 ```text
