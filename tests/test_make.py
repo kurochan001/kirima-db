@@ -334,6 +334,14 @@ class Make(unittest.TestCase):
             self.assertEqual(printed.times(scanned(log("0", end="0")), value), "No result says when the run ended")
         self.assertIn("did not end with its summary", printed.times(scanned(log("60", end="60")), numbers(result("60", "1ns", "time_limit"))))
 
+    def test_a_precision_that_no_axis_has(self):
+        """The time of the end is no use then, and nothing gets a time."""
+        self.put("log.txt", "tb.sv:1: info: i [tb @ 15ns]\n")
+        for precision in ("15ns", "1", "1 ns", 1, None, "1ks"):
+            code, said, read = self.make(self.put("result.json", result("5", precision, reports={"info": 1})), "log.txt", keep="all")
+            self.assertEqual((code, said[-1]), (1, "without times: No result says when the run ended. The messages have no time"), said)
+            self.assertIn("record messages#0 object", "\n".join(read))
+
     def test_messages_without_a_time(self):
         """Then the log of messages has no axis, and the brief still finds the failure."""
         log = "UVM_ERROR t.sv(5) @ 60: top.scb [SCB] wrong\n" + summary(70, {"SCB": 1}, error=1)
@@ -539,7 +547,7 @@ class Make(unittest.TestCase):
                 (fst(0), "1ns", 1000, [(0, 1000)]), (fst(20), "1ns", 1000, [(20, 1000)]), (fst(0, [(0, 40), (1, 260)]), "1ns", 1000, [(0, 39), (300, 1000)]),
                 (fst(0, [(0, 40)]), "1ns", 1000, [(0, 39)]), (fst(0, [(0, 0), (1, 5)]), "1ns", 10, [(5, 10)]), (fst(3), "1ps", 9000, [(3000, 9000)]), (fst(0, step=-12), "1ns", 10, None),
                 (vcd(0), "1ns", 1000, [(0, 1000)]), (vcd(0, pause), "1ns", 1000, [(0, 39), (300, 1000)]), (vcd(20, "#40\n$dumpoff\nx!\n$end\n"), "1ns", 90, [(20, 39)]), (vcd(1, scale="10ns"), "1ns", 99, [(10, 99)]),
-                (vcd(0, "$comment the dump limit of 300 bytes was reached $end\n"), "1ns", 90, None), (b"$date $end\n", "1ns", 5, None), (b"", "1ns", 5, None), (b"\0\0", "1ns", 5, None),
+                (vcd(0, "$comment the dump limit of 300 bytes was reached $end\n"), "1ns", 90, None), (vcd(0, "#x\n$dumpoff\n"), "1ns", 90, None), (b"$date $end\n", "1ns", 5, None), (b"", "1ns", 5, None), (b"\0\0", "1ns", 5, None),
                 (fst(0)[:200], "1ns", 5, None), (fst(0) + b"\2", "1ns", 5, None), (fst(0) + b"\2" + struct.pack(">Q", 1 << 62) + b"x", "1ns", 5, None), (b"\xfe" + bytes(400), "1ns", 5, None)):
             with self.subTest(raw[:3], last=last, expected=expected):
                 self.assertEqual(spans.spans(self.put("wave", raw), precision, last), expected)

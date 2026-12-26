@@ -11,7 +11,7 @@ import collections
 import re
 
 from kirima_db.events import UNITS, bare, length, many
-from kirima_db.reader import is_int, text_of, time_key
+from kirima_db.reader import PRECISION, is_int, text_of, time_key
 
 UNIT = "fs|ps|ns|us|ms|s"
 UVM = re.compile(rf"UVM_(INFO|WARNING|ERROR|FATAL)(?:\([^)]*\))? (?:(\S.*?)\((\d+)\) )?@ *(\d+)(?:\.(\d+))? *({UNIT})?: (\S+?)(?:@@(\S+))? \[(.*?)\] ?(.*)")
@@ -157,6 +157,14 @@ def integer(value):
     return int(value.text) if is_int(value) else None
 
 
+def end_of(result):
+    """The step at which a run ended, and the length of a step. None for both, unless the result gives both as a database has them."""
+    end = result.get("end")
+    time = end.get("time") if isinstance(end, dict) and isinstance(end.get("time"), dict) else {}
+    last, precision = time_key("ticks", time.get("steps")), time.get("precision")
+    return (last, precision) if last is not None and isinstance(precision, str) and PRECISION.match(precision) else (None, None)
+
+
 def ending(log, result):
     """The error of the simulator that ended the run. The result does not count it, and it may look like one of $error."""
     first, end = result.get("first_error"), result.get("end")
@@ -204,11 +212,10 @@ def times(log, result):
     UVM may print a number without a unit. The unit is then the one with which the last message stands at the end of the run, since
     UVM ends the run right after its summary. A time that is printed with fewer digits than the precision has was rounded, so the
     message stands somewhere from `at` to `to`."""
-    end = result.get("end") if isinstance(result.get("end"), dict) else {}
-    time = end.get("time") if isinstance(end.get("time"), dict) else {}
-    last, step = time_key("ticks", time.get("steps")), length(time.get("precision"))
-    if last is None or not step:
+    last, precision = end_of(result)
+    if last is None:
         return "No result says when the run ended"
+    end, step = result["end"], length(precision)
     unknown = [m for m in log.messages if m.unit is None]
     size, form = step, 0  # before the design calls $timeformat, a time is a number of steps
     if any(m.number for m in unknown):

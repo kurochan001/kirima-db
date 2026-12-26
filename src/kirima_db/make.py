@@ -10,7 +10,7 @@ import os
 from kirima_db import printed, sources, spans
 from kirima_db.events import Line, Section, many, plain
 from kirima_db.printed import integer
-from kirima_db.reader import DIGEST, PRECISION, parse, text_of, time_key
+from kirima_db.reader import DIGEST, parse, text_of
 from kirima_db.writer import Writer, digest_of
 
 RESULT, DESIGN = "kirimasim.result/1", "kirimasim.introspect/1"
@@ -86,10 +86,9 @@ class Maker:
 
     # -- all of it ------------------------------------------------------------
     def fill(self, raw, design):
-        db, end = self.db, self.result.get("end")
-        time = end.get("time") if isinstance(end, dict) and isinstance(end.get("time"), dict) else {}
-        self.last, precision = time_key("ticks", time.get("steps")), time.get("precision")
-        if self.last is not None and isinstance(precision, str) and PRECISION.match(precision):
+        db = self.db
+        self.last, precision = printed.end_of(self.result)
+        if precision:
             db.m["axes"].append({"id": AXIS, "kind": "ticks", "precision": precision})
         log = self.read_log() if self.log_path else None
         keep, why = self.decide(log)

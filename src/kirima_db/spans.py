@@ -82,6 +82,8 @@ def vcd(file):
             return None
         turns = []
         for turn in re.compile(rb"^\$dump(off|on)\b", re.M).finditer(raw, head):
-            at = raw.rfind(b"\n#", 0, turn.start())
-            turns.append((turn[1] == b"on", int(re.compile(rb"\n#([0-9]+)").match(raw, at)[1])))
+            time = re.compile(rb"\n#([0-9]+)").match(raw, max(0, raw.rfind(b"\n#", 0, turn.start())))
+            if not time:
+                return None  # the file is damaged
+            turns.append((turn[1] == b"on", int(time[1])))
         return int(first[1]), turns, length((scale[1] + scale[2]).decode())
