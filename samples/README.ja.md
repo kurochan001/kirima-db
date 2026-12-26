@@ -20,13 +20,13 @@
 | `paused` | `$dumpoff` が 40、`$dumpon` が 70 の波形と、`recorded` が示す 2 つの区間。値は作り物 | `complete` |
 | `uvm` | UVM 2020.3.1 が記録した 6 つのトランザクション。親があり、ログは gzip | `complete` |
 | `scoreboard` | UVM のスコアボードが誤った和を 2 つ見つけた、kirimasim 0.7.3 の実行。結果にはエラーがなく、メッセージのログには 2 件ともある。ソースのダイジェスト、印字されたログとその行へのリンク、横に置いたトリアージの報告 2 つもある | `complete` |
-| `scoreboard-fixed` | 設計を直した、同じテスト。エラーのメッセージはない。`scoreboard` の 2 つ目の報告が、この実行を挙げている | `complete` |
+| `scoreboard-fixed` | 設計を直した、同じテスト。エラーのメッセージはなく、スコアボードは前と同じ数の和を比べたと報告している。`scoreboard` の 2 つ目の報告が、この実行を挙げている | `complete` |
 | `summary` | `keep` が `summary`。結果と、共有の置き場所にある設計情報 | `complete` |
 | `one-file` | `assert-force` を 1 つの ZIP にしたもの | `complete` |
 | `one-file-folders` | `summary` を 1 つの ZIP にしたもの。`zip -r` が作るような、フォルダーの項目もある | `complete` |
 | `axes` | すべての種類の軸、軸の対応、扱いに注意の要る名前。値は作り物 | `complete` |
 | `newer` | 後のプログラムが書きうるもの。今の読み手が知らない機能、役割、種類、行、項目、リンク。注記が 11 個 | `complete` |
-| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果、重大度、確かさ、何も指さない親、2 つのポインター、行、区間のない波形。注記が 7 個 | `complete` |
+| `slips` | 書き手が間違えても、読み手には読めるもの。形式にない結果、重大度、確かさ、重大度のないメッセージ、何も指さない親、2 つのポインター、行、2 つの形を兼ねた参照、区間のない波形。注記が 8 個 | `complete` |
 | `opened` | 書き手が動き始めたところ。1 つのログには見出しだけがあり、もう 1 つにはまだ何もない | `incomplete` |
 | `interrupted` | 書き手が行の途中で止まった | `incomplete` |
 
@@ -48,6 +48,7 @@
 | `axis-unknown` | ログが、存在しない軸を指す | `refused` | `manifest-field` |
 | `part-without-stream` | ログが `parts` にあり、どのログの項目も指していない | `refused` | `manifest-field` |
 | `source-twice` | `sources` に同じファイルが 2 回あり、ダイジェストが違う | `refused` | `manifest-field` |
+| `span-on-another-axis` | `recorded` にあるログの区間が、ログとは別の軸で書いてある | `refused` | `manifest-field` |
 | `map-without-point` | サンプルからティックへの対応が、どちらの値かを示していない | `refused` | `manifest-field` |
 | `path-outside` | 部品のパスが `../result.json` | `refused` | `path` |
 | `path-absolute` | 部品のパスが `/tmp/result.json` | `refused` | `path` |
@@ -77,7 +78,7 @@
 
 ## トリアージの報告
 
-`triage/` には、見本 `scoreboard` についての[報告](../docs/spec/TRIAGE.ja.md)があります。最初のもののほかは、誤りを 1 つずつ入れてあります。`<name>.json` の横の `<name>.expected` は、次のコマンドが出す行です。
+`triage/` には、見本 `scoreboard` についての[報告](../docs/spec/TRIAGE.ja.md)があります。最初のもののほかは、誤りを 1 つずつ入れてあります。`<name>.json` の横の `<name>.expected` は、pywellen がないときに次のコマンドが出す行です。
 
 ```sh
 python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<name>.json --sources samples/material
@@ -94,6 +95,7 @@ python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<
 | `cause-other` | 原因が、5 つのどれでもない `rtl` | `wrong` | `report-field /findings/0/cause` |
 | `evidence-empty` | 所見に根拠がない | `wrong` | `report-field /findings/0/evidence` |
 | `against-left-out` | 合わないことがあったかどうかを書いていない | `wrong` | `report-field /findings/0/against` |
+| `first-wrong-too-late` | 最初におかしくなったところが、失敗より後にある | `wrong` | `report-field /findings/0/first_wrong` |
 | `unknown-without-open` | 原因が分からないのに、足りないものを書いていない | `wrong` | `report-field /findings/0/open` |
 | `ref-in-words` | 記録を、参照の形で書いていない | `wrong` | `ref-unknown /findings/0/evidence/0` |
 | `record-made-up` | 存在しない記録を挙げている | `wrong` | `ref-missing /findings/0/evidence/0` |
@@ -101,6 +103,8 @@ python3 tools/triage_ksdb.py check samples/good/scoreboard.ksdb samples/triage/<
 | `quote-made-up` | 引用が、記録にあるものと違う | `wrong` | `quote-wrong /findings/0/evidence/0` |
 | `line-next` | ソースの行が 1 つ上になっている | `wrong` | `quote-wrong /findings/0/evidence/3` |
 | `confirmed-by-word` | AI が、それを示す実行を挙げずに所見を確定した | `wrong` | `answer-unproven /answers/0` |
+| `confirmed-by-itself` | 挙げた実行が、失敗した実行そのもの | `wrong` | `answer-unproven /answers/0` |
+| `confirmed-in-name` | 記録を挙げ、その横に値が `null` の `run` を書いた | `wrong` | `answer-unproven /answers/0` |
 | `finding-made-up` | 存在しない所見に答えている | `wrong` | `ref-missing /answers/0/finding` |
 
 ## もとの素材

@@ -1,8 +1,9 @@
 {"stream":"messages","kind":"message","version":1,"axis":"sim","fields":[{"name":"severity","type":"text"},{"name":"text","type":"text"},{"name":"by","type":"text"},{"name":"id","type":"text","optional":true}]}
 {"def":0,"type":"component","path":["uvm_test_top","scb"]}
 {"n":0,"at":"0","data":{"severity":"info","text":"Running test test...","by":"uvm","id":"RNTST"}}
-{"n":1,"at":"60","object":0,"source":{"file":"adder_tb.sv","line":87},"data":{"severity":"error","text":"f0 + 20: expected 110, got 010","by":"uvm","id":"SCB"}}
-{"n":2,"at":"80","object":0,"source":{"file":"adder_tb.sv","line":87},"data":{"severity":"error","text":"ff + ff: expected 1fe, got 0fe","by":"uvm","id":"SCB"}}
-{"n":3,"at":"80","source":{"file":"uvm/base/uvm_report_catcher.svh","line":720},"data":{"severity":"info","text":"\n--- UVM Report catcher Summary ---\n\n\nNumber of demoted UVM_FATAL reports  :    0\nNumber of demoted UVM_ERROR reports  :    0\nNumber of demoted UVM_WARNING reports:    0\nNumber of caught UVM_FATAL reports   :    0\nNumber of caught UVM_ERROR reports   :    0\nNumber of caught UVM_WARNING reports :    0\n","by":"uvm","id":"UVM/REPORT/CATCHER"}}
-{"n":4,"at":"80","source":{"file":"uvm/base/uvm_report_server.svh","line":1009},"data":{"severity":"info","text":"\n--- UVM Report Summary ---\n\n** Report counts by severity\nUVM_INFO :    2\nUVM_WARNING :    0\nUVM_ERROR :    2\nUVM_FATAL :    0\n** Report counts by id\n[RNTST]     1\n[SCB]     2\n[UVM/REPORT/CATCHER]     1\n","by":"uvm","id":"UVM/REPORT/SERVER"}}
-{"end":5}
+{"n":1,"at":"60","object":0,"source":{"file":"adder_tb.sv","line":90},"data":{"severity":"error","text":"f0 + 20: expected 110, got 010","by":"uvm","id":"SCB"}}
+{"n":2,"at":"80","object":0,"source":{"file":"adder_tb.sv","line":90},"data":{"severity":"error","text":"ff + ff: expected 1fe, got 0fe","by":"uvm","id":"SCB"}}
+{"n":3,"at":"80","object":0,"source":{"file":"adder_tb.sv","line":95},"data":{"severity":"info","text":"4 sums compared, 2 wrong","by":"uvm","id":"SCB"}}
+{"n":4,"at":"80","source":{"file":"uvm/base/uvm_report_catcher.svh","line":720},"data":{"severity":"info","text":"\n--- UVM Report catcher Summary ---\n\n\nNumber of demoted UVM_FATAL reports  :    0\nNumber of demoted UVM_ERROR reports  :    0\nNumber of demoted UVM_WARNING reports:    0\nNumber of caught UVM_FATAL reports   :    0\nNumber of caught UVM_ERROR reports   :    0\nNumber of caught UVM_WARNING reports :    0\n","by":"uvm","id":"UVM/REPORT/CATCHER"}}
+{"n":5,"at":"80","source":{"file":"uvm/base/uvm_report_server.svh","line":1009},"data":{"severity":"info","text":"\n--- UVM Report Summary ---\n\n** Report counts by severity\nUVM_INFO :    3\nUVM_WARNING :    0\nUVM_ERROR :    2\nUVM_FATAL :    0\n** Report counts by id\n[RNTST]     1\n[SCB]     3\n[UVM/REPORT/CATCHER]     1\n","by":"uvm","id":"UVM/REPORT/SERVER"}}
+{"end":6}

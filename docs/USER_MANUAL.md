@@ -12,9 +12,9 @@ How to read a run database, how to write a small one, and what to do when a read
 | --- | --- |
 | Read a database with `tools/read_ksdb.py` | Python 3.11 or later, nothing else |
 | Read one with `tools/reader_cpp/ksdb_dump.cpp` | A C++20 compiler and zlib |
-| Triage a failure with `tools/triage_ksdb.py` | Python 3.11 or later, nothing else |
+| Triage a failure with `tools/triage_ksdb.py` | Python 3.11 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
 | Run the tests | A C++20 compiler and zlib, beside Python |
-| Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none |
+| Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none, but `triage_ksdb.py signal` prints what a signal did |
 
 No program writes a run database yet. M1 of the [plan](notes/m0-proposal.md#what-comes-next) makes them from files that exist today. Until then, `samples/good` has databases to read, and [a script below](#write-a-small-database) writes a small one.
 
@@ -288,11 +288,11 @@ An `incomplete` database is still of use: whatever has no error could be read, a
 python3 -m unittest tests/test_samples.py tests/test_triage.py
 ```
 
-The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_triage.py` does the same for `tools/triage_ksdb.py` and the reports of triage, and needs no compiler. These variables change them:
+The tests make the samples anew and compare them with those in the repository, read each with both readers, check the statements of the documents on the samples, and then compare the two readers on databases with small changes. `tests/test_triage.py` does the same for `tools/triage_ksdb.py` and the reports of triage, and needs no compiler. Its tests of waveforms run only where pywellen is installed. These variables change them:
 
 | Variable | Meaning |
 | --- | --- |
-| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 29 s with 3,000 and 149 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_triage.py` takes a tenth of the number |
+| `KSDB_CHANGES` | How many changed databases, 3,000 without it. All tests together took 48 s with 3,000 and 169 s with 30,000, on the machine of the [last section](#limits-of-the-two-readers). `tests/test_triage.py` takes a tenth of the number |
 | `KSDB_SEED` | Which changes, 1 without it. Another number makes other databases |
 | `KSDB_COUNTS` | With any value, prints how often each answer came |
 | `CXX` | The C++ compiler, `c++` without it |
@@ -303,11 +303,11 @@ To change the samples, change `tools/make_samples.py` and run `python3 tools/mak
 
 ## Limits of the two readers
 
-The readers are there to check the format, and are not made for speed. The one in C++ keeps all records in memory, and the one in Python the lines that it prints. Measured on 2026-12-25 and 2026-12-26 on a virtual machine with two cores (Xeon, 2.3 GHz; Ubuntu 24.04.5, Python 3.13.18, GCC 13.3 with `-O2`):
+The readers are there to check the format, and are not made for speed. Both keep the lines that they print in memory, and a log while it is read. A waveform is read in pieces. Measured on 2026-12-26 on a virtual machine with two cores (Xeon, 2.3 GHz; Ubuntu 24.04.5, Python 3.13.18, GCC 13.3 with `-O2`):
 
 | What was read | Python | C++ |
 | --- | --- | --- |
-| A log of 2,000,000 attempts, 199 MB | 34 to 44 s, 1.0 GiB of memory | 8 s, 3.7 GiB |
-| A waveform of 1 GiB, for its digest | 0.8 s, 20 MiB | 8.5 s, 3.2 GiB |
+| A log of 2,000,000 attempts, 199 MB | 31 to 44 s, 1.0 GiB of memory | 5 to 6 s, 0.9 GiB |
+| A waveform of 1 GiB, for its digest | 0.8 s, 21 MiB | 4 s, 12 MiB |
 
 A program that works with large logs should take them line by line, as [the program above](#read-it-from-your-own-program) reads them, and keep only what it needs.

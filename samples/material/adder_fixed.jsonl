@@ -3,5 +3,6 @@
 {"k":"item","t0":30,"t1":40,"a":"7f","b":"01","sum":"080"}
 {"k":"item","t0":50,"t1":60,"a":"f0","b":"20","sum":"110"}
 {"k":"item","t0":70,"t1":80,"a":"ff","b":"ff","sum":"1fe"}
+{"k":"message","t":80,"s":"UVM_INFO","id":"SCB","x":"uvm_test_top.scb","m":"4 sums compared, 0 wrong","f":"adder_tb.sv","l":95}
 {"k":"message","t":80,"s":"UVM_INFO","id":"UVM/REPORT/CATCHER","x":"","m":"\u000a--- UVM Report catcher Summary ---\u000a\u000a\u000aNumber of demoted UVM_FATAL reports  :    0\u000aNumber of demoted UVM_ERROR reports  :    0\u000aNumber of demoted UVM_WARNING reports:    0\u000aNumber of caught UVM_FATAL reports   :    0\u000aNumber of caught UVM_ERROR reports   :    0\u000aNumber of caught UVM_WARNING reports :    0\u000a","f":"uvm/base/uvm_report_catcher.svh","l":720}
-{"k":"message","t":80,"s":"UVM_INFO","id":"UVM/REPORT/SERVER","x":"","m":"\u000a--- UVM Report Summary ---\u000a\u000a** Report counts by severity\u000aUVM_INFO :    2\u000aUVM_WARNING :    0\u000aUVM_ERROR :    0\u000aUVM_FATAL :    0\u000a** Report counts by id\u000a[RNTST]     1\u000a[UVM/REPORT/CATCHER]     1\u000a","f":"uvm/base/uvm_report_server.svh","l":1009}
+{"k":"message","t":80,"s":"UVM_INFO","id":"UVM/REPORT/SERVER","x":"","m":"\u000a--- UVM Report Summary ---\u000a\u000a** Report counts by severity\u000aUVM_INFO :    3\u000aUVM_WARNING :    0\u000aUVM_ERROR :    0\u000aUVM_FATAL :    0\u000a** Report counts by id\u000a[RNTST]     1\u000a[SCB]     1\u000a[UVM/REPORT/CATCHER]     1\u000a","f":"uvm/base/uvm_report_server.svh","l":1009}

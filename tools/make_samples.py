@@ -344,8 +344,8 @@ def triaged():
              {"ref": {"record": "messages#1"}, "quote": {"text": "f0 + 20: expected 110, got 010"}},
              {"ref": {"part": "stdout", "line": 3}, "quote": "ff + ff: expected 1fe, got 0fe"},
              {"ref": {"source": {"file": "adder.sv", "line": 2}}, "quote": "with the carry in bit 8"},
-             {"ref": {"source": {"file": "adder.sv", "line": 5}}, "quote": "low <= a + b"},
-             {"ref": {"signal": ["tb", "dut", "sum"], "axis": "sim", "at": "60", "point": "end"}, "quote": "000010000"}],
+             {"ref": {"source": {"file": "adder.sv", "line": 5}}, "quote": "low <= a + b"}],
+         "first_wrong": {"ref": {"signal": ["tb", "dut", "sum"], "axis": "sim", "at": "55", "point": "end"}, "quote": "000010000", "expected": "100010000"},
          "against": [], "open": [],
          "next": "Run again with a register of 9 bits. Both errors should be gone."},
         {"about": wrong, "cause": "testbench",
@@ -354,7 +354,7 @@ def triaged():
          "against": [{"ref": {"record": "items#1"}, "quote": {"attributes": sums}}], "open": [],
          "next": "Read sum one clock later. If this is the cause, both errors go away without a change of the design."}])
     db.report("second", by={"kind": "ai", "model": "claude-opus-5-6"}, answers=[
-        {"finding": "first#0", "answer": "confirmed", "why": "With adder_fixed.sv, whose register has 9 bits, the scoreboard reports no error.",
+        {"finding": "first#0", "answer": "confirmed", "why": "With adder_fixed.sv, whose register has 9 bits, the scoreboard compares the same 4 sums and finds none wrong.",
          "evidence": [{"ref": {"run": corrected.digest()}}]},
         {"finding": "first#1", "answer": "refuted", "why": "The driver reads each sum after the same time, and those without a carry are right.",
          "evidence": [{"ref": {"record": "items#1"}, "quote": {"attributes": sums}}]}])
@@ -432,11 +432,13 @@ def slips():
     db.part("waves", "waveform", "waves/run.vcd", material("force_bits.vcd"), axis="sim")
     db.part("result", "result", "attachments/result.json", material("result.json"))
     db.stream("attempts", "assert.attempt", axis="sim", records=[{"at": "10", "to": "20", "data": {"result": "failed"}}])
-    db.stream("messages", "message", axis="sim", records=[{"at": "20", "data": {"severity": "UVM_ERROR", "text": "t", "by": "uvm"}}])
+    db.stream("messages", "message", axis="sim", fields=[("severity", "text", 1), *FIELDS["message"][1:]], records=[
+        {"at": "20", "data": {"severity": "UVM_ERROR", "text": "t", "by": "uvm"}}, {"at": "20", "data": {"text": "UVM_ERROR: t", "by": "uvm"}}])
     db.stream("transactions", "uvm.transaction", axis="sim", records=[{"at": "10", "to": "20", "data": {"name": "t", "type": "item", "parent": 7}}])
     db.stream("links", "link", [
         {"data": {"from": {"record": "attempts#0"}, "to": {"part": "result", **place}, "relation": "same_as", "certainty": certainty, "by": "t"}}
-        for place, certainty in (({"pointer": "/no/such"}, "guess"), ({"pointer": "first_error"}, "derived"), ({"line": 2}, "derived"), ({"line": 0}, "derived"))])
+        for place, certainty in (({"pointer": "/no/such"}, "guess"), ({"pointer": "first_error"}, "derived"), ({"line": 2}, "derived"), ({"line": 0}, "derived"),
+                                 ({"record": "attempts#0"}, "derived"))])
     return db.seal()
 
 
@@ -494,6 +496,8 @@ def bad():
     manifest("axis-unknown", lambda m: m["streams"][0].update(axis="simulation"), "manifest-field")
     manifest("part-without-stream", lambda m: m["streams"].clear(), "manifest-field")
     manifest("source-twice", lambda m: m.update(sources={"files": [{"file": "tb.sv", "sha256": d * 64} for d in "01"]}), "manifest-field")
+    manifest("span-on-another-axis", lambda m: (m["axes"].append({"id": "formal", "kind": "samples"}), m.update(
+        recorded=[{"part": "attempts", "axis": "formal", "from": 0, "to": 9}])), "manifest-field")
     manifest("map-without-point", lambda m: (m["axes"].append({"id": "formal", "kind": "samples"}), m.update(
         maps=[{"from": "formal", "to": "sim", "scale": 10, "offset": 5}])), "manifest-field")
     manifest("path-outside", lambda m: m["parts"][0].update(path="../result.json"), "path")
@@ -533,15 +537,16 @@ def bad():
 
 
 def reports():
-    """name -> (the bytes of a report on good/scoreboard.ksdb, the lines of `check` with the sources at hand). One fault in all but the first."""
+    """name -> (the bytes of a report on good/scoreboard.ksdb, the lines of `check` with the sources at hand and without pywellen).
+    One fault in all but the first."""
     db = triaged()
     first, second = (json.loads(db.files[f"extensions/triage/{name}.json"]) for name in ("first", "second"))
-    made = {"holds": (first, ["report holds ok", "note not-checked /findings/0/evidence/4"])}
+    made = {"holds": (first, ["report holds ok", "note not-checked /findings/0/first_wrong"])}
 
-    def fault(name, change, code, report=first, shown=None, notes=("not-checked /findings/0/evidence/4",)):
+    def fault(name, change, code, report=first, shown=None, notes=("not-checked /findings/0/first_wrong",)):
         changed = json.loads(json.dumps(report))
         change(changed)
-        made[name] = changed, [f"report {shown or name} wrong", f"error {code}", *(f"note {n}" for n in notes)]
+        made[name] = changed, [f"report {shown or name} wrong", *(f"error {c}" for c in ([code] if isinstance(code, str) else code)), *(f"note {n}" for n in notes)]
 
     def evidence(report, n=0):
         return report["findings"][0]["evidence"][n]
@@ -550,9 +555,11 @@ def reports():
     fault("schema-other", lambda r: r.update(schema="kirima-db.triage/2"), "report-schema /schema", notes=())
     fault("database-other", lambda r: r.update(of="0" * 64), "report-other /of", notes=())
     fault("cause-other", lambda r: r["findings"][0].update(cause="rtl"), "report-field /findings/0/cause")
-    fault("evidence-empty", lambda r: r["findings"][0].update(evidence=[]), "report-field /findings/0/evidence", notes=())
+    fault("evidence-empty", lambda r: r["findings"][0].update(evidence=[]), "report-field /findings/0/evidence")
     fault("unknown-without-open", lambda r: r["findings"][0].update(cause="unknown"), "report-field /findings/0/open")
     fault("against-left-out", lambda r: r["findings"][0].pop("against"), "report-field /findings/0/against")
+    fault("first-wrong-too-late", lambda r: (r["findings"][0]["first_wrong"]["ref"].update(at="75"), r["findings"][0]["first_wrong"].update(quote="011111110")),
+          "report-field /findings/0/first_wrong")
     fault("person-with-name", lambda r: r.update(by={"kind": "person", "name": "A. Person"}), "report-field /by/name")
     fault("ref-in-words", lambda r: evidence(r).update(ref="messages#1"), "ref-unknown /findings/0/evidence/0")
     fault("record-made-up", lambda r: evidence(r).update(ref={"record": "messages#9"}), "ref-missing /findings/0/evidence/0")
@@ -560,6 +567,9 @@ def reports():
     fault("quote-made-up", lambda r: evidence(r)["quote"].update(text="f0 + 20: expected 110, got 000"), "quote-wrong /findings/0/evidence/0")
     fault("line-next", lambda r: evidence(r, 3)["ref"]["source"].update(line=4), "quote-wrong /findings/0/evidence/3")
     fault("confirmed-by-word", lambda r: r["answers"][0].update(evidence=[evidence(first)]), "answer-unproven /answers/0", second, notes=())
+    fault("confirmed-by-itself", lambda r: r["answers"][0].update(evidence=[{"ref": {"run": db.digest()}}]), "answer-unproven /answers/0", second, notes=())
+    fault("confirmed-in-name", lambda r: r["answers"][0].update(evidence=[{**evidence(first), "ref": {"record": "messages#1", "run": None}}]),
+          ("answer-unproven /answers/0", "ref-unknown /answers/0/evidence/0"), second, notes=())
     fault("finding-made-up", lambda r: r["answers"][0].update(finding="first#2"), "ref-missing /answers/0/finding", second, notes=("not-checked /answers/0/evidence/0",))
     raw = {name: ((json.dumps(report, ensure_ascii=False, indent=1) + "\n").encode(), lines) for name, (report, lines) in made.items()}
     raw["not-json"] = raw["holds"][0].replace(b'"by": {', b'"by": ', 1), ["report not-json wrong", "error report-json"]
@@ -605,8 +615,8 @@ def make(root):
         "newer": (newer(), "complete", ("feature-append signed-manifest", "feature-optional thumbnails", "role-unknown preview",
                                         "kind-unknown races", "kind-version forces", "line-unknown forces", "field-undeclared forces",
                                         "ref-unknown links", "ref-missing links", "value-unknown links", "file-unlisted other/readme.txt")),
-        "slips": (slips(), "complete", ("span-unknown waves", "value-unknown attempts", "value-unknown messages", "ref-missing transactions",
-                                        "value-unknown links", "ref-missing links", "ref-unknown links")),
+        "slips": (slips(), "complete", ("span-unknown waves", "value-unknown attempts", "value-unknown messages", "field-missing messages",
+                                        "ref-missing transactions", "value-unknown links", "ref-missing links", "ref-unknown links")),
         "interrupted": (interrupted(), "incomplete", ("not-closed manifest", "cut-line attempts")),
         "opened": (opened(), "incomplete", ("not-closed manifest",)),
     }

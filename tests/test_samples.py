@@ -76,6 +76,14 @@ def places(value, found):
     return found
 
 
+def objects(value, where=""):
+    """Each object in a JSON value, with the place where it stands."""
+    if isinstance(value, dict):
+        yield where, value
+    for key, part in value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else ():
+        yield from objects(part, f"{where}/{key if isinstance(value, dict) else '*'}")
+
+
 def change_text(rng, raw, pieces):
     raw = bytearray(raw)
     for _ in range(rng.choice((1, 1, 2))):
@@ -402,9 +410,9 @@ class Samples(unittest.TestCase):
         with open(os.path.join(path, "links", "links.jsonl"), encoding="utf-8") as file:
             header = file.readline()
         for part, lines, note in (
-                ("stdout", (1, 27), None), ("stdout", (28, 2**53 - 1), "ref-missing"), ("stdout", (0, -1, 1.0, "1", None, [1], 2**53), "ref-unknown"),
+                ("stdout", (1, 28), None), ("stdout", (29, 2**53 - 1), "ref-missing"), ("stdout", (0, -1, 1.0, "1", None, [1], 2**53), "ref-unknown"),
                 ("packed", (1, 2), None), ("packed", (3,), "ref-missing"), ("broken", (1,), "ref-missing"), ("empty", (1,), "ref-missing"),
-                ("whole", (3,), None), ("whole", (4,), "ref-missing"), ("messages", (1, 7), None), ("messages", (9,), "ref-missing"),
+                ("whole", (3,), None), ("whole", (4,), "ref-missing"), ("messages", (1, 9), None), ("messages", (10,), "ref-missing"),
                 ("gone", (1,), "ref-missing"), ("gone", (0,), "ref-unknown"), ("design", (99,), None), ("design", (0,), "ref-unknown")):
             for number in lines:
                 for more in ({}, {"pointer": ""}):  # both at once are no form of the format
@@ -439,6 +447,67 @@ class Samples(unittest.TestCase):
                 else:
                     self.assertEqual([x for x in said if x.split()[0] in ("revision", "source")], lines)
                 self.assertEqual(self.second(path), said)
+
+    def test_the_members_that_a_kind_asks_for(self):
+        """Section 7: a member that is not there gets field-missing, and one with a value of another sort value-unknown, whatever the header says."""
+        path, run = os.path.join(self.work, "members.ksdb"), {"run": "0" * 64}
+        word, text, bits, count = ("", "other", 5, None), (5.5, None, []), ("", "2", 1, None), ("-1", "00", 5, None)  # values that do not belong there
+        for kind, asked, more in (
+                ("assert.attempt", {"result": ("pass", word)}, {"expression": ("", text), "antecedents": ([], ()), "antecedents_left_out": (1, ("1", 1.5, None))}),
+                ("assert.count", {"result": ("fail", word), "count": ("0", count)}, {}),
+                ("force", {"action": ("force", word), "value": ("01xz", bits), "by": ("vpi", word)}, {"after": ("1", bits)}),
+                ("message", {"severity": ("fatal", word), "text": ("", text), "by": ("uvm", word)}, {"id": ("", text)}),
+                ("uvm.transaction", {"name": ("", text), "type": ("t", text)}, {"attributes": ([], ())}),
+                ("link", {"from": (run, ()), "to": (run, ()), "relation": ("reads", word), "certainty": ("derived", word), "by": ("t", text)}, {})):
+            fields = [(name, "json", 1) for name in (*asked, *more)]
+            data = {name: good for name, (good, _) in asked.items()}
+            cases = [(data, set()), ({**data, **{name: good for name, (good, _) in more.items()}}, set())]
+            cases += [({k: v for k, v in data.items() if k != name}, {"field-missing"}) for name in asked]
+            cases += [({**data, name: value}, {"value-unknown"}) for name, (_, wrong) in {**asked, **more}.items() for value in wrong]
+            for case, notes in cases:
+                with self.subTest(kind, data=str(case)):
+                    db = make_samples.Db()
+                    db.stream("log", kind, [{"data": case}], fields=fields)
+                    db.seal().write(path)
+                    said = read_ksdb.read(path)
+                    self.assertEqual({line.split()[1] for line in said if line.startswith("note")}, notes)
+                    self.assertEqual(self.second(path), said)
+
+    def test_a_part_has_one_axis(self):
+        """An entry of recorded names the axis of its waveform or of its log, and all entries of a part name one."""
+        path = os.path.join(self.work, "axes.ksdb")
+        sim, other = ({"axis": axis, "from": "0", "to": "9"} for axis in ("sim", "other"))
+        for more, recorded, good in (({"axis": "sim"}, [("waves", sim)], True), ({"axis": "sim"}, [("waves", other)], False), ({}, [("waves", other)], True),
+                                     ({}, [("waves", sim), ("waves", sim)], True), ({}, [("waves", sim), ("waves", other)], False),
+                                     ({}, [("log", sim)], True), ({}, [("log", other)], False), ({}, [("links", sim)], False)):
+            with self.subTest(more=more, recorded=str(recorded)):
+                db = make_samples.Db()
+                db.axis(id="sim", kind="ticks", precision="1ns")
+                db.axis(id="other", kind="ticks", precision="1ns")
+                db.part("waves", "waveform", "waves/a.vcd", b"", **more)
+                db.stream("log", "uvm.transaction", [], axis="sim")
+                db.stream("links", "link", [])
+                db.m["recorded"] = [{"part": part, **span} for part, span in recorded]
+                db.seal().write(path)
+                said = read_ksdb.read(path)
+                self.assertEqual(said[0], "open complete" if good else "open refused manifest-field")
+                self.assertEqual(self.second(path), said)
+
+    def test_a_reference_has_one_form(self):
+        path, forms = os.path.join(self.work, "forms.ksdb"), {
+            "record": "log#0", "part": "log", "signal": ["tb"], "source": {"file": "a.sv", "line": 1}, "run": "0" * 64}
+        for one in forms:
+            for two in (None, *forms):
+                for value in (forms.get(two), None):
+                    db = make_samples.Db()
+                    db.stream("log", "uvm.transaction", [{"data": {"name": "n", "type": "t"}}])
+                    ref = {one: forms[one], "comment": 5, **({two: value} if two not in (None, one) else {})}
+                    db.stream("links", "link", [{"data": {"from": ref, "to": ref, "relation": "same_as", "certainty": "derived", "by": "t"}}])
+                    db.seal().write(path)
+                    said = read_ksdb.read(path)
+                    with self.subTest(str(ref)):
+                        self.assertEqual([line for line in said if line.startswith("note")], [] if two in (None, one) else ["note ref-unknown links"])
+                        self.assertEqual(self.second(path), said)
 
     def test_a_zero_in_a_name(self):
         """A name in JSON may hold U+0000, and does not end there."""
@@ -533,6 +602,43 @@ class Samples(unittest.TestCase):
         self.assertEqual({r["at"]: r["data"]["antecedents"] for r in records}, {r["at"]: expected[r["at"]] for r in records})
         failed = next(r for r in records if r["data"]["result"] == "fail")
         self.assertEqual([m["at"] for m in failed["data"]["antecedents"]], ["25", "45"])
+
+    def test_each_member_with_a_value_of_each_type(self):
+        """In every object of the format, a member that is left out, or null, or of another type, whether it belongs there or not:
+        the two readers say the same."""
+        found, members = {}, {}
+        for path, lines in self.cases("good"):
+            if lines[0] != "open complete" or not os.path.isdir(path):
+                continue
+            for name in ["manifest.json"] + [f for f in files_of(path) if f.endswith(".jsonl")]:
+                with open(os.path.join(path, name), encoding="utf-8") as file:
+                    texts = [file.read()] if name == "manifest.json" else file.read().split("\n")[:-1]
+                kind = json.loads(texts[0]).get("kind", "")
+                for number, text in enumerate(texts):
+                    line = json.loads(text)
+                    sort = next((key for key in ("n", "def", "end") if key in line), "manifest" if name == "manifest.json" else "header")
+                    for at, (place, value) in enumerate(objects(line)):
+                        place = (sort, kind if sort in ("n", "header") else "", place)
+                        members.setdefault(place[::2], set()).update(value)
+                        found.setdefault((place, tuple(sorted(value))), (path, name, texts, number, at))
+        path, count = os.path.join(self.work, "typed.ksdb"), 0
+        for (place, _), (source, name, texts, number, at) in found.items():
+            shutil.rmtree(path, ignore_errors=True)
+            shutil.copytree(source, path)
+            for member in sorted(members[place[::2]]):
+                for value in (None, True, "left out"):
+                    line = json.loads(texts[number])
+                    holder = next(value for i, (_, value) in enumerate(objects(line)) if i == at)
+                    holder[member] = value
+                    if value == "left out":
+                        del holder[member]
+                    changed = [*texts[:number], json.dumps(line, ensure_ascii=False), *texts[number + 1:]]
+                    put(path, name, ("\n".join(changed) + "\n").encode())
+                    count += 1
+                    self.assertEqual(self.second(path), read_ksdb.read(path), f"{source} {name}:{number + 1} {place} {member}: {value!r}")
+            if name != "manifest.json":  # as it was, for the next one
+                put(path, name, ("\n".join(texts) + "\n").encode())
+        self.assertGreater(count, 1000)
 
     def test_changed_databases_read_the_same(self):
         """Small changes to the text, with the digests made right again: the two readers say the same."""

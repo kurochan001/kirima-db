@@ -21,14 +21,14 @@ After a run fails, what is known about it is spread over several files. The wave
 
 | What | On 2026-12-26 |
 | --- | --- |
-| The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. [Six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md) were approved on 2026-12-26 |
+| The [format](docs/spec/FORMAT.md), version 1 | Approved, not frozen. It may still change, each time with the approval of the maintainer. [Six points for triage by an AI](docs/notes/ai-triage-2026-12-26.md) were approved on 2026-12-26. [Ten points after a review](docs/notes/review-2026-12-26.md#what-changed-in-the-texts), in the format and in the rules for a report, are new, and the maintainer has not gone through them yet |
 | [Samples](samples/README.md) and two readers, in Python and C++ | Here. Tested on Linux; macOS is not confirmed |
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
 | M1: a program that makes databases from files that exist today | Next ([plan](docs/notes/m0-proposal.md#what-comes-next)) |
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
 
-The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found and corrected, and six questions about the format with their answers.
+The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found and corrected, and six questions about the format with their answers. The [review of 2026-12-26](docs/notes/review-2026-12-26.md) is about triage: another AI found twelve faults, which are corrected.
 
 ## Try it
 
@@ -74,7 +74,7 @@ An AI can follow a failure back to its cause, and it can also make up what it di
 python3 tools/triage_ksdb.py brief samples/good/scoreboard.ksdb --sources samples/material
 ```
 
-The AI writes what it finds as a report beside the database, and quotes what it rests on. `check` compares each quote with what stands there. A finding stays a candidate until a person or a further run confirms it.
+From there the AI goes back to the place where the run first went wrong, with `records` for the events and `signal` for the values. It writes what it finds as a report beside the database, and quotes what it rests on. `check` compares each quote with what stands there. A finding stays a candidate until a person or a further run confirms it, and `compare` shows whether that run proves anything.
 
 ![From a failed run to a confirmed cause, in five steps: a brief by a program, a look and a report by the AI, a check of every quote by a program, and an answer by a person or a further run.](docs/diagrams/ai-triage.svg)
 
@@ -109,7 +109,7 @@ The [guide](docs/AI_TRIAGE.md) follows a failed UVM test through these steps, an
 | [samples/material](samples/README.md#material) | The outputs of kirimasim that samples are made from |
 | `tools/make_samples.py` | Makes the samples |
 | `tools/read_ksdb.py`, `tools/reader_cpp/ksdb_dump.cpp` | Two readers, written separately from the same text |
-| `tools/triage_ksdb.py` | The brief, the records that fit, and the check of reports |
+| `tools/triage_ksdb.py`, with `events_ksdb.py`, `report_ksdb.py` and `wave_ksdb.py` | The brief, the records that fit, the values of signals, two runs side by side, and the check of reports |
 
 ## The kirimasim series
 

@@ -3,4 +3,5 @@
 {"n":1,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","pointer":"first_error"},"relation":"same_as","certainty":"derived","by":"t"}}
 {"n":2,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","line":2},"relation":"same_as","certainty":"derived","by":"t"}}
 {"n":3,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","line":0},"relation":"same_as","certainty":"derived","by":"t"}}
-{"end":4}
+{"n":4,"data":{"from":{"record":"attempts#0"},"to":{"part":"result","record":"attempts#0"},"relation":"same_as","certainty":"derived","by":"t"}}
+{"end":5}

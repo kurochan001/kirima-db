@@ -1,4 +1,5 @@
 open complete
+note field-missing messages
 note ref-missing links
 note ref-missing transactions
 note ref-unknown links
@@ -14,12 +15,14 @@ part transactions stream ok
 part links stream ok
 stream attempts assert.attempt 1 records, kept all
 record attempts#0 at="10" to="20" data={"result":"failed"}
-stream messages message 1 records, kept all
+stream messages message 2 records, kept all
 record messages#0 at="20" data={"by":"uvm","severity":"UVM_ERROR","text":"t"}
+record messages#1 at="20" data={"by":"uvm","text":"UVM_ERROR: t"}
 stream transactions uvm.transaction 1 records, kept all
 record transactions#0 at="10" to="20" data={"name":"t","parent":7,"type":"item"}
-stream links link 4 records, kept all
+stream links link 5 records, kept all
 record links#0 data={"by":"t","certainty":"guess","from":{"record":"attempts#0"},"relation":"same_as","to":{"part":"result","pointer":"/no/such"}}
 record links#1 data={"by":"t","certainty":"derived","from":{"record":"attempts#0"},"relation":"same_as","to":{"part":"result","pointer":"first_error"}}
 record links#2 data={"by":"t","certainty":"derived","from":{"record":"attempts#0"},"relation":"same_as","to":{"line":2,"part":"result"}}
 record links#3 data={"by":"t","certainty":"derived","from":{"record":"attempts#0"},"relation":"same_as","to":{"line":0,"part":"result"}}
+record links#4 data={"by":"t","certainty":"derived","from":{"record":"attempts#0"},"relation":"same_as","to":{"part":"result","record":"attempts#0"}}

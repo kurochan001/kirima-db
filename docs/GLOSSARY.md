@@ -114,12 +114,15 @@ The rules are in [TRIAGE](spec/TRIAGE.md).
 | --- | --- |
 | Triage | To find out what made a run fail, and who has to act on it |
 | Brief | What `tools/triage_ksdb.py brief` prints: where to begin, and what the database does not say |
+| Second run | A run in which one thing was changed, to confirm or refute a finding. `tools/triage_ksdb.py compare` puts it beside the first |
 | Report of triage | A file in `extensions/triage/`, by an AI, a program or a person, with findings or answers |
 | Finding | What someone takes for the cause of a failure, with its evidence. A candidate, until an answer confirms it |
 | Cause | Where the fault lies: `design`, `testbench`, `setup`, `tool` or `unknown` |
 | Evidence | A place that a finding rests on, as a reference, with a quote |
 | Quote | What stands in that place. A program compares it with the database |
+| First wrong place | Where a run first goes wrong, often long before a check notices it: `first_wrong` in a finding |
 | Answer | `confirmed` or `refuted`, to a finding of another report |
+| State of a finding | What its answers make of it: `candidate`, `unverified`, `confirmed`, `refuted` or `disputed` |
 
 ## Tools and formats around it
 

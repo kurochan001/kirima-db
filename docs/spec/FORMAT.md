@@ -2,7 +2,7 @@
 
 [日本語](FORMAT.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: approved on 2026-12-25, not frozen. Six more points were approved on the same day ([review](../notes/review-2026-12-25.md#six-questions-and-their-answers)), and six points for triage by an AI on 2026-12-26 ([note](../notes/ai-triage-2026-12-26.md#what-was-added-to-the-format)). All of them are part of this text. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
+Status: approved on 2026-12-25, not frozen. Six more points were approved on the same day ([review](../notes/review-2026-12-25.md#six-questions-and-their-answers)), and six points for triage by an AI on 2026-12-26 ([note](../notes/ai-triage-2026-12-26.md#what-was-added-to-the-format)). All of them are part of this text. Points B1 to B5 of a [review on that day](../notes/review-2026-12-26.md#what-changed-in-the-texts) are in the text at the request of the maintainer, who has not gone through them one by one yet. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
 
 [1 What it is](#1-what-it-is) · [2 Files and JSON](#2-files-and-json) · [3 The folder](#3-the-folder) · [4 The manifest](#4-the-manifest) · [5 Axes and times](#5-axes-and-times) · [6 Logs](#6-logs) · [7 Kinds](#7-the-kinds-of-this-version) · [8 Links](#8-links) · [9 Compatibility](#9-compatibility) · [10 What a reader says](#10-what-a-reader-says) · [11 What must not be in it](#11-what-must-not-be-in-it) · [12 What is kept](#12-what-is-kept) · [13 Not in this version](#13-not-in-this-version) · [User manual](../USER_MANUAL.md) · [Glossary](../GLOSSARY.md)
 
@@ -24,7 +24,7 @@ A run database holds what one run of a simulator or of a verification tool gave:
 - An integer is written without a fraction and an exponent, and lies within ±(2^53 − 1). A count or a time that may be larger is a string of decimal digits without leading zeros, below 2^64. `kirimasim.result/1` writes its times in the same way.
 - An identifier matches `[a-z][a-z0-9_-]*`. Ids, roles, features and types of objects are identifiers. The name of a kind is one or more words `[a-z][a-z0-9_]*` with dots between them.
 - A digest is SHA-256 of the stored bytes, in 64 lower-case hexadecimal digits.
-- A reader ignores a member that it does not know.
+- A reader ignores a member that it does not know. A member with the value `null` is there, and was not left out.
 
 ## 3. The folder
 
@@ -105,9 +105,9 @@ A stream has these:
 
 Each part with the role `stream` must have an entry in `streams`. A log that no entry names would be passed over without a word.
 
-A kind that no stream has was not recorded, and nothing is known of its events. That none took place is said by a stream with `kept` `all` and no record. A reader must not take the one for the other.
+A kind that no stream has was not recorded, and nothing is known of its events. That none took place is said by a stream with `kept` `all` and no record, once the database is closed. While it is open, more may come. A reader must not take the one for the other.
 
-An entry of `recorded` has `part`, `axis`, `from`, `to`, and optionally `scopes`, a list of paths of names. `from` and `to` both belong to the span: at each time from the one to the other, the part gives the values at the end of that time. A waveform with a pause has one entry for each stretch.
+An entry of `recorded` has `part`, `axis`, `from`, `to`, and optionally `scopes`, a list of paths of names. A part has one axis: `axis` is that of the waveform, if it names one, or that of the log, and all entries for one part have the same. `from` and `to` both belong to the span: at each time from the one to the other, the part gives the values at the end of that time. A waveform with a pause has one entry for each stretch.
 
 ![The signal q in the design and in the waveform of samples/good/paused.ksdb. $dumpoff runs at 40 and $dumpon at 70, and in between the waveform holds x. The spans go from 0 to 39 and from 70 to 100. At 40, sampled is still known and end is not. At 70, end is known and sampled is not.](../diagrams/spans.svg)
 
@@ -215,14 +215,14 @@ A record has:
 
 | Kind | One record is | Data |
 | --- | --- | --- |
-| `assert.attempt` | An attempt of an assertion | `result`: `pass`, `vacuous`, `fail`, `disabled`, `killed`, `pending`. `expression`, for a failure. `antecedents`, optional: when an antecedent matched (below) |
+| `assert.attempt` | An attempt of an assertion | `result`: `pass`, `vacuous`, `fail`, `disabled`, `killed`, `pending`. `expression`, optional, for a failure. `antecedents`, optional: when an antecedent matched (below) |
 | `assert.count` | How often an assertion had one result, from the first time to the last | `result`, `count` (`uint`) |
 | `force` | A value held over a signal, until the release | `action`: `force`, `assign` or `deposit`. `value` (`bits`). `by`: `statement`, `vpi`, `uvm`, `control`, `unknown`. `after`, optional (`bits`): the value right after the release. A `deposit` is not held, so its record has no `to`. A force of a concatenation is one record for each signal in it |
 | `message` | Something that the run reported, with a severity | `severity`: `info`, `warning`, `error` or `fatal`. `text`: what was reported, without the time and the place that a tool prints around it. `by`: `task` (`$info` to `$fatal`), `uvm`, `tool` (the simulator or another tool), `unknown`. `id`, optional: the ID of a report of UVM |
 | `uvm.transaction` | A transaction | `name`, `type`. `parent`, optional: the `n` of another record of this log. `attributes`, optional: a list of `name`, `value`, `format` (`hex`, `text`, `real`, `time`) |
 | `link` | A link | Section 8 |
 
-The values that the table gives for `result`, `action`, `severity` and `by` are all that this version has. A reader notes another one with `value-unknown`, and a `parent` that is no record with `ref-missing`. A parent may stand after its children, since it often ends later.
+Each record has the members that the table does not call optional. A reader notes one that is not there with `field-missing`: a message without a severity may be the one that says why the run failed. The members `expression`, `text`, `id`, `name` and `type` are of the type `text`. The values that the table gives for `result`, `action`, `severity` and `by` are all that this version has. A reader notes another one, or one of another type, with `value-unknown`, and a `parent` that is no record with `ref-missing`. A parent may stand after its children, since it often ends later.
 
 A tool may write a kind of its own. It names it with its own first word, and a reader shows it by the declared fields. The names `random`, `coverage`, `race`, `timing`, `ams`, `fmi` and `uvm` are kept for later versions of this text.
 
@@ -252,6 +252,8 @@ A link is a record without a time. Its data has `from`, `to`, `relation`, `certa
 | `{"signal": ["tb", "gnt"], "axis": "sim", "at": "325", "point": "sampled"}` | A signal, optionally with a `range`, and optionally at a time. On an axis of `ticks`, the time needs a `point` (section 5) |
 | `{"source": {"file": "demo.sv", "line": 13}}` | A place in the source |
 | `{"run": "<digest of a manifest>"}` | Another run |
+
+A reference has one of these forms. One that has the first member of two of them, such as `record` and `run`, gets `ref-unknown`, since two programs could follow it to two places.
 
 A reader follows a `pointer`. One that leads to nothing gets the note `ref-missing`, also when the part is no JSON by section 2. One that is not written as RFC 6901 says gets `ref-unknown`. Into a part that is external or could not be read, a pointer is not followed.
 
@@ -283,7 +285,7 @@ A database is refused with the first of these that applies. For the one-file for
 | `manifest-json` | It is not a JSON object by section 2 |
 | `schema` | The schema is another one |
 | `feature` | An unknown feature is required |
-| `manifest-field` | A member is missing or has a wrong value, or names an axis or a part that is not there. Or no stream names a part with the role `stream`, or a file stands twice in `sources` |
+| `manifest-field` | A member is missing or has a wrong value, or names an axis or a part that is not there. Or no stream names a part with the role `stream`, a file stands twice in `sources`, or an entry of `recorded` names another axis than that of its part |
 | `path` | A path breaks the rules of section 3. Two paths that differ only in case are `duplicate-id` |
 | `duplicate-id` | Two axes, two parts or two streams have one id, two parts have one path (in upper or lower case), or two streams have one part |
 | `archive` | The one-file form cannot be unpacked, holds a name that breaks the rules, or is compressed in another way than deflate |
@@ -319,8 +321,9 @@ What does not stop the reading is said as a note:
 | `kind-unknown`, `kind-version` | It does not know the kind of a log, or knows only an earlier version of it |
 | `line-unknown` | A line is none of those in section 6 |
 | `field-undeclared` | A record holds data that the header does not declare |
-| `value-unknown` | A record holds a value that section 7 or 8 does not give, in `result`, `action`, `severity`, `by`, `relation` or `certainty` |
-| `ref-unknown` | An end of a link has a form that the reader does not know, or a wrong one |
+| `field-missing` | A record lacks a member that section 7 or 8 asks for |
+| `value-unknown` | A record holds a value that section 7 or 8 does not give: another one than those listed for `result`, `action`, `severity`, `by`, `relation` or `certainty`, or one of another type |
+| `ref-unknown` | An end of a link has a form that the reader does not know, a wrong one, or two of them |
 | `ref-missing` | A link names a record, a part, or a place or a line in a part that is not there. Or a `parent` is no record |
 | `file-unlisted` | The folder holds a file that the manifest does not name |
 

@@ -34,3 +34,4 @@ The files in `notes/` are proposals and records with a date. They are not change
 - [M0 proposal](notes/m0-proposal.md): the seven choices of the format, what was tried, and what to measure before the freeze.
 - [Review of 2026-12-25](notes/review-2026-12-25.md): what was found and corrected, and six questions about the format with their answers.
 - [Triage by an AI, 2026-12-26](notes/ai-triage-2026-12-26.md): what was missing, what was added, what was left out, and four questions.
+- [Review of 2026-12-26](notes/review-2026-12-26.md): twelve faults that another AI found, ten points that changed for them, and what was taken in of its proposals.

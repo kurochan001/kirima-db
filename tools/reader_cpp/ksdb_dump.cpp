@@ -20,6 +20,7 @@
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 #include <zlib.h>
 
@@ -368,43 +369,68 @@ std::optional<Moment> moment(const string& axis, const Json* v) {
 }
 
 // ---- SHA-256 (FIPS 180-4) ----------------------------------------------------------------
-string sha256(const string& data) {
-    // The constants are the first 32 bits of the fractions of the cube and square roots of the first primes.
-    std::array<std::uint32_t, 64> k{};
-    std::array<std::uint32_t, 8> h{};
-    for (int found = 0, n = 2; found < 64; ++n) {
-        bool prime = true;
-        for (int d = 2; d * d <= n; ++d) prime = prime && n % d != 0;
-        if (!prime) continue;
-        const auto fraction = [](long double r) { return std::uint32_t((r - std::floor(r)) * 4294967296.0L); };
-        if (found < 8) h[found] = fraction(std::sqrt((long double)n));
-        k[found++] = fraction(std::cbrt((long double)n));
+class Sha256 {  // of data that comes in pieces
+public:
+    Sha256() {
+        // The constants are the first 32 bits of the fractions of the cube and square roots of the first primes.
+        for (int found = 0, n = 2; found < 64; ++n) {
+            bool prime = true;
+            for (int d = 2; d * d <= n; ++d) prime = prime && n % d != 0;
+            if (!prime) continue;
+            const auto fraction = [](long double r) { return std::uint32_t((r - std::floor(r)) * 4294967296.0L); };
+            if (found < 8) h_[found] = fraction(std::sqrt((long double)n));
+            k_[found++] = fraction(std::cbrt((long double)n));
+        }
     }
-    string m = data + '\x80';
-    while (m.size() % 64 != 56) m += '\0';
-    for (int s = 56; s >= 0; s -= 8) m += char(std::uint64_t(data.size()) * 8 >> s);
-    const auto rot = [](std::uint32_t x, int n) { return x >> n | x << (32 - n); };
-    for (std::size_t at = 0; at < m.size(); at += 64) {
+    void add(string_view piece) {
+        size_ += piece.size();
+        if (!rest_.empty()) {  // fill the block that was begun
+            const std::size_t n = std::min(64 - rest_.size(), piece.size());
+            rest_ += piece.substr(0, n);
+            piece.remove_prefix(n);
+            if (rest_.size() < 64) return;
+            block(rest_.data());
+            rest_.clear();
+        }
+        for (; piece.size() >= 64; piece.remove_prefix(64)) block(piece.data());
+        rest_ = piece;
+    }
+    string end() {
+        const std::uint64_t bits = size_ * 8;
+        string last = "\x80";
+        while ((rest_.size() + last.size()) % 64 != 56) last += '\0';
+        for (int s = 56; s >= 0; s -= 8) last += char(bits >> s);
+        add(last);
+        string out;
+        char b[9];
+        for (const auto x : h_) { std::snprintf(b, sizeof b, "%08x", x); out += b; }
+        return out;
+    }
+
+private:
+    std::array<std::uint32_t, 64> k_{};
+    std::array<std::uint32_t, 8> h_{};
+    std::uint64_t size_ = 0;
+    string rest_;
+
+    static std::uint32_t rot(std::uint32_t x, int n) { return x >> n | x << (32 - n); }
+    void block(const char* m) {
         std::uint32_t w[64];
         for (int i = 0; i < 16; ++i)
-            w[i] = std::uint32_t(std::uint8_t(m[at + 4 * i])) << 24 | std::uint32_t(std::uint8_t(m[at + 4 * i + 1])) << 16 |
-                   std::uint32_t(std::uint8_t(m[at + 4 * i + 2])) << 8 | std::uint8_t(m[at + 4 * i + 3]);
+            w[i] = std::uint32_t(std::uint8_t(m[4 * i])) << 24 | std::uint32_t(std::uint8_t(m[4 * i + 1])) << 16 |
+                   std::uint32_t(std::uint8_t(m[4 * i + 2])) << 8 | std::uint8_t(m[4 * i + 3]);
         for (int i = 16; i < 64; ++i)
             w[i] = w[i - 16] + (rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ w[i - 15] >> 3) + w[i - 7] +
                    (rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ w[i - 2] >> 10);
-        auto v = h;
+        auto v = h_;
         for (int i = 0; i < 64; ++i) {
-            const std::uint32_t t1 = v[7] + (rot(v[4], 6) ^ rot(v[4], 11) ^ rot(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + k[i] + w[i];
+            const std::uint32_t t1 = v[7] + (rot(v[4], 6) ^ rot(v[4], 11) ^ rot(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + k_[i] + w[i];
             const std::uint32_t t2 = (rot(v[0], 2) ^ rot(v[0], 13) ^ rot(v[0], 22)) + ((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
             v = {t1 + t2, v[0], v[1], v[2], v[3] + t1, v[4], v[5], v[6]};
         }
-        for (int i = 0; i < 8; ++i) h[i] += v[i];
+        for (int i = 0; i < 8; ++i) h_[i] += v[i];
     }
-    string out;
-    char b[9];
-    for (const auto x : h) { std::snprintf(b, sizeof b, "%08x", x); out += b; }
-    return out;
-}
+};
 
 fs::file_type typeOf(const fs::path& p) {  // a link is not followed; none when it cannot be known, for want of permission say
     std::error_code why;
@@ -444,20 +470,36 @@ std::optional<string> gunzip(const string& in) {  // every member of the file
 struct Fault { string code; std::size_t line = 0; };
 struct Field { string type; bool optional; };
 
-// Whether sections 7 and 8 give this value for a member of the data, or say nothing of the member.
-bool listed(const string& kind, const string& member, const Json& v) {
+// What sections 7 and 8 say of a member of the data: its name, whether each record has it, and its type or its values.
+struct Member {
+    string name;
+    bool asked;
+    string type;
+    std::set<string> values{};
+    bool takes(const Json& v) const { return type.empty() ? isStr(&v) && values.contains(v.text) : fits(type, v); }
+};
+const std::vector<Member>& members(const string& kind) {
     static const std::set<string> results{"pass", "vacuous", "fail", "disabled", "killed", "pending"};
-    static const std::map<std::pair<string, string>, std::set<string>> values{
-        {{"assert.attempt", "result"}, results},
-        {{"assert.count", "result"}, results},
-        {{"force", "action"}, {"force", "assign", "deposit"}},
-        {{"force", "by"}, {"statement", "vpi", "uvm", "control", "unknown"}},
-        {{"message", "severity"}, {"info", "warning", "error", "fatal"}},
-        {{"message", "by"}, {"task", "uvm", "tool", "unknown"}},
-        {{"link", "relation"}, {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"}},
-        {{"link", "certainty"}, {"observed", "derived", "candidate"}}};
-    const auto of = values.find({kind, member});
-    return of == values.end() || (isStr(&v) && of->second.contains(v.text));
+    static const std::map<string, std::vector<Member>> all{
+        {"assert.attempt", {{"result", true, "", results}, {"expression", false, "text"}, {"antecedents", false, "json"}, {"antecedents_left_out", false, "int"}}},
+        {"assert.count", {{"result", true, "", results}, {"count", true, "uint"}}},
+        {"force",
+         {{"action", true, "", {"force", "assign", "deposit"}},
+          {"value", true, "bits"},
+          {"by", true, "", {"statement", "vpi", "uvm", "control", "unknown"}},
+          {"after", false, "bits"}}},
+        {"message",
+         {{"severity", true, "", {"info", "warning", "error", "fatal"}}, {"text", true, "text"}, {"by", true, "", {"task", "uvm", "tool", "unknown"}}, {"id", false, "text"}}},
+        {"uvm.transaction", {{"name", true, "text"}, {"type", true, "text"}, {"attributes", false, "json"}}},
+        {"link",
+         {{"from", true, "json"},
+          {"to", true, "json"},
+          {"relation", true, "", {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"}},
+          {"certainty", true, "", {"observed", "derived", "candidate"}},
+          {"by", true, "text"}}}};
+    static const std::vector<Member> none;
+    const auto of = all.find(kind);
+    return of == all.end() ? none : of->second;
 }
 
 class Reader {
@@ -482,8 +524,8 @@ public:
             if (!roles.contains(role)) notes_.emplace("role-unknown", id);
             string state = "external";
             if (!external(p)) try {
-                    string content = bytes(p);
-                    if (role == "stream") raw[id] = std::move(content);  // the others are only checked
+                    string content = bytes(p, role == "stream");
+                    if (role == "stream") raw[id] = std::move(content);
                     sound_.insert(id);
                     state = "ok";
                 } catch (const Fault& f) {
@@ -514,10 +556,12 @@ public:
             if (known == kinds.end()) notes_.emplace("kind-unknown", id);
             else if (*integer(s.get("version")) > known->second) notes_.emplace("kind-version", id);
             objects_.clear();
-            records_.clear();
+            lines_.clear();
+            parents_.clear();
+            ends_.clear();
             bool ok = raw.contains(part);
             if (ok) try {
-                    log(s, raw[part]);
+                    log(s, std::exchange(raw[part], {}));
                 } catch (const Fault& f) {
                     errors_.emplace(f.code, id + (f.line ? ":" + std::to_string(f.line) : ""));
                     ok = false;
@@ -526,22 +570,14 @@ public:
                 out.push_back("stream " + id + " " + kind + " unreadable");
                 continue;
             }
-            counts_[id] = records_.size();
-            out.push_back("stream " + id + " " + kind + " " + std::to_string(records_.size()) + " records, kept " + s.get("kept")->text);
-            for (const auto& r : records_) {
-                string line = "record " + id + "#" + r.get("n")->text;
-                for (const char* key : {"at", "to", "told", "region", "order"})
-                    if (r.get(key)) line += string(" ") + key + "=" + spell(*r.get(key));
-                if (r.get("object")) {
-                    const Json& o = objects_[*integer(r.get("object"))];
-                    line += " object=" + o.get("type")->text + spell(*o.get("path")) + (o.get("range") ? spell(*o.get("range")) : "");
-                }
-                out.push_back(line + " data=" + (r.get("data") ? spell(*r.get("data")) : "{}"));
-                if (kind == "link") links.emplace_back(id, r);
-            }
+            counts_[id] = lines_.size();
+            out.push_back("stream " + id + " " + kind + " " + std::to_string(lines_.size()) + " records, kept " + s.get("kept")->text);
+            out.insert(out.end(), std::move_iterator(lines_.begin()), std::move_iterator(lines_.end()));
+            for (auto& data : ends_) links.emplace_back(id, std::move(data));
         }
-        for (const auto& [id, r] : links)
-            for (const char* key : {"from", "to"}) reference(id, r.get("data") ? r.get("data")->get(key) : nullptr);
+        for (const auto& [id, data] : links)
+            for (const char* key : {"from", "to"})
+                if (data.get(key)) reference(id, *data.get(key));
         std::vector<string> head{closed_ && errors_.empty() ? "open complete" : "open incomplete"};
         for (const auto& [c, w] : errors_) head.push_back("error " + c + " " + w);
         for (const auto& [c, w] : notes_) head.push_back("note " + c + " " + w);
@@ -560,7 +596,10 @@ private:
     std::map<string, std::optional<Json>> values_;  // those that a pointer leads into, when they are JSON
     std::map<string, std::uint64_t> lengths_;       // how many lines those have that a line is named of
     std::set<std::pair<string, string>> errors_, notes_;
-    std::vector<Json> objects_, records_;
+    // Of the log that is being read: the objects, the line of each record, the parents that they name, and the data of links.
+    std::vector<Json> objects_, ends_;
+    std::vector<string> lines_;
+    std::vector<std::optional<std::int64_t>> parents_;
 
     static void need(bool ok) { if (!ok) throw Fault{"manifest-field"}; }
     static bool external(const Json& p) { return p.get("external") && p.get("external")->flag; }
@@ -641,6 +680,13 @@ private:
                     for (const auto& n : scopes->list) need(names(&n));
                 }
             }
+        std::map<string, string> lies;  // a part has one axis: its own, or that of its stream
+        for (const auto& p : m_.get("parts")->list)
+            if (p.get("axis")) lies.emplace(p.get("id")->text, p.get("axis")->text);
+        for (const auto& s : m_.get("streams")->list) lies.insert_or_assign(s.get("part")->text, s.get("axis") ? s.get("axis")->text : "");
+        if (m_.get("recorded"))
+            for (const auto& r : m_.get("recorded")->list)
+                need(lies.emplace(r.get("part")->text, r.get("axis")->text).first->second == r.get("axis")->text);
         if (m_.get("maps"))
             for (const auto& t : m_.get("maps")->list) {
                 for (const char* k : {"from", "to"}) {
@@ -665,17 +711,29 @@ private:
         if (!unique) throw Fault{"duplicate-id"};
     }
 
-    string bytes(const Json& p) const {
+    // The bytes of a part, when they are to be kept. It is checked in pieces, since a waveform may be large.
+    string bytes(const Json& p, bool keep = true) const {
         fs::path at = folder_;
         for (const auto& name : split(p.get("path")->text)) {
             at /= name;
             if (typeOf(at) == fs::file_type::symlink) throw Fault{"part-missing"};
         }
-        auto raw = typeOf(at) == fs::file_type::regular ? slurp(at) : std::nullopt;
-        if (!raw) throw Fault{"part-missing"};
-        if (const auto n = integer(p.get("bytes")); n && std::uint64_t(*n) != raw->size()) throw Fault{"part-size"};
-        if (p.get("sha256") && (!isStr(p.get("sha256")) || sha256(*raw) != p.get("sha256")->text)) throw Fault{"part-digest"};
-        return std::move(*raw);
+        std::ifstream in;
+        if (typeOf(at) == fs::file_type::regular) in.open(at, std::ios::binary);
+        if (!in.is_open()) throw Fault{"part-missing"};
+        string kept, piece(1 << 20, '\0');
+        std::uint64_t size = 0;
+        Sha256 sum;
+        while (in.read(piece.data(), piece.size()), in.gcount() > 0) {
+            const string_view got(piece.data(), in.gcount());
+            size += got.size();
+            sum.add(got);
+            if (keep) kept += got;
+        }
+        if (in.bad()) throw Fault{"part-missing"};
+        if (const auto n = integer(p.get("bytes")); n && std::uint64_t(*n) != size) throw Fault{"part-size"};
+        if (p.get("sha256") && (!isStr(p.get("sha256")) || sum.end() != p.get("sha256")->text)) throw Fault{"part-digest"};
+        return kept;
     }
 
     void unlisted() {
@@ -688,11 +746,10 @@ private:
         }
     }
 
-    void log(const Json& stream, const string& stored) {
+    void log(const Json& stream, string raw) {
         const string &id = stream.get("id")->text, &path = parts_.at(stream.get("part")->text)->get("path")->text;
-        string raw = stored;
         if (path.ends_with(".gz")) {
-            auto plain = gunzip(stored);
+            auto plain = gunzip(raw);
             if (!plain) throw Fault{"log-gzip"};
             raw = std::move(*plain);
         }
@@ -729,17 +786,15 @@ private:
                 objects_.push_back(v);
             } else if (v.get("end")) {
                 const auto n = integer(v.get("end"));
-                if (!n || std::size_t(*n) != records_.size()) throw Fault{"log-end", number};
+                if (!n || std::size_t(*n) != lines_.size()) throw Fault{"log-end", number};
                 ended = true;
             } else notes_.emplace("line-unknown", id);
         }
         if (closed_ && number == 0) throw Fault{"log-header", 1};
         if (closed_ && !ended) throw Fault{"log-end", number + 1};
-        if (closed_ && std::size_t(*integer(stream.get("records"))) != records_.size()) throw Fault{"log-end", number};
-        if (stream.get("kind")->text != "uvm.transaction") return;
-        for (const auto& r : records_)  // now that all are there: a parent ends after its children
-            if (const Json* parent = r.get("data") ? r.get("data")->get("parent") : nullptr)
-                if (const auto n = integer(parent); !n || std::size_t(*n) >= records_.size()) notes_.emplace("ref-missing", id);
+        if (closed_ && std::size_t(*integer(stream.get("records"))) != lines_.size()) throw Fault{"log-end", number};
+        for (const auto& n : parents_)  // now that all are there: a parent ends after its children
+            if (!n || std::size_t(*n) >= lines_.size()) notes_.emplace("ref-missing", id);
     }
 
     static void header(const Json& stream, const Json& v, std::map<string, Field>& fields) {
@@ -761,7 +816,7 @@ private:
     void record(const Json& stream, const Json& v, const string* time, const std::map<string, Field>& fields, std::size_t line) {
         const string &id = stream.get("id")->text, &kind = stream.get("kind")->text;
         const auto n = integer(v.get("n"));
-        if (!n || std::size_t(*n) != records_.size()) throw Fault{"log-number", line};
+        if (!n || std::size_t(*n) != lines_.size()) throw Fault{"log-number", line};
         if (v.get("object")) {
             const auto o = integer(v.get("object"));
             if (!o || std::size_t(*o) >= objects_.size()) throw Fault{"log-object", line};
@@ -786,11 +841,22 @@ private:
             if (d ? !fits(f.type, *d) : !f.optional) throw Fault{"log-field", line};
         }
         if (data)
-            for (const auto& [name, d] : data->dict) {
+            for (const auto& [name, d] : data->dict)
                 if (!fields.contains(name)) notes_.emplace("field-undeclared", id);
-                if (!listed(kind, name, d)) notes_.emplace("value-unknown", id);
-            }
-        records_.push_back(v);
+        for (const auto& member : members(kind)) {
+            const Json* d = data ? data->get(member.name) : nullptr;
+            if (d ? !member.takes(*d) : member.asked) notes_.emplace(d ? "value-unknown" : "field-missing", id);
+        }
+        string text = "record " + id + "#" + v.get("n")->text;
+        for (const char* key : {"at", "to", "told", "region", "order"})
+            if (v.get(key)) text += string(" ") + key + "=" + spell(*v.get(key));
+        if (v.get("object")) {
+            const Json& o = objects_[*integer(v.get("object"))];
+            text += " object=" + o.get("type")->text + spell(*o.get("path")) + (o.get("range") ? spell(*o.get("range")) : "");
+        }
+        lines_.push_back(text + " data=" + (data ? spell(*data) : "{}"));
+        if (kind == "uvm.transaction" && data && data->get("parent")) parents_.push_back(integer(data->get("parent")));
+        if (kind == "link") ends_.push_back(data ? *data : Json{});
     }
 
     bool signal(const Json& ref) const {
@@ -826,21 +892,24 @@ private:
         return std::uint64_t(number) <= at->second;
     }
 
-    void reference(const string& id, const Json* ref) {
-        if (ref && isStr(ref->get("record"))) {
-            const string& r = ref->get("record")->text;
+    void reference(const string& id, const Json& ref) {
+        int forms = 0;
+        for (const char* form : {"record", "part", "signal", "source", "run"}) forms += ref.get(form) != nullptr;
+        if (forms != 1) notes_.emplace("ref-unknown", id);  // it has the member of one of them
+        else if (isStr(ref.get("record"))) {
+            const string& r = ref.get("record")->text;
             const std::size_t mark = r.find('#');
             const auto n = mark == string::npos ? std::nullopt : ticks(r.substr(mark + 1));
             const auto s = counts_.find(r.substr(0, mark));
             if (!n || s == counts_.end() || *n >= s->second) notes_.emplace("ref-missing", id);
-        } else if (ref && isStr(ref->get("part"))) {
-            const string& part = ref->get("part")->text;
-            const auto names = ref->get("pointer") ? steps(ref->get("pointer")) : std::vector<string>{};
-            const auto line = integer(ref->get("line"), 1);
-            if (!names || (ref->get("line") && (ref->get("pointer") || !line))) notes_.emplace("ref-unknown", id);
-            else if (!parts_.contains(part) || (ref->get("pointer") && !found(part, *names)) || (line && !hasLine(part, *line)))
+        } else if (isStr(ref.get("part"))) {
+            const string& part = ref.get("part")->text;
+            const auto names = ref.get("pointer") ? steps(ref.get("pointer")) : std::vector<string>{};
+            const auto line = integer(ref.get("line"), 1);
+            if (!names || (ref.get("line") && (ref.get("pointer") || !line))) notes_.emplace("ref-unknown", id);
+            else if (!parts_.contains(part) || (ref.get("pointer") && !found(part, *names)) || (line && !hasLine(part, *line)))
                 notes_.emplace("ref-missing", id);
-        } else if (!ref || !(signal(*ref) || source(ref->get("source")) || digest(ref->get("run"))))
+        } else if (!(signal(ref) || source(ref.get("source")) || digest(ref.get("run"))))
             notes_.emplace("ref-unknown", id);
     }
 };

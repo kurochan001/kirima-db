@@ -24,14 +24,14 @@
    "role": "result",
    "path": "attachments/result.json",
    "bytes": 604,
-   "sha256": "62168e20f9c0d04743dc24993d8698a8dbe6ff73d6a0c273f46ec4792c794785"
+   "sha256": "00d7922251b8f16f0676b0ff68ca1c0c674a8729ba49b77e615be072b5d140b8"
   },
   {
    "id": "messages",
    "role": "stream",
    "path": "events/messages.jsonl",
-   "bytes": 1536,
-   "sha256": "505df06938dd2e3acc345a80c6bdf3887f6a053b0596e411de384946194febf0"
+   "bytes": 1690,
+   "sha256": "1d43c206d17637ec44788712cdef2d9f4f050646340a6fc9aa0d8263dbcd0174"
   },
   {
    "id": "items",
@@ -46,14 +46,14 @@
    "path": "waves/adder.vcd",
    "axis": "sim",
    "bytes": 1048,
-   "sha256": "67fae456a8ecdd27bb6058ea2d0056cdfab728a28f8f6b43191968284081c8c2"
+   "sha256": "0362175c51868ed882638c7c3947c159fea38846fde9c5c314eaa80ac1966d92"
   },
   {
    "id": "stdout",
    "role": "log",
    "path": "attachments/stdout.txt",
-   "bytes": 894,
-   "sha256": "71c1b35e9549ed080fb23b426d2bb25d66d5965eeb5963823190d24b3a3301c0"
+   "bytes": 973,
+   "sha256": "cb19bd3bd0e9c4bfa0ef80e8a5e2ac3b0d97b5bd32ce0b75657f91f356fba01b"
   },
   {
    "id": "links",
@@ -70,7 +70,7 @@
    "version": 1,
    "axis": "sim",
    "part": "messages",
-   "records": 5,
+   "records": 6,
    "kept": "all"
   },
   {
@@ -112,7 +112,7 @@
    },
    {
     "file": "adder_tb.sv",
-    "sha256": "b82f1b0309001ce53b67d5ce7e98312481b31a68f50160a6da94ae713293c0a6"
+    "sha256": "8da291ec3a2336aa2155b8eb1aeb56e41f8e0cd8e6dc5ad171d2a13ef489f9ee"
    }
   ]
  }

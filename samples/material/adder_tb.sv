@@ -80,11 +80,19 @@ package adder_test;
 
   class scoreboard extends uvm_subscriber #(item);
     `uvm_component_utils(scoreboard)
+    int compared, wrong;
     function new(string name, uvm_component parent); super.new(name, parent); endfunction
     function void write(item t);
       logic [8:0] expected = t.a + t.b;
-      if (t.sum !== expected)
+      compared++;
+      if (t.sum !== expected) begin
+        wrong++;
         `uvm_error("SCB", $sformatf("%h + %h: expected %h, got %h", t.a, t.b, expected, t.sum))
+      end
+    endfunction
+    // Without this, a run that compared nothing would look like one without a fault.
+    function void report_phase(uvm_phase phase);
+      `uvm_info("SCB", $sformatf("%0d sums compared, %0d wrong", compared, wrong), UVM_LOW)
     endfunction
   endclass
 

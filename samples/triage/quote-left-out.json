@@ -1,6 +1,6 @@
 {
  "schema": "kirima-db.triage/1",
- "of": "6e82a61c0daa4d865cd3f9d16589849ff82c0e78d6d2d58fdb69878abe4b2b9b",
+ "of": "4a3ba941ee8ecd58cfef1327f2fd86a8af564982485fc62a8ca3c1953f83af0f",
  "by": {
   "kind": "ai",
   "model": "claude-opus-5-6"
@@ -47,21 +47,22 @@
       }
      },
      "quote": "low <= a + b"
-    },
-    {
-     "ref": {
-      "signal": [
-       "tb",
-       "dut",
-       "sum"
-      ],
-      "axis": "sim",
-      "at": "60",
-      "point": "end"
-     },
-     "quote": "000010000"
     }
    ],
+   "first_wrong": {
+    "ref": {
+     "signal": [
+      "tb",
+      "dut",
+      "sum"
+     ],
+     "axis": "sim",
+     "at": "55",
+     "point": "end"
+    },
+    "quote": "000010000",
+    "expected": "100010000"
+   },
    "against": [],
    "open": [],
    "next": "Run again with a register of 9 bits. Both errors should be gone."

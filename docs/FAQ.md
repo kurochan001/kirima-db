@@ -24,7 +24,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [four commands and a guide](AI_TRIAGE.md). There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). There is no release, and no tool of the series writes a database yet. M1, the next step, makes databases from files that exist today. [What comes next](notes/m0-proposal.md#what-comes-next)
 
 ### What does a run database add to a waveform?
 
@@ -186,6 +186,14 @@ An AI can name a record that is not there, or a value that it did not look up, a
 ### Why is a finding only a candidate, even when the AI is sure?
 
 What sounds sure is not measured. A finding becomes a cause when a person confirms it, or when a further run shows it: take away what the finding blames, change nothing else, and see whether the failure is gone. An AI may make this run, and must name it in its answer.
+
+### The failure is gone in the second run. Is the finding right?
+
+Not yet. A run in which the check did not run has no failure either, and neither has one that stopped early or had another stimulus. One that kept only a summary does not show what failed in it. `compare` puts the two runs side by side: what the check says in the second, how many transactions and attempts each had, and whether their values are the same. A check that says at its end how much it compared makes this easy.
+
+### Why is a finding `unverified` when an AI has confirmed it?
+
+The answer names a run by its digest, and the program has not seen that run. An AI can write down a digest that does not exist, or that of a run that still fails. Give `brief` and `check` the folder of the other databases with `--runs`. They then look whether the run is complete and whether the failure is gone. If so, the finding becomes `confirmed` ([section 5 of TRIAGE](spec/TRIAGE.md#5-answers)).
 
 ### The AI says that it cannot tell. Is that of any use?
 

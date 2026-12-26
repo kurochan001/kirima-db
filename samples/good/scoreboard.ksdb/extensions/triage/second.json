@@ -1,6 +1,6 @@
 {
  "schema": "kirima-db.triage/1",
- "of": "6e82a61c0daa4d865cd3f9d16589849ff82c0e78d6d2d58fdb69878abe4b2b9b",
+ "of": "4a3ba941ee8ecd58cfef1327f2fd86a8af564982485fc62a8ca3c1953f83af0f",
  "by": {
   "kind": "ai",
   "model": "claude-opus-5-6"
@@ -9,11 +9,11 @@
   {
    "finding": "first#0",
    "answer": "confirmed",
-   "why": "With adder_fixed.sv, whose register has 9 bits, the scoreboard reports no error.",
+   "why": "With adder_fixed.sv, whose register has 9 bits, the scoreboard compares the same 4 sums and finds none wrong.",
    "evidence": [
     {
      "ref": {
-      "run": "24f1534514a11a515a1e2ed0d7c58f65a48f9522e1083e991a4bf04baf8bea48"
+      "run": "01be387ad1f7b454418e312209e971d4631b93382c6aa3bfbfb437722d83da7b"
      }
     }
    ]

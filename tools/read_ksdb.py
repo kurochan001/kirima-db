@@ -25,14 +25,18 @@ FEATURES = {"required": set(), "append": set(), "optional": set()}
 ROLES = {"stream", "waveform", "design", "result", "coverage", "formal", "log", "attachment"}
 KINDS = {"assert.attempt": 1, "assert.count": 1, "force": 1, "message": 1, "uvm.transaction": 1, "link": 1}
 RESULTS = {"pass", "vacuous", "fail", "disabled", "killed", "pending"}
-LISTED = {  # the values that sections 7 and 8 give for a member of the data
-    "assert.attempt": {"result": RESULTS},
-    "assert.count": {"result": RESULTS},
-    "force": {"action": {"force", "assign", "deposit"}, "by": {"statement", "vpi", "uvm", "control", "unknown"}},
-    "message": {"severity": {"info", "warning", "error", "fatal"}, "by": {"task", "uvm", "tool", "unknown"}},
-    "link": {"relation": {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"},
-             "certainty": {"observed", "derived", "candidate"}},
+MEMBERS = {  # what sections 7 and 8 say of a member of the data: whether each record has it, and its type or its values
+    "assert.attempt": {"result": (True, RESULTS), "expression": (False, "text"), "antecedents": (False, "json"), "antecedents_left_out": (False, "int")},
+    "assert.count": {"result": (True, RESULTS), "count": (True, "uint")},
+    "force": {"action": (True, {"force", "assign", "deposit"}), "value": (True, "bits"),
+              "by": (True, {"statement", "vpi", "uvm", "control", "unknown"}), "after": (False, "bits")},
+    "message": {"severity": (True, {"info", "warning", "error", "fatal"}), "text": (True, "text"),
+                "by": (True, {"task", "uvm", "tool", "unknown"}), "id": (False, "text")},
+    "uvm.transaction": {"name": (True, "text"), "type": (True, "text"), "attributes": (False, "json")},
+    "link": {"from": (True, "json"), "to": (True, "json"), "by": (True, "text"), "certainty": (True, {"observed", "derived", "candidate"}),
+             "relation": (True, {"active_during", "reads", "drives", "same_as", "made_from", "replay_of", "covers", "may_explain"})},
 }
+FORMS = ("record", "part", "signal", "source", "run")  # of a reference: it has the member of one of them
 RESERVED = ("index.sqlite", "extensions")
 COMPONENT = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*\Z")
 IDENT = re.compile(r"[a-z][a-z0-9_-]*\Z")
@@ -48,6 +52,8 @@ class Number(float):
 
     def __new__(cls, text):
         self = super().__new__(cls, text)
+        if not math.isfinite(self):
+            raise ValueError("a number out of range")
         self.text = text
         return self
 
@@ -72,9 +78,6 @@ def _refuse(text):
 def _depth_and_text(value, depth=0):
     if isinstance(value, str):
         value.encode("utf-8")  # a lone surrogate is an error
-    elif isinstance(value, Number):
-        if not math.isfinite(value):
-            raise ValueError("a number out of range")
     elif isinstance(value, (dict, list)):
         if depth >= MAX_DEPTH:
             raise ValueError("too deep")
@@ -86,12 +89,13 @@ def _depth_and_text(value, depth=0):
 
 def parse(raw):
     """One JSON text, by the rules of FORMAT.md section 2. ValueError if it is not one."""
+    text = raw.decode("utf-8")
     try:
-        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs, parse_constant=_refuse,
-                           parse_float=Number, parse_int=Number)
+        value = json.loads(text, object_pairs_hook=_pairs, parse_constant=_refuse, parse_float=Number, parse_int=Number)
     except RecursionError:
         raise ValueError("too deep") from None
-    _depth_and_text(value)
+    if "\\u" in text or text.count("{") + text.count("[") > MAX_DEPTH:  # as most lines are, there is nothing to look for
+        _depth_and_text(value)
     return value
 
 
@@ -286,6 +290,8 @@ class Reader:
             first, last = (time_key(axes[r["axis"]], r.get(k)) for k in ("from", "to"))
             need(first is not None and last is not None and first <= last)
             need("scopes" not in r or isinstance(r["scopes"], list) and all(good_names(n) for n in r["scopes"]))
+        lies = {p["id"]: p["axis"] for p in m["parts"] if "axis" in p} | {s["part"]: s.get("axis") for s in m["streams"]}
+        need(all(lies.setdefault(r["part"], r["axis"]) == r["axis"] for r in m.get("recorded", [])))  # a part has one axis
         for t in m.get("maps", []):
             need(all(isinstance(t.get(k), str) and axes.get(t[k]) in ("ticks", "samples") for k in ("from", "to")))
             need(is_int(t.get("scale"), 1) and is_int(t.get("offset"), -BIG))
@@ -346,7 +352,7 @@ class Reader:
             except (EOFError, zlib.error):
                 raise Fault("log-gzip") from None
         name = stream["id"]
-        kind, listed = self.axes.get(stream.get("axis")), LISTED.get(stream["kind"], {}).items()
+        kind, members = self.axes.get(stream.get("axis")), MEMBERS.get(stream["kind"], {}).items()
         fields, objects, ended, cut, parents = None, {}, False, False, []
         number = count = 0
         for line in io.BytesIO(raw):
@@ -367,7 +373,7 @@ class Reader:
             if number == 1:
                 fields = self.header(stream, v)
             elif "n" in v:
-                self.record(name, v, kind, fields, listed, objects, count, number)
+                self.record(name, v, kind, fields, members, objects, count, number)
                 count += 1
                 if stream["kind"] == "uvm.transaction" and "parent" in v.get("data", {}):
                     parents.append(v["data"]["parent"])
@@ -396,7 +402,8 @@ class Reader:
             self.note("ref-missing", name)
 
     def header(self, stream, v):
-        ok = v.get("stream") == stream["id"] and v.get("kind") == stream["kind"] and v.get("axis") == stream.get("axis")
+        ok = v.get("stream") == stream["id"] and v.get("kind") == stream["kind"]
+        ok = ok and v.get("axis") == stream.get("axis") and ("axis" in v) == ("axis" in stream)  # null is not the same as left out
         ok = ok and is_int(v.get("version"), 1) and int(v["version"].text) == int(stream["version"].text) and isinstance(v.get("fields"), list)
         fields = {}
         for f in v["fields"] if ok else ():
@@ -408,7 +415,7 @@ class Reader:
             raise Fault("log-header", 1)
         return fields
 
-    def record(self, name, v, kind, fields, listed, objects, count, number):
+    def record(self, name, v, kind, fields, members, objects, count, number):
         if not is_int(v["n"]) or int(v["n"].text) != count:
             raise Fault("log-number", number)
         if "object" in v and not (is_int(v["object"]) and int(v["object"].text) in objects):
@@ -440,8 +447,11 @@ class Reader:
                 raise Fault("log-field", number)
         if set(data) - set(fields):
             self.note("field-undeclared", name)
-        for key, values in listed:
-            if key in data and not (isinstance(data[key], str) and data[key] in values):
+        for key, (asked, values) in members:
+            if key not in data:
+                if asked:
+                    self.note("field-missing", name)
+            elif not (TYPES[values](data[key]) if isinstance(values, str) else isinstance(data[key], str) and data[key] in values):
                 self.note("value-unknown", name)
 
     # -- links ----------------------------------------------------------------
@@ -491,7 +501,7 @@ class Reader:
 
     def problem(self, ref):
         """What is wrong with a reference, as a code of section 10. None when it leads somewhere, or when that cannot be seen from here."""
-        if isinstance(ref, dict):
+        if isinstance(ref, dict) and sum(form in ref for form in FORMS) == 1:
             if isinstance(ref.get("record"), str):
                 stream, _, n = ref["record"].partition("#")
                 return None if stream in self.records and TICKS.match(n) and int(n) < self.records[stream] else "ref-missing"
@@ -584,7 +594,7 @@ class Reader:
             links += ends
         for name, r in links:
             for key in ("from", "to"):
-                if code := self.problem(r.get("data", {}).get(key)):
+                if key in r.get("data", {}) and (code := self.problem(r["data"][key])):
                     self.note(code, name)
         state = "complete" if self.closed and not self.errors else "incomplete"
         return [f"open {state}"] + [f"error {c} {w}" for c, w in sorted(self.errors)] + \
