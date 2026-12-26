@@ -61,7 +61,7 @@ The words of kirima-db, in short. The exact rules are in the [format](spec/FORMA
 | `at`, `to` | The beginning and the end of an event. `to` is `null` when it had not ended when recording ended |
 | `told` | When the recorder was told, if that was later than the end |
 | `order` | A number that grows as things take place in the run. It tells what came first at one time |
-| `kept` | Whether a log has every event of its kind (`all`) or not (`some`) |
+| `kept` | Whether a log has every event of its kind (`all`), or some may be missing (`some`) |
 | Recorder | The program that listens to a run and writes the logs. A trial one made the samples; it is not in this repository |
 
 ## Events

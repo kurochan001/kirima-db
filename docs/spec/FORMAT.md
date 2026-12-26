@@ -2,7 +2,7 @@
 
 [日本語](FORMAT.ja.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
 
-Status: approved on 2026-12-25, not frozen. Six more points were approved on the same day ([review](../notes/review-2026-12-25.md#six-questions-and-their-answers)). On 2026-12-26 six points for triage by an AI were approved ([note](../notes/ai-triage-2026-12-26.md#what-was-added-to-the-format)), then the points B1 to B5 ([review](../notes/review-2026-12-26.md#what-changed-in-the-texts)), and then C1 to C3 for M1 ([proposal](../notes/m1-proposal.md#what-changes-in-the-format)). All of them are part of this text. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
+Status: approved on 2026-12-25, not frozen. Six more points were approved on the same day ([review](../notes/review-2026-12-25.md#six-questions-and-their-answers)). On 2026-12-26 six points for triage by an AI were approved ([note](../notes/ai-triage-2026-12-26.md#what-was-added-to-the-format)), then the points B1 to B5 ([review](../notes/review-2026-12-26.md#what-changed-in-the-texts)), then C1 to C3 for M1 ([proposal](../notes/m1-proposal.md#what-changes-in-the-format)), and then C5 ([note](../notes/m1a-2026-12-26.md#still-open)). All of them are part of this text. The schema name is `kirima-db.run/1`. Until it is frozen, it may change without a new number, and each change needs the approval of the maintainer. The choices, what is not confirmed and what to measure before it is frozen are in the [M0 proposal](../notes/m0-proposal.md).
 
 [1 What it is](#1-what-it-is) · [2 Files and JSON](#2-files-and-json) · [3 The folder](#3-the-folder) · [4 The manifest](#4-the-manifest) · [5 Axes and times](#5-axes-and-times) · [6 Logs](#6-logs) · [7 Kinds](#7-the-kinds-of-this-version) · [8 Links](#8-links) · [9 Compatibility](#9-compatibility) · [10 What a reader says](#10-what-a-reader-says) · [11 What must not be in it](#11-what-must-not-be-in-it) · [12 What is kept](#12-what-is-kept) · [13 Not in this version](#13-not-in-this-version) · [User manual](../USER_MANUAL.md) · [Glossary](../GLOSSARY.md)
 
@@ -100,7 +100,7 @@ A stream has these:
 | `kind`, `version` | What its records are (section 7), and the version of that kind, from 1 | Always |
 | `axis` | The time axis of its records | Unless they have no time |
 | `part` | The part that is the log. It has the role `stream`, is not external, and belongs to this stream alone | Always |
-| `kept` | `all` when the log holds every event of its kind that took place, `some` when the writer left some out | Always |
+| `kept` | `all` when the log holds every event of its kind that took place, `some` when the writer left some out or cannot tell whether it has them all | Always |
 | `records` | The number of records | In a closed database |
 
 Each part with the role `stream` must have an entry in `streams`. A log that no entry names would be passed over without a word.

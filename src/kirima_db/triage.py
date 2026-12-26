@@ -18,6 +18,12 @@ RESULT = ("tool", "seed", "stage", "exit_code", "end", "reports", "first_error")
 FOLLOWING = 20  # lines at most that a log prints after the first line of a message
 
 
+def of_make(one):
+    """What kirima-db make said of a file of the run. It stands in the database, so its texts are data."""
+    word = {"without": "had to leave out", "unproven": "could not compare", "note": "notes"}.get(one["line"], "says")
+    return cut(plain(f"kirima-db make {word}{' ' + text_of(one['what']) if 'what' in one else ''}: {text_of(one['text'])}"))
+
+
 # ---- brief -------------------------------------------------------------------------------------
 class Brief:
     """What to look at first: a few lines, however large the database is. Each begins with the name by which it can be cited."""
@@ -188,6 +194,7 @@ class Brief:
     def unsaid(self):
         """What an AI would otherwise take for something that did not take place."""
         db, m, streams = self.db, self.db.m, []
+        self.silent[:0] = self.few([of_make(one) for one in db.remarks()], "remarks of kirima-db make", 2 * self.limit)
         if not db.closed:
             self.silent.append(UNCLOSED)
         for s in m["streams"]:
@@ -579,6 +586,7 @@ class Two:
         self.section("runs", "The two runs", [Line(f"{name} {side.db.digest()} {side.db.answer[0]}", name, digest=side.db.digest(), answer=str(side.db.answer[0])) for name, side in self.sides])
         if self.second.db.answer[0] != "open complete":
             self.against.append("The second run could not be read whole, or was not closed: a failure may be missing in it")
+        self.against += [f"Of the second run {of_make(one)}" for one in self.second.db.remarks() if one["line"] != "note"]
         self.failures()
         self.checks()
         self.events()

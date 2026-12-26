@@ -79,7 +79,7 @@ Since a part of the events would look like all of them. A program that counts fa
 | | Stands in | Says |
 | --- | --- | --- |
 | `keep` | The manifest, once | What the writer was asked to keep of the run: `summary`, `failure` or `all` |
-| `kept` | Each stream | Whether this log has every event of its kind (`all`) or not (`some`) |
+| `kept` | Each stream | Whether this log has every event of its kind (`all`), or some may be missing (`some`) |
 
 In the sample `assert-force`, `keep` is `failure`, and the stream `attempts` has `kept` `some`, since only the failed attempts are in it. The stream `counts` says how many others there were.
 

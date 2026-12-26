@@ -20,7 +20,7 @@ import zipfile
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(HERE, "src"), os.path.join(HERE, "tests")]
 from kirima_db import make, printed, reader, sources, spans  # noqa: E402
-from test_samples import CHANGES, ENVIRONMENT, PROGRAM, SAMPLES, SEED, files_of, second  # noqa: E402
+from test_samples import CHANGES, ENVIRONMENT, PROGRAM, SAMPLES, SEED, files_of, put, second  # noqa: E402
 
 MATERIAL = os.path.join(SAMPLES, "material")
 SUMMARY = """UVM_INFO uvm/base/uvm_report_server.svh(1009) @ {at}: reporter [UVM/REPORT/SERVER]\x20
@@ -354,7 +354,7 @@ class Make(unittest.TestCase):
         """A run that was killed leaves no result."""
         code, said, read = self.make(None, self.put("log.txt", "UVM_ERROR @ 5: top [A] a\nt.sv:1: error: e [tb @ 1ns]\n"))
         self.assertEqual((code, said[0]), (1, "made run.ksdb, keep failure: no result says that the run came to its end"))
-        self.assertEqual([line for line in read if line.startswith(("part", "stream"))], ["part log log ok", "part messages stream ok", "stream messages message 2 records, kept some"])
+        self.assertEqual([line for line in read if line.startswith(("part", "stream"))], ["part log log ok", "part messages stream ok", "part make attachment ok", "stream messages message 2 records, kept some"])
         self.assertFalse(any(" at=" in line for line in read))
 
     def test_the_log_of_another_run(self):
@@ -377,7 +377,7 @@ class Make(unittest.TestCase):
         value = {"schema": "kirimasim.result/1", "args": ["a.sv"], "seed": 0, "stage": "elaboration", "exit_code": 2, "first_error": {"kind": "input", "message": "m"}, "files": {"waveforms": [], "coverage": []}}
         code, said, read = self.make(self.put("result.json", value), self.put("log.txt", "a.sv:1:1: error: m\n"))
         self.assertEqual((code, said[0], said[-1]), (0, "made run.ksdb, keep failure: the exit code is 2", 'note the run ended in its stage "elaboration". There are no messages of a simulation'))
-        self.assertEqual(read[1:], ["part result result ok", "part log log ok"])
+        self.assertEqual(read[1:], ["part result result ok", "part log log ok", "part make attachment ok"])
 
     # -- the sources ----------------------------------------------------------
     def test_the_digests_of_sources(self):
@@ -475,6 +475,31 @@ class Make(unittest.TestCase):
                 code, out, _ = make.Maker("run.ksdb", "result.json", one_file=one_file).run()
             self.assertEqual((code, out, files_of("run.ksdb"), sorted(os.listdir())), (2, [], ["x"], ["result.json", "run.ksdb"]))
             shutil.rmtree("run.ksdb")
+
+    def test_the_database_keeps_what_was_said(self):
+        """Who gets nothing but the database reads there what was left out and what could not be compared. What is said is data for him."""
+        self.put("result.json", result("60", reports={"error": 1}, files={"waveforms": ["gone\n== x.vcd"], "coverage": []}))
+        self.put("log.txt", "tb.sv:1: error: bad [tb @ 5ns]\n")
+        code, said, read = self.make("result.json", "log.txt", keep_it=True)
+        remarks = [line for line in said if line.startswith(("without", "unproven", "note"))]
+        self.assertEqual((code, remarks), (1, ['without waves: "gone\\u000a== x.vcd", which the result names, is not there']))
+        with open("run.ksdb/attachments/make.json", encoding="utf-8") as file:
+            self.assertEqual(json.load(file), {"schema": "kirima-db.make/1", "remarks": [{"line": "without", "what": "waves", "text": '"gone\\u000a== x.vcd", which the result names, is not there'}]})
+        self.assertIn("part make attachment ok", read)
+        brief = self.run_("brief", "run.ksdb")[1]
+        line = '- kirima-db make had to leave out "waves": "\\"gone\\\\u000a== x.vcd\\", which the result names, is not there"\n'
+        self.assertIn("== What this database does not say\n" + line, brief)
+        self.put("result2.json", result("70"))
+        self.make("result2.json", self.put("log2.txt", ""), name="second.ksdb", keep_it=True)
+        self.assertNotIn("kirima-db make", self.run_("compare", "run.ksdb", "second.ksdb")[1])
+        self.assertIn("- Of the second run kirima-db make had to leave out", self.run_("compare", "second.ksdb", "run.ksdb")[1])
+        for raw in (b"", b"[]", b'{"schema": "kirima-db.make/2", "remarks": [{"line": "note", "text": "x"}]}', b'{"schema": "kirima-db.make/1"}', b'{"schema": "kirima-db.make/1", "remarks": 5}',
+                    b'{"schema": "kirima-db.make/1", "remarks": [5, {"line": 5, "text": "x"}, {"line": "note"}, {"line": "note", "text": "x", "what": 5}]}'):
+            put("run.ksdb", "attachments/make.json", raw)
+            code, brief, wrong = self.run_("brief", "run.ksdb")
+            self.assertEqual((code, wrong, "kirima-db make" in brief), (0, "", False), raw)
+        put("run.ksdb", "attachments/make.json", b'{"schema": "kirima-db.make/1", "remarks": [{"line": "new", "text": "a\\nb"}]}')
+        self.assertIn('- kirima-db make says: "a\\u000ab"\n', self.run_("brief", "run.ksdb")[1])
 
     def test_what_makes_no_database(self):
         """A file that is not there or is another one. Then nothing is written."""
@@ -583,7 +608,7 @@ class Make(unittest.TestCase):
         """A name in the result cannot look like a line of the program."""
         self.put("result.json", result(files={"waveforms": ["x\npart waves waves/x.vcd\x1b[2J"], "coverage": []}))
         code, out, remarks = self.run_("make", "run.ksdb", "--result", "result.json", "--keep", "all")
-        self.assertEqual((code, len(out.splitlines())), (1, 3), out)
+        self.assertEqual((code, len(out.splitlines())), (1, 4), out)
         self.assertEqual(remarks, 'without waves: "x\\u000apart waves waves/x.vcd\\u001b[2J", which the result names, is not there\n')
 
     def test_changed_files_have_an_answer(self):

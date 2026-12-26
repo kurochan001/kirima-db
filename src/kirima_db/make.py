@@ -3,12 +3,13 @@
 """Makes a run database from the files that one run of kirimasim left (docs/USER_MANUAL.md, "Make a database of a run").
 
 It starts nothing and changes none of these files. A file goes in when it can be told that it belongs to the run, and the messages
-of the log are counted. What could not be told, or was left out, is said.
+of the log are counted. What could not be told, or was left out, is said, and the database keeps it too.
 """
+import json
 import os
 
 from kirima_db import printed, sources, spans
-from kirima_db.events import Line, Section, many, plain
+from kirima_db.events import MADE, Line, Section, many, plain
 from kirima_db.printed import integer
 from kirima_db.reader import DIGEST, parse, text_of
 from kirima_db.writer import Writer, digest_of
@@ -107,6 +108,9 @@ class Maker:
             self.messages(log, keep)
         if self.sources:
             self.ran()
+        if self.remarks:  # for who gets the database and nothing else
+            said = json.dumps({"schema": MADE, "remarks": [line.said for line in self.remarks]}, ensure_ascii=False, indent=1) + "\n"
+            self.part("make", "attachment", "attachments/make.json", *db.write("attachments/make.json", said.encode()))
 
     def part(self, id, role, path, digest, size, **more):
         self.db.part(id, role, path, digest, size, **more)

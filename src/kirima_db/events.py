@@ -18,6 +18,7 @@ from kirima_db.reader import Number, Reader, good_lines, good_names, gunzip, is_
 WIDTH = 500  # of a line that is printed for a record, in characters
 TIMES = ("at", "to", "told", "region", "order")  # what a record says of its place in time
 COUNTS = ("assert.count", "message.count")  # kinds of which a record says how often something took place
+MADE = "kirima-db.make/1"  # the schema of what kirima-db make says of the files that it made a database from
 UNITS = {"s": 10**15, "ms": 10**12, "us": 10**9, "ns": 10**6, "ps": 10**3, "fs": 1}  # in femtoseconds
 
 
@@ -260,6 +261,15 @@ class Database(Reader):
         if sort[0] in ("message", "assert"):
             return any(map(self.tells_all, ("message", "message.count") if sort[0] == "message" else ("assert.attempt", "assert.count")))
         return bool(self.results()[0])
+
+    # -- the files of the run --------------------------------------------------
+    def remarks(self):
+        """What kirima-db make said of the files that this database comes from: `without`, `unproven` or `note`, what it is about, and why."""
+        if self.parts.get("make", {}).get("role") != "attachment" or "make" not in self.sound or not self.found("make", "/schema") or self.at("make", "/schema") != MADE:
+            return []
+        said = self.at("make", "/remarks") if self.found("make", "/remarks") else None
+        return [one for one in said if isinstance(one, dict) and isinstance(one.get("line"), str) and isinstance(one.get("text"), str)
+                and isinstance(one.get("what", ""), str)] if isinstance(said, list) else []
 
     # -- the result of the run ------------------------------------------------
     def results(self):

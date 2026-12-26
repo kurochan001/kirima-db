@@ -108,6 +108,8 @@ What went in stands on standard output. What is to be said of the rest goes to s
 | `note <text>` | Something to know. Nothing is missing |
 | `error <why>` | No database was written |
 
+Who gets only the database has these lines too: `make` puts them into the part `make`, and `brief` shows them.
+
 | Exit code | Meaning |
 | --- | --- |
 | 0 | All of it went in |
