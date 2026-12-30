@@ -77,6 +77,7 @@ def arguments():
             command.add_argument("--to", dest="end", metavar="<time>", help="its end")
     making, all_ = commands.choices["make"], commands.choices["regress"]
     making.add_argument("--result", metavar="<file>", help="the result of kirimasim. It names the waveforms and the coverage")
+    making.add_argument("--events", metavar="<file>", help="the trial VPI recording for this result")
     making.add_argument("--log", metavar="<file>", help="what the run printed, standard output and standard error together")
     all_.add_argument("--out", metavar="<folder>", required=True, help="a new folder for the databases")
     all_.add_argument("--log", metavar="<file>", help="the log of the simulator in the folder of an attempt, such as out/run.log; output.log, if left out")
@@ -126,7 +127,7 @@ def made(given):
         maker = unr.Analysis(given) if given.unr else formal.Formal(given)
     else:
         origin = make.Origin(failed=True, why="the caller says that the run failed") if given.failed else None
-        maker = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.one_file, origin)
+        maker = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.one_file, origin, given.events)
     code, out, remarks = maker.run()
     if remarks:
         sys.stderr.reconfigure(encoding="utf-8")
@@ -174,6 +175,8 @@ def main():
         parser.error("a database in one file does not take a report. Unpack it first")
     if given.command in ("make", "formal") and not given.database.endswith(".ksdb"):
         parser.error("the name of a database ends in .ksdb")
+    if given.command == "make" and given.events is not None and (not given.result or not given.events):
+        parser.error("--events needs a recording and --result")
     if given.command == "make" and not (given.result or given.log):
         parser.error("a database is made from a result, a log or both")
     if given.command == "formal" and given.unr is not None and (not given.unr or given.root is not None or given.trace or given.map):

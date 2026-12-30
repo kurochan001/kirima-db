@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-from kirima_db import archive, printed, sources, spans
+from kirima_db import archive, printed, recorder, sources, spans
 from kirima_db.events import MADE, Line, Section, many, plain
 from kirima_db.printed import integer
 from kirima_db.reader import DIGEST, parse, text_of
@@ -69,7 +69,8 @@ class Origin:
 
 
 class Maker:
-    def __init__(self, path, result=None, log=None, sources=None, design=None, root=None, keep="auto", one_file=False, origin=None):
+    def __init__(self, path, result=None, log=None, sources=None, design=None, root=None, keep="auto", one_file=False, origin=None, events=None):
+        self.events = events
         self.path, self.result_path, self.log_path, self.sources, self.design = path, result, log, sources, design
         self.root, self.keep, self.one_file, self.origin = root or os.curdir, keep, one_file, origin or Origin()
         self.out, self.remarks, self.whole = [], [], True
@@ -144,6 +145,11 @@ class Maker:
                 self.span(id, path, precision)
         if log:
             self.messages(log, keep)
+        if self.events:
+            try:
+                recorder.read(self, self.events, precision, AXIS)
+            except ValueError as why:
+                raise Wrong(f"invalid recording: {why}") from None
         if self.sources:
             self.ran()
         if self.remarks:  # for who gets the database and nothing else
