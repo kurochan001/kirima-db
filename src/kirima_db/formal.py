@@ -115,17 +115,24 @@ def summary(part, report):
         key, rows = "results", results(report)
     else:
         key, rows = checks(report)
-    lines = []
+    fields = {"checks": ("name", "kind", "mode", "status", "depth", "engine"),
+              "properties": ("id", "kind", "status", "sample"), "results": ("id", "verdict", "reason", "candidate")}
+    failures, lines = [], []
     for i, row in enumerate(rows):
         pointer = f"/{key}/{i}"
-        shown = {k: row[k] for k in ("name", "id", "kind", "mode", "status", "depth", "engine", "sample", "verdict", "reason", "candidate") if row.get(k) is not None}
+        shown = {k: row[k] for k in fields[key] if row.get(k) is not None}
         if key == "properties":
             shown.update(depth=report["depth"], backend=report["backend"])
         text = " ".join(f"{k}={text_of(v)}" for k, v in shown.items())
         if row.get("status") in ("unreached", "bounded") and "depth" not in shown:
             text += " (depth unknown)"
-        lines.append(Line(cut(plain(f"{part} {pointer} {text}")), "formal", part=part, pointer=pointer, value=shown))
-    return lines or [Line(f"{part} has no checks")]
+        if key == "checks" and row["status"] in ("reached", "violated") and not row.get("trace"):
+            text += " (report names no trace)"
+        # A long list of successful checks must not put a violation beyond the display limit.
+        failed = shown.get("status") in ("violated", "error", "FAILED", "ERROR") or shown.get("verdict") in ("DISAGREEMENT", "INCONSISTENT", "ERROR", "MAPPING_ERROR")
+        group = failures if failed else lines
+        group.append(Line(cut(plain(f"{part} {pointer} {text}")), "formal", part=part, pointer=pointer, value=shown))
+    return failures + lines or [Line(f"{part} has no checks")]
 
 
 class Formal:

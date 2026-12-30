@@ -78,6 +78,14 @@ class Formal(unittest.TestCase):
         self.assertEqual(run("formal", self.db, "--report", self.file)[0], 2)
         self.both()
 
+    def test_violation_beyond_the_limit(self):
+        self.data["checks"].append(dict(self.row, name="b", status="violated"))
+        self.make()
+        brief = run("brief", self.db, "--limit", "1")[1]
+        self.assertIn('formal /checks/1 name="b"', brief)
+        self.assertIn("report names no trace", brief)
+        self.assertNotIn('status="bounded"', brief)
+
     def test_unknown_depth(self):
         del self.row["depth"]
         self.make("--one-file")
