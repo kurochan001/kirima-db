@@ -150,7 +150,7 @@ The example fails an assertion on purpose. `brief` shows a failure from tick 5 t
 
 Choose a new ID each time. Import checks it against the arguments in the result and compares the time precision and end tick. The ID helps detect mix-ups. The recorder never overwrites a file. A cut recording, unmatched callbacks or overlapping forces on one signal stop the import. A `summary` keeps counts by outcome and omits force intervals.
 
-The trial handles concurrent assertions with simple hierarchical names and statement forces and releases of whole signals. Coverage is `some`. It does not support bit selections, killed attempts, forces through UVM or transactions. The forced value is the one at the callback. Read the waveform for changes during the run.
+The trial handles concurrent assertions with simple hierarchical names and statement forces and releases of whole signals. Coverage is `some`. It does not support bit selections, killed attempts, forces through UVM or transactions. The forced value is the one at the callback. Read the waveform for changes during the run. A [UVM trial](notes/recorder-2026-12-30.md) compared all 21,280 attempts with their counts.
 
 ### Time and memory
 
