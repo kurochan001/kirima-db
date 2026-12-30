@@ -527,6 +527,8 @@ When the readers differ, the test keeps the database as `ksdb-differs.ksdb` in t
 
 To change the samples, change `tools/make_samples.py` and run `python3 tools/make_samples.py samples`. The [list of the samples](../samples/README.md) says what each one shows.
 
+After reviewing a [blind trial](notes/triage-trial-proposal.md), run `python3 tools/score_triage.py reviews.csv` to compare the four conditions. See `--help` for column order and scoring. Each case needs all conditions and the same number of repeats. A rate with no observations is `null`.
+
 ## Limits of the two readers
 
 The readers are there to check the format, and are not made for speed. Both keep the lines that they print in memory, and a log while it is read. A waveform is read in pieces. Measured on 2026-12-26 on a virtual machine with two cores (Xeon, 2.3 GHz; Ubuntu 24.04.5, Python 3.13.18, GCC 13.3 with `-O2`):

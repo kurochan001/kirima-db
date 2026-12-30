@@ -527,6 +527,8 @@ python3 -m unittest discover -s tests
 
 見本を変えるときは、`tools/make_samples.py` を変えて `python3 tools/make_samples.py samples` を動かします。それぞれが何を示すかは、[見本の一覧](../samples/README.ja.md)にあります。
 
+[盲検試験](notes/triage-trial-proposal.ja.md)の採点後に、`python3 tools/score_triage.py reviews.csv` で 4 条件を集計できます。列の順序と採点方法は `--help` にあります。事例ごとに全条件と同数の繰り返しが必要です。分母が 0 の比率は `null` になります。
+
 ## 2 つの読み手の限界
 
 2 つの読み手は、形式を確かめるためのもので、速さは求めていません。どちらも、出力する行と、読んでいる間のログをメモリーに持ちます。波形は少しずつ読みます。2026-12-26 に、2 コアの仮想マシン（Xeon、2.3 GHz。Ubuntu 24.04.5、Python 3.13.18、GCC 13.3 の `-O2`）で測りました。
