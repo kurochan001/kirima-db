@@ -9,7 +9,7 @@ import json
 import os
 import re
 
-from kirima_db import printed, sources, spans
+from kirima_db import archive, printed, sources, spans
 from kirima_db.events import MADE, Line, Section, many, plain
 from kirima_db.printed import integer
 from kirima_db.reader import DIGEST, parse, text_of
@@ -84,7 +84,14 @@ class Maker:
             self.db = Writer(self.path, "all")
             try:
                 self.fill(raw, design)
-                if not self.db.close(self.one_file):
+                try:
+                    written = self.db.close(self.one_file)
+                except archive.TooLarge as why:
+                    if not self.origin.own:
+                        raise Wrong(str(why)) from None
+                    self.remark("note", "the database exceeds the one-file limits and was kept as a folder")
+                    written = self.db.close()
+                if not written:
                     raise Wrong(f"{self.path} was written by somebody else in the meantime. Nothing is written over")
                 self.say("manifest", self.db.digest, digest=self.db.digest)
             finally:

@@ -198,7 +198,7 @@ A database holds one run. So several simulations of one attempt get one each, su
 
 ### What is not as with make
 
-- kirimasim-regress says whether an attempt failed, and `--keep auto` follows it. What it calls `pass` is kept as a `summary`, in one file. All else is kept as `failure`, in a folder.
+- kirimasim-regress says whether an attempt failed, and `--keep auto` follows it. What it calls `pass` is kept as a `summary`, in one file. All else is kept as `failure`, in a folder. A passed run above the [one-file limits](#hand-over-one-file) also gets a folder.
 - Each attempt has a new folder. So a waveform in it belongs to the attempt, also when the result gives no digest of it.
 - The regression may lie elsewhere than where it ran, for example when it comes from a server. `regression.json` says where that was, and the files are found where they are now.
 - The names of the sources begin at the root of the plan.
@@ -483,6 +483,8 @@ unzip one.ksdb -d back.ksdb
 | `-x '.*' '*/.*'` | No hidden files. The Finder of macOS leaves `.DS_Store`, whose name breaks the rule for paths |
 | `-X` | No user and group numbers of your machine |
 
+The Python tools pack and unpack up to 4,096 entries including directories, 4 GiB of files in total after extraction and a 16 MiB manifest. A read of the ZIP central directory is limited to 4 MiB. Use a folder for larger runs. These [operating limits](notes/archive-proposal.md) apply to the outer ZIP. Reading gzip logs and parsing the contents can use more memory.
+
 Before you give a database to someone, look at what the tools wrote into their files. The result of kirimasim has the command line in `args`, and a VCD file has the name that it was written to in its header. Both can hold paths of your machine ([section 11](spec/FORMAT.md#11-what-must-not-be-in-it)).
 
 ## When something is wrong
@@ -494,7 +496,7 @@ Before you give a database to someone, look at what the tools wrote into their f
 | `refused schema`, `refused feature` | A newer program wrote the database. Take a newer reader |
 | `refused manifest-field` | A member is missing, has a wrong value, or names an axis or a part that is not there. Or a log is in `parts` and not in `streams`. The writer has an error |
 | `refused path`, `refused duplicate-id` | The rules for paths and ids in [section 3](spec/FORMAT.md#3-the-folder). The writer has an error |
-| `refused archive` | An archive with hidden files, with a password, or compressed in another way than deflate. [Pack it again](#hand-over-one-file) |
+| `refused archive` | An archive with hidden files, with a password, with the manifest out of order, over the limits, or compressed in another way than deflate. [Pack it again](#hand-over-one-file) |
 | `error part-missing`, `part-size`, `part-digest` | The file was moved, edited, or not copied to its end. Take the original |
 | `error log-…` | The number after the colon is the line. The writer has an error, or the file was changed and its digest made right again |
 | `note not-closed` | The writer is still running, or it was stopped. The records up to the last whole line are good |

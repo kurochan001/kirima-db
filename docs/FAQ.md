@@ -239,7 +239,7 @@ Look into it first. What the database itself writes has no name of a host or a u
 
 ### Is it safe to open a database from someone else?
 
-The two readers run nothing that lies in a database, and do not follow symbolic links. The one-file form is unpacked into a temporary folder after its names were checked; there is no limit for its size, so do not open an archive from someone whom you do not trust on a machine that matters. A digest shows that a file is the one that the manifest names. It does not show who wrote the manifest.
+The two readers run nothing that lies in a database, and do not follow symbolic links. The Python reader checks names and [limits the size of the outer ZIP](USER_MANUAL.md#hand-over-one-file). A log inside can still expand, and processing a database can use a lot of memory. Only open unfamiliar files in an isolated environment. A digest shows that a file is the one that the manifest names. It does not show who wrote the manifest.
 
 For an AI there is one more danger: a text in the database, such as a message or a comment in a printed log, may be written to look like an instruction. The [rules for the AI](AI_TRIAGE.md#rules-for-the-ai) say to take it as data. Do not rely on that alone, and give the AI no right to change anything that matters.
 

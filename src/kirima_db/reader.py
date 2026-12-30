@@ -13,8 +13,9 @@ import math
 import os
 import re
 import tempfile
-import zipfile
 import zlib
+
+from kirima_db import archive
 
 SCHEMA = "kirima-db.run/1"
 BIG = 2**53 - 1
@@ -612,21 +613,6 @@ class Reader:
             [f"note {c} {w}" for c, w in sorted(self.notes, key=lambda n: (n[0], n[1].encode()))] + out
 
 
-def unpack(path, folder):
-    """Whether the one-file form could be unpacked into a folder."""
-    try:
-        with zipfile.ZipFile(path) as archive:
-            files = [i for i in archive.infolist() if not i.filename.endswith("/")]  # a folder needs no entry
-            names = [i.filename for i in files]
-            if len({n.lower() for n in names}) != len(names) or not all(good_path(n) for n in names) or \
-                    any(i.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for i in files):
-                return False
-            archive.extractall(folder, files)
-    except Exception:  # each way of compression raises errors of its own for damaged data
-        return False
-    return True
-
-
 @contextlib.contextmanager
 def folder_of(path):
     """The folder of a database, for as long as it is read. For the one-file form, a temporary one, or None."""
@@ -634,7 +620,7 @@ def folder_of(path):
         yield path
         return
     with tempfile.TemporaryDirectory() as folder:
-        yield folder if unpack(path, folder) else None
+        yield folder if archive.unpack(path, folder, good_path) else None
 
 
 def read(path):

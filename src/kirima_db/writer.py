@@ -11,7 +11,7 @@ import secrets
 import shutil
 import zipfile
 
-from kirima_db import __version__
+from kirima_db import __version__, archive as packing
 from kirima_db.reader import COMPONENT
 
 PACKED = 1 << 20  # a log that is larger is compressed
@@ -139,13 +139,16 @@ class Writer:
 
     def archive(self):
         """The one-file form: the manifest first, and no date, user or mode of this machine."""
+        files = ["manifest.json", *(part["path"] for part in self.m["parts"] if "path" in part)]
+        sizes = [os.path.getsize(self.place(name)) for name in files]
+        packing.check(len(files), sum(sizes), sizes[0])
         packed = self.folder + ".zip"
         with zipfile.ZipFile(packed, "x") as archive:
-            for path in ["manifest.json", *(part["path"] for part in self.m["parts"] if "path" in part)]:
+            for path, size in zip(files, sizes):
                 entry = zipfile.ZipInfo(path)
                 entry.external_attr = 0o644 << 16
                 entry.compress_type = zipfile.ZIP_STORED if path.endswith((".gz", ".fst")) else zipfile.ZIP_DEFLATED  # those are packed already
-                entry.file_size = os.path.getsize(self.place(path))
+                entry.file_size = size
                 with open(self.place(path), "rb") as plain, archive.open(entry, "w") as file:
                     shutil.copyfileobj(plain, file, PIECE)
         return packed
