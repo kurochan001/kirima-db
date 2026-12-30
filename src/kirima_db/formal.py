@@ -5,6 +5,8 @@ import os
 import re
 from pathlib import Path
 
+from kirima_db import traces
+from kirima_db.make import LARGEST
 from kirima_db.events import Line, Section, cut, many, plain
 from kirima_db.reader import Number, is_int, parse, text_of
 from kirima_db.writer import Writer
@@ -57,8 +59,40 @@ def common(report):
     return "checks", report["checks"]
 
 
+def inside(root, name):
+    path = root
+    for component in relative(name).split("/"):
+        path = path / component
+        require(not path.is_symlink(), "symbolic link in a trace or evidence path")
+    require(path.is_file(), f"missing file {text_of(name)}")
+    return path
+
+
+def properties(report):
+    require(is_int(report.get("depth")) and isinstance(report.get("properties"), list), "expected depth and properties")
+    require(report.get("backend") in ("native", "informal") and printable(report.get("status")), "expected a backend and status")
+    seen = set()
+    for i, row in enumerate(report["properties"]):
+        why = f"invalid /properties/{i}"
+        require(isinstance(row, dict) and printable(row.get("id")) and row["id"] and row["id"] not in seen, why + " id")
+        seen.add(row["id"])
+        require(row.get("kind") in ("assert", "cover") and printable(row.get("status")) and row["status"], why)
+        if "sample" in row:
+            require(is_int(row["sample"]) and row["sample"] < report["depth"], why + " sample")
+        if "trace" in row:
+            trace = row["trace"]
+            require(isinstance(trace, list) and all(isinstance(step, dict) for step in trace), why + " trace")
+            require("sample" not in row or row["sample"] < len(trace), why + " short trace")
+        if "vcd" in row:
+            relative(row["vcd"])
+    return "properties", report["properties"]
+
+
 def checks(report):
-    require(isinstance(report, dict) and report.get("schema") == COMMON, f"expected {COMMON}")
+    require(isinstance(report, dict), "expected a formal report")
+    if report.get("schema") == "kirimasim-formal/1":
+        return properties(report)
+    require(report.get("schema") == COMMON, f"expected {COMMON} or kirimasim-formal/1")
     return common(report)
 
 
@@ -68,7 +102,9 @@ def summary(part, report):
     lines = []
     for i, row in enumerate(rows):
         pointer = f"/{key}/{i}"
-        shown = {k: row[k] for k in ("name", "kind", "mode", "status", "depth", "engine") if row.get(k) is not None}
+        shown = {k: row[k] for k in ("name", "id", "kind", "mode", "status", "depth", "engine", "sample") if row.get(k) is not None}
+        if key == "properties":
+            shown.update(depth=report["depth"], backend=report["backend"])
         text = " ".join(f"{k}={text_of(v)}" for k, v in shown.items())
         if row["status"] in ("unreached", "bounded") and "depth" not in shown:
             text += " (depth unknown)"
@@ -81,16 +117,50 @@ class Formal:
         self.options = given
         self.remarks = Section("remarks")
 
+    def take_traces(self, db, root, key, rows):
+        supplied = dict(self.options.trace)
+        maps = {name: traces.mapping(*fields) for name, *fields in self.options.map}
+        require(len(supplied) == len(self.options.trace) and len(maps) == len(self.options.map), "duplicate trace or map")
+        links, taken = [], {}
+        for i, row in enumerate(rows):
+            name = row["name" if key == "checks" else "id"]
+            named = row.get("trace" if key == "checks" else "vcd")
+            extra = supplied.pop(name, None)
+            require(extra is None or not named, "a trace is already named")
+            if not named and extra is None:
+                continue
+            path = inside(root, named or extra)
+            timing = maps.pop(name, None)
+            if path not in taken:
+                part = f"trace{len(taken)}"
+                wave = path.suffix.lower() in (".vcd", ".fst")
+                require(wave or not timing, "a map needs a VCD or FST file")
+                require(wave or path.suffix.lower() in (".json", ".yw", ".trace", ".witness"), "unknown trace type")
+                require(path.stat().st_size <= LARGEST, "a trace is larger than 1 GiB")
+                target = db.named("waves" if wave else "attachments", path.name)
+                digest, size = db.copy(path, target)
+                details = {"axis": traces.waveform(db, part, target, timing)} if wave else {}
+                db.part(part, "waveform" if wave else "attachment", target, digest, size, **details)
+                taken[path] = part, timing
+            part, prior = taken[path]
+            require(timing == prior, "checks sharing a trace need the same map")
+            links.append(traces.link(part, key, i, False, extra is not None))
+        require(not supplied and not maps, "a trace or map has no matching check and waveform")
+        if links:
+            db.log("links", "link", traces.FIELDS, [], links, "all")
+            self.remarks.append(Line("note the report gives no digest for traces. Check that they belong to the run"))
+
     def fill(self, db):
         path = Path(self.options.report)
         require(not path.is_symlink() and path.is_file(), "expected a regular report")
         raw = path.read_bytes()
         report = parse(raw)
-        _, rows = checks(report)
+        key, rows = checks(report)
         target = "attachments/formal.json"
         db.part("formal", "formal", target, *db.write(target, raw))
-        if any(row.get("trace") for row in rows):
-            self.remarks.append(Line("note named traces are not included"))
+        root = Path(self.options.root) if self.options.root else path.parent
+        require(root.is_dir() and not root.is_symlink(), "expected a trace directory")
+        self.take_traces(db, root, key, rows)
         return len(rows)
 
     def run(self):

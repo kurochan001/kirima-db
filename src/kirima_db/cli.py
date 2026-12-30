@@ -89,6 +89,9 @@ def arguments():
     making.add_argument("--one-file", action="store_true", help="write the database as one file")
     proof = commands.choices["formal"]
     proof.add_argument("--report", required=True, metavar="<file>", help="a formal report")
+    proof.add_argument("--root", metavar="<folder>", help="where the names of traces begin, by default beside the report")
+    proof.add_argument("--trace", nargs=2, action="append", default=[], metavar=("CHECK", "FILE"), help="a separate witness under the root")
+    proof.add_argument("--map", nargs=4, action="append", default=[], metavar=("CHECK", "SCALE", "OFFSET", "POINT"), help="ticks per sample, offset and sampled or end")
     proof.add_argument("--one-file", action="store_true", help="write the database as one file")
     records, signal, compare, check, add = (commands.choices[name] for name in ("records", "signal", "compare", "check", "add"))
     records.add_argument("names", nargs="*", metavar="<record>", help="such as attempts#0; it is printed whole")

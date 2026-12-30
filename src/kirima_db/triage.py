@@ -97,6 +97,10 @@ class Brief:
                     section += self.few(formal.summary(name, db.at(name, "")), "formal checks")
                 except (LookupError, ValueError):
                     self.silent.append(f"Could not interpret the formal report {name}. Read the file")
+        if db.m.get("maps"):
+            self.section("maps", "Time maps", self.few([
+                Line(f"map {m['from']} to {m['to']} scale={text_of(m['scale'])} offset={text_of(m['offset'])}" +
+                     (f" point={m['point']}" if "point" in m else ""), "map", value=m) for m in db.m["maps"]], "maps"))
         if not section:
             section.append(Line("nothing is known of it: there is no result that this program can read"))
         return anchor
