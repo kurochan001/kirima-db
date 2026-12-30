@@ -4,7 +4,7 @@
 
 How to make run databases from a run or from a regression, how to read one, how to write a small one, and what to do when a reader complains. The rules are in the [format](spec/FORMAT.md); where this manual differs from it, the format holds.
 
-[What you need](#what-you-need) · [Install the command](#install-the-command) · [Make a database of a run](#make-a-database-of-a-run) · [Make the databases of a regression](#make-the-databases-of-a-regression) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
+[What you need](#what-you-need) · [Install the command](#install-the-command) · [Make a database of a run](#make-a-database-of-a-run) · [Make the databases of a regression](#make-the-databases-of-a-regression) · [Import formal results](#import-formal-results) · [Read a database](#read-a-database) · [Follow a failure](#follow-a-failure) · [Look at the files yourself](#look-at-the-files-yourself) · [Read it from your own program](#read-it-from-your-own-program) · [Write a small database](#write-a-small-database) · [Hand over one file](#hand-over-one-file) · [When something is wrong](#when-something-is-wrong) · [Run the tests](#run-the-tests) · [Limits of the two readers](#limits-of-the-two-readers)
 
 ## What you need
 
@@ -219,6 +219,28 @@ A database holds one run. So several simulations of one attempt get one each, su
 | 3 | The program was called in a wrong way |
 
 This was [tried](notes/m1b-2026-12-26.md) with kirimasim-regress at `33024fa`. A regression of 1,000 attempts took 8 s and 33 MiB of memory, on the machine of the [last section](#limits-of-the-two-readers). The databases need as much room as the files that go in: 2.4 GB there, nearly all of it coverage.
+
+## Import formal results
+
+Run the checker first. The [M1c proposal](notes/m1c-proposal.md) names the versions tried and the results. Give the database a new name. Add `--one-file` to pack it into one file.
+
+```sh
+kirima-db formal checks.ksdb --report out/formal.json --root out
+kirima-db formal failure.ksdb --report failed/report.json
+kirima-db formal proof.ksdb --unr out/unr
+kirima-db brief proof.ksdb
+kirima-db records proof.ksdb --stream links
+```
+
+`--report` keeps `kirimasim-regress.formal/1` or `kirimasim-formal/1` verbatim. `brief` shows the checks and any reported depth or sample. `bounded` and `unreached` hold only within the bound. Exit code 0 means the import succeeded. Look at the report for the outcome of the run.
+
+Traces are relative to the directory of the report or to `--root`. VCD and FST files are waveforms. Files ending in `.json`, `.yw`, `.trace` or `.witness` are attachments. Each trace may be up to 1 GiB. Where the report has no digest, check that the waveform belongs to the run. To link a separate waveform as a candidate, try `--trace cp_pattern replay.vcd --map cp_pattern 10000 5000 sampled`. For a check that already names a file, use just `--map`. Repeat the options for other checks.
+
+`--map` takes the check name, ticks per sample, offset and either `sampled` before the changes or `end` after them. In this example read sample 4 just before the changes at tick 45000. Give `signal` the tick count. InFormal traces and UNR replays get [maps](spec/FORMAT.md#5-axes-and-times) automatically when the VCD header and timing match the known convention. Without a map the time of a sample is unknown.
+
+Give `--unr` the directory of a complete analysis. It keeps the manifest and original report, plus the common export, points and review candidates where available. It checks the SHA-256 of each output it takes, including replay waveforms, check and proof reports and certificates. It leaves out source files and scripts. `unreached` alone cannot tell you whether a point was proved unreachable. Read the verdict and reason on the `unr` line of `brief`. The command never checks the proof anew, runs a replay command or decides an exclusion.
+
+Reports and waveforms may hold design names, absolute paths and commands. Review the attachments before sharing the database.
 
 ## Read a database
 

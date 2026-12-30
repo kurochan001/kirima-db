@@ -24,7 +24,7 @@
 
 ### 今すぐ何を使えますか？
 
-[形式](spec/FORMAT.ja.md)と、正しいデータベースと壊れたデータベースの[見本](../samples/README.ja.md)と、2 つの読み手です。[ユーザーマニュアル](USER_MANUAL.ja.md)には、データベースの中で失敗をたどるプログラムと、小さなデータベースを書くプログラムがあります。失敗のトリアージには、[6 つのコマンドと手引き](AI_TRIAGE.ja.md)があります。`kirima-db make` は、kirimasim の実行 1 つが残したファイルから[データベースを作り](USER_MANUAL.ja.md#実行からデータベースを作る)、`kirima-db regress` は、回帰の[試行ごとに 1 つ](USER_MANUAL.ja.md#回帰からデータベースを作る)作ります。リリースはまだありません。次は形式検証と kirimasim-unr で、先に提案書を書きます。
+[形式](spec/FORMAT.ja.md)と、正しいデータベースと壊れたデータベースの[見本](../samples/README.ja.md)と、2 つの読み手です。[ユーザーマニュアル](USER_MANUAL.ja.md)には、データベースの中で失敗をたどるプログラムと、小さなデータベースを書くプログラムがあります。失敗のトリアージには、[6 つのコマンドと手引き](AI_TRIAGE.ja.md)があります。`kirima-db make` は、kirimasim の実行 1 つが残したファイルから[データベースを作り](USER_MANUAL.ja.md#実行からデータベースを作る)、`kirima-db regress` は、回帰の[試行ごとに 1 つ](USER_MANUAL.ja.md#回帰からデータベースを作る)作ります。リリースはまだありません。形式検証や UNR の解析結果には [`kirima-db formal`](USER_MANUAL.ja.md#形式検証の結果を取り込む) を使います。
 
 ### 実行データベースは、波形に何を足しますか？
 

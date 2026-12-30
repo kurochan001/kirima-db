@@ -24,7 +24,7 @@ Written on 2026-12-25 for version 1 of the format, which is approved and not fro
 
 ### What can I use today?
 
-The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). `kirima-db make` [makes a database](USER_MANUAL.md#make-a-database-of-a-run) from the files that one run of kirimasim left, and `kirima-db regress` [one of each attempt](USER_MANUAL.md#make-the-databases-of-a-regression) of a regression. There is no release yet. Next come formal verification and kirimasim-unr, with a proposal first.
+The [format](spec/FORMAT.md), [samples](../samples/README.md) of good and of broken databases, and two readers. The [user manual](USER_MANUAL.md) has a program that follows a failure through a database, and one that writes a small database. For the triage of a failure there are [six commands and a guide](AI_TRIAGE.md). `kirima-db make` [makes a database](USER_MANUAL.md#make-a-database-of-a-run) from the files that one run of kirimasim left, and `kirima-db regress` [one of each attempt](USER_MANUAL.md#make-the-databases-of-a-regression) of a regression. There is no release yet. Use [`kirima-db formal`](USER_MANUAL.md#import-formal-results) for a formal run or a UNR analysis.
 
 ### What does a run database add to a waveform?
 

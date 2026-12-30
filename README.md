@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
-[![M1a and M1b, databases of a run and of a regression, are done](https://img.shields.io/badge/M1a%2C%20M1b-done-40556B)](docs/USER_MANUAL.md#make-a-database-of-a-run)
+[![Import for M1a, M1b and M1c](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.md#import-formal-results)
 [![Python 3.11 or later](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#try-it)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
 [![Tested on Linux and macOS](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#status)
@@ -27,7 +27,7 @@ After a run fails, what is known about it is spread over several files. The wave
 | [Triage with an AI](docs/AI_TRIAGE.md): a brief of a failed run, and [reports](docs/spec/TRIAGE.md) that a program checks | Here. The rules for a report are approved, not frozen. The commands may still change |
 | [`kirima-db make`](docs/USER_MANUAL.md#make-a-database-of-a-run): a database from the files that one run of kirimasim left | Here. Tried with kirimasim 0.7.4 and UVM 2020.3.1. The commands may still change |
 | [`kirima-db regress`](docs/USER_MANUAL.md#make-the-databases-of-a-regression): a database of each attempt of a regression of kirimasim-regress | Here. Tried with kirimasim-regress at `33024fa`. The commands may still change |
-| The same for formal verification and kirimasim-unr | Next, with a proposal first ([M1c](docs/notes/m1-proposal.md#m1c-formal-verification-and-kirimasim-unr)) |
+| [`kirima-db formal`](docs/USER_MANUAL.md#import-formal-results) for checks, counterexamples and UNR decisions | Here. Follows the [M1c proposal](docs/notes/m1c-proposal.md). The command may still change |
 | A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
 | Release | None |
 
