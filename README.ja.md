@@ -2,14 +2,14 @@
 
 [English](README.md)
 
-[ユーザーマニュアル](docs/USER_MANUAL.ja.md) · [AI によるトリアージ](docs/AI_TRIAGE.ja.md) · [形式](docs/spec/FORMAT.ja.md) · [見本](samples/README.ja.md) · [文書の案内](docs/README.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md)
+[ユーザーマニュアル](docs/USER_MANUAL.ja.md) · [AI によるトリアージ](docs/AI_TRIAGE.ja.md) · [形式](docs/spec/FORMAT.ja.md) · [見本](samples/README.ja.md) · [文書の案内](docs/README.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md) · [セキュリティ](SECURITY.ja.md)
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
 [![M1a と M1b（実行と回帰からデータベースを作る）は完了](https://img.shields.io/badge/M1a%2C%20M1b-done-40556B)](docs/USER_MANUAL.ja.md#実行からデータベースを作る)
 [![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#試してみる)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.ja.md#データベースを読む)
-[![Linux で試験済み](https://img.shields.io/badge/tested%20on-Linux-FCC624?logo=linux&logoColor=black)](#状態)
+[![Linux と macOS で試験済み](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#状態)
 [![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 kirima-db は、実行データベースの形式を定めます。実行データベースは、[kirimasim](https://github.com/kurochan001/kirimasim) や周りのツールの 1 回の実行で得たものを持つフォルダーです。波形、結果、カバレッジは、ツールが書いたまま入れます。そこに入らないアサーションの試行、トランザクション、force は、ログとして入れ、リンクで結びます。
@@ -162,3 +162,5 @@ AI はそこから、事象を `records` で、信号の値を `signal` で調�
 ## ライセンス
 
 Apache-2.0 WITH LLVM-exception（[LICENSE](LICENSE)）。
+
+[見本のログ](samples/README.ja.md#見本のログに含まれる-uvm-のコード)には、Apache-2.0 が適用される UVM のソースコードが 1 行含まれています。

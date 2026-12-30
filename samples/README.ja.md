@@ -128,3 +128,18 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 | `printed_fixed.jsonl`、`printed_fixed.result.json`、`printed_fixed.stdout.txt` | 直した加算器で動かしたもの | `printed-fixed` |
 | `random_tb.sv`、`random_plan.toml` | 最初の加算器に無作為な値を足させる、UVM を使わないテストと、それを 3 つのシードで動かす kirimasim-regress の計画 | なし。[`kirima-db regress`](../docs/USER_MANUAL.ja.md#回帰からデータベースを作る) のためのもの |
 | `regression/` | その回帰。kirimasim-regress の `33024fa` と kirimasim 0.7.4 で、フォルダー `/tmp/adder` で動かした。`summary.md` と `junit.xml` は省いた | なし。上と同じ |
+
+### 見本のログに含まれる UVM のコード
+
+コンパイラの警告に、Accellera UVM 2020.3.1 の [`uvm_config_db_implementation.svh` の 375 行目](https://github.com/accellera-official/uvm-core/blob/2020.3.1/src/base/uvm_config_db_implementation.svh#L375)が引用されています。[失敗した実行のログ](material/printed.stdout.txt#L5)、[修正後の実行のログ](material/printed_fixed.stdout.txt#L5)、[データベース内のログ](good/printed.ksdb/attachments/log.txt#L5)のいずれも 5 行目です。
+
+この 1 行には [Apache License 2.0](https://github.com/accellera-official/uvm-core/blob/2020.3.1/LICENSE.txt) が適用されます。[元のファイル](https://github.com/accellera-official/uvm-core/blob/2020.3.1/src/base/uvm_config_db_implementation.svh#L2-L4)には次の著作権表示があります。
+
+> Copyright 2021-2022 Marvell International Ltd.\
+> Copyright 2022-2024 NVIDIA Corporation\
+> All Rights Reserved Worldwide
+
+[UVM の NOTICE](https://github.com/accellera-official/uvm-core/blob/2020.3.1/NOTICE.txt) は、UVM 参照ライブラリの一部を開発した両社について、次のように記載しています。
+
+- Copyright 2019-2024 Marvell International Ltd. All rights reserved.
+- Copyright 2012-2024 NVIDIA Corporation. All rights reserved.

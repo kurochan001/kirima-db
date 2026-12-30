@@ -128,3 +128,18 @@ kirima-db check samples/good/scoreboard.ksdb samples/triage/<name>.json --source
 | `printed_fixed.jsonl`, `printed_fixed.result.json`, `printed_fixed.stdout.txt` | Its run with the second one | `printed-fixed` |
 | `random_tb.sv`, `random_plan.toml` | Random sums for the first adder, without UVM, and a plan of kirimasim-regress that runs them with three seeds | None. They are for [`kirima-db regress`](../docs/USER_MANUAL.md#make-the-databases-of-a-regression) |
 | `regression/` | That regression, by kirimasim-regress at `33024fa` with kirimasim 0.7.4, in the folder `/tmp/adder`. Its `summary.md` and `junit.xml` are left out | None, as above |
+
+### UVM in the sample logs
+
+A compiler warning quotes [line 375 of `uvm_config_db_implementation.svh`](https://github.com/accellera-official/uvm-core/blob/2020.3.1/src/base/uvm_config_db_implementation.svh#L375) from Accellera UVM 2020.3.1. It appears on line 5 of [the failing run](material/printed.stdout.txt#L5), [the corrected run](material/printed_fixed.stdout.txt#L5) and [the log in the database](good/printed.ksdb/attachments/log.txt#L5).
+
+The quoted line is covered by the [Apache License 2.0](https://github.com/accellera-official/uvm-core/blob/2020.3.1/LICENSE.txt). The [source file](https://github.com/accellera-official/uvm-core/blob/2020.3.1/src/base/uvm_config_db_implementation.svh#L2-L4) carries these notices.
+
+> Copyright 2021-2022 Marvell International Ltd.\
+> Copyright 2022-2024 NVIDIA Corporation\
+> All Rights Reserved Worldwide
+
+The [UVM NOTICE](https://github.com/accellera-official/uvm-core/blob/2020.3.1/NOTICE.txt) credits both companies for portions of the UVM Reference Library.
+
+- Copyright 2019-2024 Marvell International Ltd. All rights reserved.
+- Copyright 2012-2024 NVIDIA Corporation. All rights reserved.

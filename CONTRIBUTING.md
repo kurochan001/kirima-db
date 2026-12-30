@@ -6,6 +6,8 @@ These rules follow [those of kirimasim-regress](https://github.com/kurochan001/k
 
 ## What we accept for now
 
+If you suspect a security vulnerability, follow the [private reporting instructions](SECURITY.md). Keep the details out of public issues.
+
 kirima-db has no release yet. For now it accepts issues: bug reports, questions about the format, and proposals to change it. Pull requests are not accepted; collaborators push to `main`.
 
 In an issue, do not paste the text, figures or example code of IEEE 1800 or IEEE 1800.2, code written by others, the output of a commercial simulator, or confidential information of an employer. A run database holds names and messages of a design, so attach only one whose design is yours to show. Cite clause numbers, describe things in your own words, and write your own small examples.

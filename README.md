@@ -2,14 +2,14 @@
 
 [日本語](README.ja.md)
 
-[User manual](docs/USER_MANUAL.md) · [Triage with an AI](docs/AI_TRIAGE.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md)
+[User manual](docs/USER_MANUAL.md) · [Triage with an AI](docs/AI_TRIAGE.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md) · [Security](SECURITY.md)
 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
 [![M1a and M1b, databases of a run and of a regression, are done](https://img.shields.io/badge/M1a%2C%20M1b-done-40556B)](docs/USER_MANUAL.md#make-a-database-of-a-run)
 [![Python 3.11 or later](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#try-it)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
-[![Tested on Linux](https://img.shields.io/badge/tested%20on-Linux-FCC624?logo=linux&logoColor=black)](#status)
+[![Tested on Linux and macOS](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#status)
 [![Licence: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
 
 kirima-db defines a run database: a folder that holds what one run of [kirimasim](https://github.com/kurochan001/kirimasim) or of a tool around it gave. The waveform, the result and the coverage go in as the tools write them. Attempts of assertions, transactions and forces, which do not fit in those files, go in as logs, with links between them.
@@ -162,3 +162,5 @@ This repository is one of the kirimasim series. How the repositories relate is i
 ## Licence
 
 Apache-2.0 WITH LLVM-exception ([LICENSE](LICENSE)).
+
+The [sample logs](samples/README.md#uvm-in-the-sample-logs) include one line of UVM source code under Apache-2.0.
