@@ -16,7 +16,7 @@ kirima-db defines a run database: a folder that holds what one run of [kirimasim
 
 After a run fails, what is known about it is spread over several files. The waveform has the values, and the result file has the first error. When the failed attempt began, which force was held, and which value the assertion read are in none of them. A run database keeps all of this together, so that a person or a program can go from a failure to its cause.
 
-![Left: what a run leaves, as files that tools write today and as events that a recorder takes. Middle: the run database, a folder with a manifest, the files, logs and links. Right: questions that it can answer, such as which force was held when an assertion failed. The command make puts the files in. The recorder is planned.](docs/diagrams/overview.svg)
+![Left: what a run leaves, as files that tools write today and as events that a recorder takes. Middle: the run database, a folder with a manifest, the files, logs and links. Right: questions that it can answer, such as which force was held when an assertion failed. The command make puts the files in. A trial recorder handles attempts and statement forces.](docs/diagrams/overview.svg)
 
 ## Status
 
@@ -28,7 +28,7 @@ After a run fails, what is known about it is spread over several files. The wave
 | [`kirima-db make`](docs/USER_MANUAL.md#make-a-database-of-a-run): a database from the files that one run of kirimasim left | Here. Tried with kirimasim 0.7.4 and UVM 2020.3.1, then [0.7.5 and two UVM libraries](docs/notes/m1-integration-2026-12-30.md). The commands may still change |
 | [`kirima-db regress`](docs/USER_MANUAL.md#make-the-databases-of-a-regression): a database of each attempt of a regression of kirimasim-regress | Here. Tried with kirimasim-regress at `33024fa`. The commands may still change |
 | [`kirima-db formal`](docs/USER_MANUAL.md#import-formal-results) for checks, counterexamples and UNR decisions | Here. Follows the [M1c proposal](docs/notes/m1c-proposal.md). The command may still change |
-| A recorder that writes events during a run | Later. The logs of the samples come from a trial one |
+| [A recorder of events during a run](docs/USER_MANUAL.md#use-the-trial-recorder) | Trial version for assertion attempts and statement forces. UVM transactions are still to come |
 | Release | None |
 
 The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found and corrected, and six questions about the format with their answers. The [review of 2026-12-26](docs/notes/review-2026-12-26.md) is about triage: another AI found twelve faults, which are corrected.

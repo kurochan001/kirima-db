@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-db Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">One run, one folder</title>
-  <desc id="desc">Left: what a run leaves. Tools write the waveform, the result, the coverage, the design and the printed text today, and the command make puts them into a database. Attempts of assertions, forces and transactions do not fit in these files; a recorder takes them through VPI and UVM. Middle: the run database, a folder whose name ends in .ksdb. It holds a manifest, the files as they were written, logs of events, and links. Right: questions that it can answer, such as which force was held when an assertion failed. The recorder is planned. So is taking the reports of formal verification.</desc>
+  <desc id="desc">Left: what a run leaves. Tools write the waveform, the result, the coverage, the design and the printed text today, and the command make puts them into a database. Attempts of assertions, forces and transactions do not fit in these files; a recorder takes them through VPI and UVM. Middle: the run database, a folder whose name ends in .ksdb. It holds a manifest, the files as they were written, logs of events, and links. Right: questions that it can answer, such as which force was held when an assertion failed. The trial records attempts and statement forces. The formal command imports formal results.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
     .heading { font-size: 21px; font-weight: 650; }
@@ -66,6 +66,6 @@
   <rect x="262" y="199" width="62" height="20" rx="10" fill="#137269"/>
   <text x="293" y="213.5" class="tag mono" text-anchor="middle">make</text>
   <rect x="262" y="301" width="62" height="20" rx="10" fill="#b7791f"/>
-  <text x="293" y="315.5" class="tag" text-anchor="middle">planned</text>
-  <text x="24" y="418" class="label" text-anchor="start">Dashed: no program does this yet. Reports of formal verification are not taken by make yet either.</text>
+  <text x="293" y="315.5" class="tag" text-anchor="middle">trial</text>
+  <text x="24" y="418" class="label" text-anchor="start">The trial records assertion attempts and statement forces. Use formal for formal reports.</text>
 </svg>

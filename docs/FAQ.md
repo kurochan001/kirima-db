@@ -125,7 +125,7 @@ They stand in the order in which they were written. An attempt is written when i
 
 ### How do events get into a database?
 
-For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The messages of `scoreboard` come from a report catcher of UVM in the testbench. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). The recorder is not in this repository. `kirima-db make` finds messages in the text that a run printed, without a recorder. Attempts, forces and transactions need one, and it comes later.
+For the samples, a trial recorder took them from kirimasim 0.7.3: attempts and forces through VPI, and transactions through the interface that UVM has for recording them. The messages of `scoreboard` come from a report catcher of UVM in the testbench. The kernel of the simulator was not changed. The one exception is the sample `antecedent`, which needs [an extension](#how-can-i-record-when-an-antecedent-matched). That earlier recorder is not in this repository. `kirima-db make` finds messages in the text that a run printed, without a recorder. A [new trial recorder](USER_MANUAL.md#use-the-trial-recorder) takes attempts and statement forces. It does not record transactions.
 
 ### Why is an error of UVM not in the result?
 

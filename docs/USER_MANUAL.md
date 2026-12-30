@@ -95,6 +95,7 @@ A run counts as failed when its exit code is not 0, when its result has a `first
 | `--design <file>` | What `kirimasim inspect --format=json` printed |
 | `--root <folder>` | Where the names of source files begin in the database. The working directory, if left out |
 | `--keep auto\|summary\|failure\|all` | What to keep ([section 12](spec/FORMAT.md#12-what-is-kept) of the format). `auto` takes `failure` for a run that failed, and else `summary` |
+| `--events <file>` | Output of the [trial recorder](#use-the-trial-recorder). Requires `--result` |
 | `--failed` | The run failed, whatever its files say |
 | `--one-file` | Write the [one-file form](#hand-over-one-file) |
 
@@ -128,9 +129,28 @@ It does not find:
 
 - a message of UVM that stands behind other text on its line, which the design printed with `$write`. The numbers then differ
 - what the simulator prints without a scope and a time, such as its warnings about the sources and its timing violations. They are in the printed text
-- attempts of assertions, forces and transactions. They need a recorder, which comes later
+- attempts of assertions, forces and transactions. A recorder can supply the first two
 
-This was tried with kirimasim 0.7.4 and UVM 2020.3.1. Other versions are not confirmed: compare the messages with the printed text once.
+This was tried with kirimasim 0.7.4 and UVM 2020.3.1 and in [two more configurations](notes/m1-integration-2026-12-30.md). Other versions are not confirmed: compare the messages with the printed text once.
+
+### Use the trial recorder
+
+The [trial](notes/m2a-proposal.md) ran with kirimasim 0.7.5 (`b6266ce0e`). Set `KIRIMASIM_INCLUDE` to the directory with `sv_vpi_user.h` and `vpi_user.h` of that version. Use fresh output names in the repository root. On macOS add `-undefined dynamic_lookup` to the compiler arguments. The simulator loads the library.
+
+```sh
+c++ -std=c++20 -O2 -shared -fPIC -I"$KIRIMASIM_INCLUDE" tools/recorder/events.cpp -o events.so
+run_id=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+KIRIMA_DB_EVENTS=events.txt kirimasim --vpi=./events.so --result=result.json --wave=run.vcd --wave-digest=sha256 tools/recorder/example.sv "+KSDB_RUN=$run_id" > run.log 2>&1
+kirima-db make recorded.ksdb --result result.json --log run.log --events events.txt
+kirima-db brief recorded.ksdb
+kirima-db records recorded.ksdb --stream attempts
+```
+
+The example fails an assertion on purpose. `brief` shows a failure from tick 5 to 15 and a force from 7 to 17. It omits the successful attempt. Use `records` to see that one from 15 to 25 too. The attempt that started at 25 was pending at the end. An overlap alone cannot establish the cause.
+
+Choose a new ID each time. Import checks it against the arguments in the result and compares the time precision and end tick. The ID helps detect mix-ups. The recorder never overwrites a file. A cut recording, unmatched callbacks or overlapping forces on one signal stop the import. A `summary` keeps counts by outcome and omits force intervals.
+
+The trial handles concurrent assertions with simple hierarchical names and statement forces and releases of whole signals. Coverage is `some`. It does not support bit selections, killed attempts, forces through UVM or transactions. The forced value is the one at the callback. Read the waveform for changes during the run.
 
 ### Time and memory
 

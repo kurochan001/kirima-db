@@ -217,7 +217,7 @@ Whether a run passed is not decided here. [kirimasim-regress](https://github.com
 
 | Missing | Until then |
 | --- | --- |
-| A recorder of attempts, forces and transactions | The waveform, and the messages that `kirima-db make` finds in the printed text |
+| Full recording of attempts, forces and transactions | The [trial recorder](USER_MANUAL.md#use-the-trial-recorder) covers some attempts and forces. Check the waveform and printed text too |
 | How much a check compared, in a form that a program reads | A message at the end of the run, as in the sample. The [note](notes/review-2026-12-26.md#what-was-put-off) has a proposal for a kind of its own |
 | Values on an axis that is not in ticks, such as those of a trace of formal verification, and of single bits of a signal | A waveform viewer |
 | Several runs together: other seeds, and the last run that passed. `kirima-db regress` makes a database of each, and compares none | `triage`, `diff`, `wave-diff` and `bisect` of kirimasim-regress |

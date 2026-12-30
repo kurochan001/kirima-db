@@ -2,7 +2,7 @@
   <!-- Copyright (c) 2026 The kirima-db Authors -->
   <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
   <title id="title">1 回の実行を 1 つのフォルダーに</title>
-  <desc id="desc">左は、実行が残すもの。波形、結果、カバレッジ、設計情報、印字された文は、今もツールが書いていて、コマンド make がデータベースに入れる。アサーションの試行、force、トランザクションはこれらのファイルに入らず、記録器が VPI と UVM から採る。中央は実行データベースで、名前が .ksdb で終わるフォルダー。台帳、書かれたままのファイル、事象のログ、リンクを持つ。右は、答えられる問い。たとえば、アサーションが失敗したときにどの force が効いていたか。記録器は計画中。形式検証の報告を入れることも計画中。</desc>
+  <desc id="desc">左は、実行が残すもの。波形、結果、カバレッジ、設計情報、印字された文は、今もツールが書いていて、コマンド make がデータベースに入れる。アサーションの試行、force、トランザクションはこれらのファイルに入らず、記録器が VPI と UVM から採る。中央は実行データベースで、名前が .ksdb で終わるフォルダー。台帳、書かれたままのファイル、事象のログ、リンクを持つ。右は、答えられる問い。たとえば、アサーションが失敗したときにどの force が効いていたか。試作の記録器は試行と文による force を採る。形式検証の報告は formal で入れる。</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans", "Noto Sans CJK JP", sans-serif; fill: #1e293b; font-variant-ligatures: none; }
     .heading { font-size: 21px; font-weight: 650; }
@@ -66,6 +66,6 @@
   <rect x="262" y="199" width="62" height="20" rx="10" fill="#137269"/>
   <text x="293" y="213.5" class="tag mono" text-anchor="middle">make</text>
   <rect x="262" y="301" width="62" height="20" rx="10" fill="#b7791f"/>
-  <text x="293" y="315.5" class="tag" text-anchor="middle">計画中</text>
-  <text x="24" y="418" class="label" text-anchor="start">破線は、行うプログラムがまだないところ。形式検証の報告も、まだ make では入れられない</text>
+  <text x="293" y="315.5" class="tag" text-anchor="middle">試作</text>
+  <text x="24" y="418" class="label" text-anchor="start">試作の記録器はアサーションの試行と文による force に対応。形式検証の報告は formal で入れる</text>
 </svg>

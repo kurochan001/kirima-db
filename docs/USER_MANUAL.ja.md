@@ -95,6 +95,7 @@ sources 2 files…
 | `--design <file>` | `kirimasim inspect --format=json` が出力したもの |
 | `--root <folder>` | データベースの中で、ソースファイルの名前の起点になるフォルダー。なければ作業フォルダー |
 | `--keep auto\|summary\|failure\|all` | 何を残すか（形式の [12 節](spec/FORMAT.ja.md#12-何を残すか)）。`auto` は、失敗した実行なら `failure`、そうでなければ `summary` にする |
+| `--events <file>` | [試作記録器](#試作記録器を使う)の出力。`--result` が必要 |
 | `--failed` | ファイルから分からなくても、実行は失敗したものとする |
 | `--one-file` | [1 つのファイル](#1-つのファイルにして渡す)として書く |
 
@@ -128,9 +129,28 @@ UVM は、時刻を `$timeformat` のとおりに印字し、単位を付けな�
 
 - 設計が `$write` で印字した文と同じ行に、続けて印字された UVM のメッセージ。数が合わなくなる
 - シミュレータが、スコープと時刻を付けずに印字するもの。ソースについての警告や、タイミング違反など。印字された文には残っている
-- アサーションの試行、force、トランザクション。記録器が要り、これは後で作る
+- アサーションの試行、force、トランザクション。前の 2 つは記録器で補える
 
-kirimasim 0.7.4 と UVM 2020.3.1 で確かめました。ほかの版では未確認なので、一度、メッセージを印字された文と見比べてください。
+kirimasim 0.7.4 と UVM 2020.3.1、さらに [2 つの構成](notes/m1-integration-2026-12-30.ja.md)で確かめました。ほかの版では未確認なので、一度、メッセージを印字された文と見比べてください。
+
+### 試作記録器を使う
+
+[試作版](notes/m2a-proposal.ja.md)は kirimasim 0.7.5（`b6266ce0e`）で試しました。`KIRIMASIM_INCLUDE` に同じ版の `sv_vpi_user.h` と `vpi_user.h` があるディレクトリを指定します。新しい出力名を使い、リポジトリのルートで実行します。macOS ではコンパイラの引数に `-undefined dynamic_lookup` を加えます。ライブラリを読み込むのはシミュレータです。
+
+```sh
+c++ -std=c++20 -O2 -shared -fPIC -I"$KIRIMASIM_INCLUDE" tools/recorder/events.cpp -o events.so
+run_id=$(python3 -c 'import secrets; print(secrets.token_hex(16))')
+KIRIMA_DB_EVENTS=events.txt kirimasim --vpi=./events.so --result=result.json --wave=run.vcd --wave-digest=sha256 tools/recorder/example.sv "+KSDB_RUN=$run_id" > run.log 2>&1
+kirima-db make recorded.ksdb --result result.json --log run.log --events events.txt
+kirima-db brief recorded.ksdb
+kirima-db records recorded.ksdb --stream attempts
+```
+
+例ではアサーションが意図的に失敗します。`brief` は時刻 5 から 15 の失敗と 7 から 17 の強制を示します。成功した試行は省略されるので、時刻 15 から 25 の成功も見るには `records` を使います。時刻 25 からの試行は終了時に継続中です。時間の重なりだけでは原因を確定できません。
+
+毎回新しい ID を使います。取り込み時に結果の引数と ID、時間精度、終了時刻を照合します。ID は取り違えの検出用です。既存の記録ファイルには書きません。途中で切れた記録、対応の付かない通知、同一信号への重複した強制は取り込みを止めます。`summary` では結果ごとの試行数を残し、強制の区間を省きます。
+
+対象は単純な階層名を持つ並行アサーションと、文による信号全体の強制と解除です。記録の範囲は `some` とします。ビット選択、制御による打ち切り、UVM 経由の強制、トランザクションには未対応です。強制値は通知時の値です。実行中の値の変化は波形を見てください。
 
 ### 時間とメモリー
 
