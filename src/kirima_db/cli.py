@@ -25,7 +25,7 @@ import platform
 import sys
 from importlib import metadata
 
-from kirima_db import __version__, formal, make, reader, regress, sources, triage
+from kirima_db import __version__, formal, make, reader, regress, sources, triage, unr
 from kirima_db.events import Database, Line, Section, as_json, as_text
 from kirima_db.reports import Checker
 
@@ -88,7 +88,9 @@ def arguments():
     making.add_argument("--failed", action="store_true", help="the run failed, whatever its files say")
     making.add_argument("--one-file", action="store_true", help="write the database as one file")
     proof = commands.choices["formal"]
-    proof.add_argument("--report", required=True, metavar="<file>", help="a formal report")
+    source = proof.add_mutually_exclusive_group(required=True)
+    source.add_argument("--report", metavar="<file>", help="a formal report")
+    source.add_argument("--unr", metavar="<folder>", help="a complete analysis of kirimasim-unr")
     proof.add_argument("--root", metavar="<folder>", help="where the names of traces begin, by default beside the report")
     proof.add_argument("--trace", nargs=2, action="append", default=[], metavar=("CHECK", "FILE"), help="a separate witness under the root")
     proof.add_argument("--map", nargs=4, action="append", default=[], metavar=("CHECK", "SCALE", "OFFSET", "POINT"), help="ticks per sample, offset and sampled or end")
@@ -121,7 +123,7 @@ def made(given):
     if given.command == "regress":
         maker = regress.Regression(given.regression, given.out, given.log, given.sources, given.root, given.keep)
     elif given.command == "formal":
-        maker = formal.Formal(given)
+        maker = unr.Analysis(given) if given.unr else formal.Formal(given)
     else:
         origin = make.Origin(failed=True, why="the caller says that the run failed") if given.failed else None
         maker = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.one_file, origin)
@@ -174,6 +176,8 @@ def main():
         parser.error("the name of a database ends in .ksdb")
     if given.command == "make" and not (given.result or given.log):
         parser.error("a database is made from a result, a log or both")
+    if given.command == "formal" and given.unr is not None and (not given.unr or given.root is not None or given.trace or given.map):
+        parser.error("--unr needs a folder and takes its traces and timing from that analysis")
     if given.command == "regress" and given.log is not None and (not given.log or os.path.isabs(given.log) or {"", ".", ".."} & set(given.log.split("/"))):
         parser.error("--log names a file in the folder of an attempt, such as out/run.log")
     code, text = {"sources": taken, "make": made, "regress": made, "formal": made, "read": read}.get(given.command, look)(given)

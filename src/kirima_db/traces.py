@@ -78,5 +78,5 @@ def waveform(db, part, target, timing, replay=False):
 
 
 def link(part, key, index, replay, supplied):
-    return {"data": {"from": {"part": part}, "to": {"part": "formal", "pointer": f"/{key}/{index}"},
+    return {"data": {"from": {"part": part}, "to": {"part": "unr" if key == "results" else "formal", "pointer": f"/{key}/{index}"},
                      "relation": "replay_of" if replay else "made_from", "certainty": "candidate" if supplied else "observed", "by": "kirima-db"}}

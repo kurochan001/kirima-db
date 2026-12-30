@@ -1,6 +1,7 @@
 # Copyright (c) 2026 The kirima-db Authors
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 """An independent formal run, and the checks it leaves in a database."""
+import hashlib
 import json
 import shutil
 import sys
@@ -137,6 +138,64 @@ class Formal(unittest.TestCase):
             self.make("--map", *fields, code=2)
         path.write_bytes(b"")
         self.make(code=2)
+
+    def analysis(self):
+        self.unr = self.root / "unr"
+        wave = "evidence/a/replay/replay-2/wave.vcd"
+        decisions = {"schema": "kirimasim-unr.report/1", "mode": "analyze", "selected": 2, "results": [
+            {"id": "hit", "verdict": "REACHABLE", "reason": "WITNESS_REPLAYED",
+             "backends": {"native": {"sample": 1, "check": "evidence/a/", "witness": "REPLAYED"}}},
+            {"id": "miss", "verdict": "UNREACHABLE", "reason": "CERTIFICATE_CHECKED", "candidate": False}]}
+        self.data["checks"] = [dict(name="hit", kind="cover", mode="cover", status="reached", trace="run/unr/" + wave, depth=2, engine="native"),
+                               dict(name="miss", kind="cover", mode="cover", status="unreached", depth=2)]
+        outputs = []
+        for name, raw in (("report.json", json.dumps(decisions).encode()), ("formal.json", json.dumps(self.data).encode()),
+                          (wave, VCD.replace(b"module dut", b"module kirimasim_unr_replay")), ("evidence/b/certs/p.cert.aig", b"proof"),
+                          ("evidence/b/dut.sv", b"private"), ("evidence/b/prove.tcl", b"never run")):
+            path = self.unr / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            outputs.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest()})
+        return {"schema": "kirimasim-unr.manifest/1", "command": "analyze", "complete": True, "outputs": outputs}
+
+    def import_unr(self, manifest, code):
+        (self.unr / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        status, out, err = run("formal", self.db, "--unr", self.unr)
+        self.assertEqual(status, code, err)
+        self.assertNotIn("Traceback", err)
+        if code:
+            self.assertFalse(self.db.exists())
+        else:
+            self.both()
+        return err
+
+    def test_analysis(self):
+        self.import_unr(self.analysis(), 0)
+        out = run("brief", self.db)[1]
+        self.assertIn('status="unreached" depth=2', out)
+        self.assertIn('verdict="UNREACHABLE" reason="CERTIFICATE_CHECKED" candidate=false', out)
+        self.assertIn("scale=10 offset=5 point=sampled", out)
+        self.assertEqual((self.db / "attachments/unr/evidence/b/certs/p.cert.aig").read_bytes(), b"proof")
+        self.assertFalse(list(self.db.rglob("*.sv")) + list(self.db.rglob("*.tcl")))
+        self.assertIn('"/results/0"', run("records", self.db)[1])
+
+    def test_incomplete_or_changed_analysis(self):
+        manifest = self.analysis()
+        self.import_unr(dict(manifest, complete=False), 2)
+        outputs = manifest["outputs"]
+        self.import_unr(dict(manifest, outputs=outputs + outputs), 2)
+        self.import_unr(dict(manifest, outputs=[row for row in outputs if not row["path"].endswith(".vcd")]), 2)
+        self.import_unr(dict(manifest, outputs=[*outputs, {"path": "../other", "sha256": "0" * 64}]), 2)
+        (self.unr / "evidence/b/certs/p.cert.aig").write_bytes(b"other")
+        self.assertIn("digest mismatch", self.import_unr(manifest, 2))
+        self.assertEqual(list(self.root.iterdir()), [self.unr])
+
+    def test_analysis_without_export(self):
+        manifest = self.analysis()
+        manifest["outputs"] = [entry for entry in manifest["outputs"] if entry["path"] != "formal.json"]
+        self.import_unr(manifest, 0)
+        self.assertIn('verdict="REACHABLE"', run("brief", self.db)[1])
+        self.assertFalse(list(self.db.rglob("formal.json")))
 
     def test_bad(self):
         for change in (dict(name="bad name"), dict(status=[]), dict(seconds=-1), dict(depth=True), dict(engine="\n"), dict(replay=[""]), dict(other=True)):

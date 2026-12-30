@@ -96,17 +96,33 @@ def checks(report):
     return common(report)
 
 
+def results(report):
+    require(isinstance(report, dict) and report.get("schema") == "kirimasim-unr.report/1" and report.get("mode") == "analyze", "expected a UNR analysis")
+    rows = report.get("results")
+    require(isinstance(rows, list) and is_int(report.get("selected")) and report["selected"] == len(rows), "invalid UNR result count")
+    seen = set()
+    for row in rows:
+        require(isinstance(row, dict) and all(printable(row.get(key)) and row[key] for key in ("id", "verdict", "reason")), "invalid UNR result")
+        require(row["id"] not in seen, "duplicate UNR target")
+        seen.add(row["id"])
+        require("candidate" not in row or isinstance(row["candidate"], bool), "invalid review candidate")
+    return rows
+
+
 def summary(part, report):
     """A short, citable view. Do not show command lines or assume that every formal part is a report we know."""
-    key, rows = checks(report)
+    if isinstance(report, dict) and report.get("schema") == "kirimasim-unr.report/1":
+        key, rows = "results", results(report)
+    else:
+        key, rows = checks(report)
     lines = []
     for i, row in enumerate(rows):
         pointer = f"/{key}/{i}"
-        shown = {k: row[k] for k in ("name", "id", "kind", "mode", "status", "depth", "engine", "sample") if row.get(k) is not None}
+        shown = {k: row[k] for k in ("name", "id", "kind", "mode", "status", "depth", "engine", "sample", "verdict", "reason", "candidate") if row.get(k) is not None}
         if key == "properties":
             shown.update(depth=report["depth"], backend=report["backend"])
         text = " ".join(f"{k}={text_of(v)}" for k, v in shown.items())
-        if row["status"] in ("unreached", "bounded") and "depth" not in shown:
+        if row.get("status") in ("unreached", "bounded") and "depth" not in shown:
             text += " (depth unknown)"
         lines.append(Line(cut(plain(f"{part} {pointer} {text}")), "formal", part=part, pointer=pointer, value=shown))
     return lines or [Line(f"{part} has no checks")]
