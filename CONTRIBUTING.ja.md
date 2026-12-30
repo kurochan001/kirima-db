@@ -67,3 +67,9 @@ issue には、IEEE 1800 や IEEE 1800.2 の本文、図、コード例、他人
 - 最初に一度だけ準備する：`python3 -m venv .venv` の後に `.venv/bin/python -m pip install -e . -r requirements-dev.txt`。試験には g++、clang++、zlib も要る。Ubuntu では `sudo apt install g++ clang zlib1g-dev` で入る。
 - push の前に毎回 fetch し、`main` に新しいコミットがないかを見る。
 - 続けて `.venv/bin/python tools/local_ci.py` を実行する。CI の検査を実行して要約を出す。通ったときだけ push する。一般のユーザーで実行する。root はどのファイルも開けるので、試験が 1 つ飛ばされる。
+
+## AI の利用と検証資料
+
+AI が作成を支援した変更には [AI 開発方針](AI_POLICY.ja.md)に従って `Assisted-by: <ツール>:<モデルと版>` を付けます。AI を共同著者にせず、既存の期待値の変更は実装と分けてください。
+
+商用シミュレータや比較・検証用の商用プログラムは実行・比較・リバースエンジニアリング・内部調査をせず、他者にも依頼しません。出力や診断は、第三者の結果、匿名化した要約、添付やリンクを含め、利用も投稿もしません。 規格の節番号と自作の最小例を示してください。

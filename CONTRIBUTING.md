@@ -67,3 +67,9 @@ The maintainer decides on the format, the report of triage, the licence, these r
 - Set up once: `python3 -m venv .venv`, then `.venv/bin/python -m pip install -e . -r requirements-dev.txt`. The tests also need g++, clang++ and zlib. On Ubuntu they come with `sudo apt install g++ clang zlib1g-dev`.
 - Before each push, fetch, and look whether `main` has new commits.
 - Then run `.venv/bin/python tools/local_ci.py`. It runs the checks of CI and prints a summary. Push only when it passes. Run it as an ordinary user: one test is skipped for root, who may open every file.
+
+## AI assistance and verification evidence
+
+Follow the [AI policy](AI_POLICY.md). Record AI assistance with `Assisted-by: <tool>:<model and version>`. Do not credit AI as a co-author. Separate changes to existing test expectations from implementation.
+
+Do not run, compare, reverse engineer or inspect commercial simulators or other commercial programs for comparison or verification, or ask others to do so. Do not use or post their output or diagnostics, including third-party results, anonymized summaries, attachments or links. Cite the relevant clause and provide your own minimal example.
