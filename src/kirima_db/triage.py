@@ -5,6 +5,7 @@ import contextlib
 import os
 from array import array
 
+from kirima_db import formal
 from kirima_db.events import COUNTS, First, Last, Line, Section, bare, cut, many, names_of, plain, whole
 from kirima_db.reader import KINDS, Fault, parse, text_of, time_key
 from kirima_db.reports import FOLDER, Checker, Report, beside, put, states
@@ -89,6 +90,13 @@ class Brief:
                     axis = next(a["id"] for a in db.m["axes"] if a["kind"] == "ticks" and a["precision"] == time["precision"])
                     steps = time_key("ticks", time["steps"])
                     anchor = anchor or steps is not None and (axis, steps, steps, f"{id} {place}", None)
+        for part in db.parts.values():
+            name = part["id"]
+            if part["role"] == "formal" and name in db.sound:
+                try:
+                    section += self.few(formal.summary(name, db.at(name, "")), "formal checks")
+                except (LookupError, ValueError):
+                    self.silent.append(f"Could not interpret the formal report {name}. Read the file")
         if not section:
             section.append(Line("nothing is known of it: there is no result that this program can read"))
         return anchor

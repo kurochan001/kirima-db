@@ -5,6 +5,7 @@
   kirima-db sources <path> ... > sources.json        the digests of the sources, taken before a run
   kirima-db make    <name>.ksdb --result <file> ...  a database from the files that a run of kirimasim left
   kirima-db regress <folder> --out <folder> ...      a database for each attempt of a regression of kirimasim-regress
+  kirima-db formal  <name>.ksdb --report <file>      a database of formal checks
   kirima-db read    <name>.ksdb                      what a reader says of a database (docs/spec/FORMAT.md)
   kirima-db brief   <name>.ksdb                      where to begin after a failure, in a few lines
   kirima-db records <name>.ksdb [<record> ...]       the events of a time, an object or a stream
@@ -24,13 +25,14 @@ import platform
 import sys
 from importlib import metadata
 
-from kirima_db import __version__, make, reader, regress, sources, triage
+from kirima_db import __version__, formal, make, reader, regress, sources, triage
 from kirima_db.events import Database, Line, Section, as_json, as_text
 from kirima_db.reports import Checker
 
 TRIAGE = {"brief": "where to begin", "records": "the events that fit", "signal": "the values of signals", "compare": "a second run beside the first",
           "check": "whether reports hold", "add": "put a report beside"}
-COMMANDS = {"sources": "the digests of the sources", "make": "a database from the files of a run", "regress": "the databases of a regression", "read": "what a reader says", **TRIAGE}
+COMMANDS = {"sources": "the digests of the sources", "make": "a database from the files of a run", "regress": "the databases of a regression",
+            "formal": "a database of formal checks", "read": "what a reader says", **TRIAGE}
 LIMITS = {"brief": 10, "records": 50, "signal": 50, "compare": 10}
 
 
@@ -85,6 +87,9 @@ def arguments():
     making.add_argument("--design", metavar="<file>", help="what kirimasim inspect --format=json printed")
     making.add_argument("--failed", action="store_true", help="the run failed, whatever its files say")
     making.add_argument("--one-file", action="store_true", help="write the database as one file")
+    proof = commands.choices["formal"]
+    proof.add_argument("--report", required=True, metavar="<file>", help="a formal report")
+    proof.add_argument("--one-file", action="store_true", help="write the database as one file")
     records, signal, compare, check, add = (commands.choices[name] for name in ("records", "signal", "compare", "check", "add"))
     records.add_argument("names", nargs="*", metavar="<record>", help="such as attempts#0; it is printed whole")
     records.add_argument("--stream", metavar="<id>")
@@ -112,6 +117,8 @@ def taken(given):
 def made(given):
     if given.command == "regress":
         maker = regress.Regression(given.regression, given.out, given.log, given.sources, given.root, given.keep)
+    elif given.command == "formal":
+        maker = formal.Formal(given)
     else:
         origin = make.Origin(failed=True, why="the caller says that the run failed") if given.failed else None
         maker = make.Maker(given.database, given.result, given.log, given.sources, given.design, given.root, given.keep, given.one_file, origin)
@@ -160,13 +167,13 @@ def main():
         parser.error("--limit is 1 or more")
     if given.command == "add" and os.path.isfile(given.database):
         parser.error("a database in one file does not take a report. Unpack it first")
-    if given.command == "make" and not given.database.endswith(".ksdb"):
+    if given.command in ("make", "formal") and not given.database.endswith(".ksdb"):
         parser.error("the name of a database ends in .ksdb")
     if given.command == "make" and not (given.result or given.log):
         parser.error("a database is made from a result, a log or both")
     if given.command == "regress" and given.log is not None and (not given.log or os.path.isabs(given.log) or {"", ".", ".."} & set(given.log.split("/"))):
         parser.error("--log names a file in the folder of an attempt, such as out/run.log")
-    code, text = {"sources": taken, "make": made, "regress": made, "read": read}.get(given.command, look)(given)
+    code, text = {"sources": taken, "make": made, "regress": made, "formal": made, "read": read}.get(given.command, look)(given)
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     try:
         print(text, end="\n" if text else "", flush=True)
