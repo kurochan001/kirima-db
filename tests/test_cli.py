@@ -45,7 +45,7 @@ class Command(unittest.TestCase):
         with open(os.path.join(HERE, "pyproject.toml"), "rb") as file:
             project = tomllib.load(file)["project"]
         self.assertEqual((project["scripts"], project["dependencies"]), ({"kirima-db": "kirima_db.cli:main"}, []))
-        self.assertEqual((project["requires-python"], project["license"]), (">=3.11", "Apache-2.0 WITH LLVM-exception"))
+        self.assertEqual((project["requires-python"], project["license"]), (">=3.12", "Apache-2.0 WITH LLVM-exception"))
 
     def test_the_commands_in_the_documents(self):
         """The guide has a row for each command of triage, and no document names a command that is not there."""
