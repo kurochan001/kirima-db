@@ -1,6 +1,6 @@
 # Reporting a security vulnerability in kirima-db
 
-[日本語](SECURITY.ja.md) · [README](README.md)
+[README](README.md) · [日本語](SECURITY.ja.md)
 
 ## How to report privately
 

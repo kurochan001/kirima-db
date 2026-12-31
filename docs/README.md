@@ -1,6 +1,6 @@
 # Guide to the documents
 
-[日本語](README.ja.md) · [README of the project](../README.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+[README of the project](../README.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds. · [日本語](README.ja.md)
 
 Choose by what you want to know. Where a document and the [format](spec/FORMAT.md) differ, the format holds.
 

@@ -1,6 +1,6 @@
 # FAQ
 
-[日本語](FAQ.ja.md) · [README](../README.md) · [User manual](USER_MANUAL.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds.
+[README](../README.md) · [User manual](USER_MANUAL.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds. · [日本語](FAQ.ja.md)
 
 Written on 2026-12-25 for version 1 of the format, which is approved and not frozen, and added to on 2026-12-26. The rules are in the [format](spec/FORMAT.md); where an answer here differs from it, the format holds. Words are explained in the [glossary](GLOSSARY.md).
 
