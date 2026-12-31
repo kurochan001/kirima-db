@@ -25,7 +25,7 @@ Base implementation and verification on published standards and specifications, 
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
 [![Import for M1a, M1b and M1c](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.md#import-formal-results)
-[![Python 3.11 or later](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#try-it)
+[![Python 3.12 or later](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#try-it)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
 [![Tested on Linux and macOS](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#status)
 [![Licence: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
@@ -53,7 +53,7 @@ The [review of 2026-12-25](docs/notes/review-2026-12-25.md) lists what was found
 
 ## Try it
 
-With Python 3.11 or later, in the root of a clone of this repository:
+With Python 3.12 or later, in the root of a clone of this repository:
 
 ```sh
 python3 -m venv .venv

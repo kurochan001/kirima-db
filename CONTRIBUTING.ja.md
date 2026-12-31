@@ -42,7 +42,7 @@ issue には、IEEE 1800 や IEEE 1800.2 の本文、図、コード例、他人
 
 ## コード
 
-- Python 3.11 以降と、その標準ライブラリを使う。なくても動く依存は、信号の値を読む pywellen の 1 つだけで、ほかのコマンドはそれがなくても動く。開発のためのツールは `requirements-dev.txt` にある。新しい依存は保守者の承認を待つ。
+- Python 3.12 以降と、その標準ライブラリを使う。なくても動く依存は、信号の値を読む pywellen の 1 つだけで、ほかのコマンドはそれがなくても動く。開発のためのツールは `requirements-dev.txt` にある。新しい依存は保守者の承認を待つ。
 - もう 1 つの読み手は C++20 で書き、zlib を使う。
 - Python と C++ のファイルは、ライセンスの 2 行（`Copyright (c) 2026 The kirima-db Authors` と `SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`）で始める。
 - `kirima-db` は、データベースの中にあるものも、実行が残したものも動かさない。読んだファイルを変えず、何にも上書きしない。

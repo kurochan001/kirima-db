@@ -10,11 +10,11 @@ How to make run databases from a run or from a regression, how to read one, how 
 
 | To do this | You need |
 | --- | --- |
-| Make a database of a run with `kirima-db make` | Python 3.11 or later, and a run of [kirimasim](https://github.com/kurochan001/kirimasim) |
-| Make the databases of a regression with `kirima-db regress` | Python 3.11 or later, and a regression of [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) that ran kirimasim |
-| Read a database with `kirima-db read` | Python 3.11 or later, nothing else |
+| Make a database of a run with `kirima-db make` | Python 3.12 or later, and a run of [kirimasim](https://github.com/kurochan001/kirimasim) |
+| Make the databases of a regression with `kirima-db regress` | Python 3.12 or later, and a regression of [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) that ran kirimasim |
+| Read a database with `kirima-db read` | Python 3.12 or later, nothing else |
 | Read one with `tools/reader_cpp/ksdb_dump.cpp` | A C++20 compiler and zlib |
-| Triage a failure with the other commands of `kirima-db` | Python 3.11 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
+| Triage a failure with the other commands of `kirima-db` | Python 3.12 or later. For the values of signals also [pywellen](https://pypi.org/project/pywellen/) |
 | Run the tests | A C++20 compiler and zlib, beside Python |
 | Look at a waveform | A viewer of your own, such as Surfer or GTKWave. This repository has none, but `kirima-db signal` prints what a signal did |
 

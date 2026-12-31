@@ -42,7 +42,7 @@ The maintainer decides on the format, the report of triage, the licence, these r
 
 ## Code
 
-- Python 3.11 or later, and its standard library. pywellen is the one optional dependency, for the values of signals, and every other command works without it. The tools of development are in `requirements-dev.txt`. A new dependency waits for the maintainer.
+- Python 3.12 or later, and its standard library. pywellen is the one optional dependency, for the values of signals, and every other command works without it. The tools of development are in `requirements-dev.txt`. A new dependency waits for the maintainer.
 - The second reader is C++20 and needs zlib.
 - Each Python and C++ file starts with the two lines of the licence (`Copyright (c) 2026 The kirima-db Authors` and `SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception`).
 - `kirima-db` runs nothing that lies in a database or that a run left. It changes none of the files that it reads, and writes over nothing.

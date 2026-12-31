@@ -9,7 +9,7 @@ description = "Reads the run databases of the kirimasim series, and helps to fin
 readme = "README.md"
 license = "Apache-2.0 WITH LLVM-exception"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = []
 
 [project.scripts]
@@ -19,7 +19,7 @@ kirima-db = "kirima_db.cli:main"
 version = { attr = "kirima_db.__version__" }
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 
 [tool.ruff.lint]
 # The rules that find errors, not matters of style. ruff's own default is wider;

@@ -25,7 +25,7 @@
 [![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
 [![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
 [![M1a、M1b、M1c の取り込みに対応](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.ja.md#形式検証の結果を取り込む)
-[![Python 3.11 以降](https://img.shields.io/badge/Python-3.11%2B-326487?logo=python&logoColor=white)](#試してみる)
+[![Python 3.12 以降](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#試してみる)
 [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.ja.md#データベースを読む)
 [![Linux と macOS で試験済み](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#状態)
 [![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
@@ -53,7 +53,7 @@ kirima-db は、実行データベースの形式を定めます。実行デー�
 
 ## 試してみる
 
-Python 3.11 以降で動きます。このリポジトリーを clone して、そのルートで次のようにします。
+Python 3.12 以降で動きます。このリポジトリーを clone して、そのルートで次のようにします。
 
 ```sh
 python3 -m venv .venv

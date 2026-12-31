@@ -10,11 +10,11 @@
 
 | すること | 要るもの |
 | --- | --- |
-| `kirima-db make` で実行からデータベースを作る | Python 3.11 以降と、[kirimasim](https://github.com/kurochan001/kirimasim) の実行 |
-| `kirima-db regress` で回帰からデータベースを作る | Python 3.11 以降と、kirimasim を動かした [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) の回帰 |
-| `kirima-db read` でデータベースを読む | Python 3.11 以降。ほかには何も要らない |
+| `kirima-db make` で実行からデータベースを作る | Python 3.12 以降と、[kirimasim](https://github.com/kurochan001/kirimasim) の実行 |
+| `kirima-db regress` で回帰からデータベースを作る | Python 3.12 以降と、kirimasim を動かした [kirimasim-regress](https://github.com/kurochan001/kirimasim-regress) の回帰 |
+| `kirima-db read` でデータベースを読む | Python 3.12 以降。ほかには何も要らない |
 | `tools/reader_cpp/ksdb_dump.cpp` で読む | C++20 のコンパイラと zlib |
-| `kirima-db` のほかのコマンドで失敗をトリアージする | Python 3.11 以降。信号の値を見るには [pywellen](https://pypi.org/project/pywellen/) も要る |
+| `kirima-db` のほかのコマンドで失敗をトリアージする | Python 3.12 以降。信号の値を見るには [pywellen](https://pypi.org/project/pywellen/) も要る |
 | 試験を動かす | Python のほかに、C++20 のコンパイラと zlib |
 | 波形を見る | Surfer や GTKWave など、手元のビューア。このリポジトリーにはないが、信号の動きは `kirima-db signal` で表示できる |
 
