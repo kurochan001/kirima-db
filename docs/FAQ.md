@@ -2,6 +2,8 @@
 
 [README](../README.md) · [User manual](USER_MANUAL.md) · [Format](spec/FORMAT.md) · [Samples](../samples/README.md) · [Glossary](GLOSSARY.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds. · [日本語](FAQ.ja.md)
 
+Before using a result as evidence, check the conditions in [open-source tools and approved uses](OPEN_SOURCE_TOOLS.md).
+
 Written on 2026-12-25 for version 1 of the format, which is approved and not frozen, and added to on 2026-12-26. The rules are in the [format](spec/FORMAT.md); where an answer here differs from it, the format holds. Words are explained in the [glossary](GLOSSARY.md).
 
 [Short answers](#short-answers) · [About the project](#about-the-project) · [The format](#the-format) · [Times and values](#times-and-values) · [Recording](#recording) · [Reading](#reading) · [Triage with an AI](#triage-with-an-ai) · [Size and cost](#size-and-cost) · [Handing over, and safety](#handing-over-and-safety) · [Working on it](#working-on-it)

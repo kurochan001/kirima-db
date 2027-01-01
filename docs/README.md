@@ -2,6 +2,8 @@
 
 [README of the project](../README.md) · This English text is the main version; the Japanese version follows it, and where they differ, this text holds. · [日本語](README.ja.md)
 
+[Open-source tools and approved uses](OPEN_SOURCE_TOOLS.md)
+
 Choose by what you want to know. Where a document and the [format](spec/FORMAT.md) differ, the format holds.
 
 | You want to know | Read first | Then |
