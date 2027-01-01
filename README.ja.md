@@ -2,6 +2,18 @@
 
 本プロジェクトの開発に AI を利用しています。人が仕様と変更の採否を判断します。[AI 開発方針](AI_POLICY.ja.md)
 
+[English](README.md)
+
+[ユーザーマニュアル](docs/USER_MANUAL.ja.md) · [AI によるトリアージ](docs/AI_TRIAGE.ja.md) · [形式](docs/spec/FORMAT.ja.md) · [見本](samples/README.ja.md) · [文書の案内](docs/README.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md) · [セキュリティ](SECURITY.ja.md)
+
+[![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
+[![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
+[![M1a、M1b、M1c の取り込みに対応](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.ja.md#形式検証の結果を取り込む)
+[![Python 3.12 以降](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#試してみる)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.ja.md#データベースを読む)
+[![Linux と macOS で試験済み](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#状態)
+[![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 ### 商用シミュレータおよびその他の商用EDAツールの取り扱い
 
 商用製品のライセンス契約では、リバースエンジニアリング、競合製品の開発を目的とした利用、比較・評価結果の公開などが制限されている場合があります。
@@ -18,17 +30,7 @@
 
 実装や検証の根拠には、公開された規格・仕様、自作の最小再現例、解析解、独立した参照モデル、プロジェクトが認めたオープンソースツールを使用してください。
 
-[English](README.md)
-
-[ユーザーマニュアル](docs/USER_MANUAL.ja.md) · [AI によるトリアージ](docs/AI_TRIAGE.ja.md) · [形式](docs/spec/FORMAT.ja.md) · [見本](samples/README.ja.md) · [文書の案内](docs/README.ja.md) · [用語集](docs/GLOSSARY.ja.md) · [FAQ](docs/FAQ.ja.md) · [セキュリティ](SECURITY.ja.md)
-
-[![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
-[![形式は版 1。承認済みで、まだ凍結していない](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.ja.md)
-[![M1a、M1b、M1c の取り込みに対応](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.ja.md#形式検証の結果を取り込む)
-[![Python 3.12 以降](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#試してみる)
-[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.ja.md#データベースを読む)
-[![Linux と macOS で試験済み](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#状態)
-[![ライセンス：Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+## プロジェクトの概要
 
 kirima-db は、実行データベースの形式を定めます。実行データベースは、[kirimasim](https://github.com/kurochan001/kirimasim) や周りのツールの 1 回の実行で得たものを持つフォルダーです。波形、結果、カバレッジは、ツールが書いたまま入れます。そこに入らないアサーションの試行、トランザクション、force は、ログとして入れ、リンクで結びます。
 

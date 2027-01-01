@@ -2,6 +2,18 @@
 
 We use AI to assist development. People decide specifications and acceptance. [AI policy](AI_POLICY.md)
 
+[日本語](README.ja.md)
+
+[User manual](docs/USER_MANUAL.md) · [Triage with an AI](docs/AI_TRIAGE.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md) · [Security](SECURITY.md)
+
+[![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
+[![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
+[![Import for M1a, M1b and M1c](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.md#import-formal-results)
+[![Python 3.12 or later](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#try-it)
+[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
+[![Tested on Linux and macOS](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#status)
+[![Licence: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+
 ### Use of commercial simulators and other commercial EDA tools
 
 Commercial software licenses may restrict reverse engineering, use of a product to develop competing products, and publication of comparisons and evaluation results.
@@ -18,17 +30,7 @@ This prohibition also covers third-party results, anonymized excerpts and summar
 
 Base implementation and verification on published standards and specifications, minimal examples you create to reproduce the behavior, analytical solutions, independent reference models and open-source tools approved by the project.
 
-[日本語](README.ja.md)
-
-[User manual](docs/USER_MANUAL.md) · [Triage with an AI](docs/AI_TRIAGE.md) · [Format](docs/spec/FORMAT.md) · [Samples](samples/README.md) · [Guide to the documents](docs/README.md) · [Glossary](docs/GLOSSARY.md) · [FAQ](docs/FAQ.md) · [Security](SECURITY.md)
-
-[![CI](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kurochan001/kirima-db/actions/workflows/ci.yml?query=branch%3Amain)
-[![Format 1, approved and not frozen](https://img.shields.io/badge/format-1%2C%20not%20frozen-875400)](docs/spec/FORMAT.md)
-[![Import for M1a, M1b and M1c](https://img.shields.io/badge/M1a%20to%20M1c-available-40556B)](docs/USER_MANUAL.md#import-formal-results)
-[![Python 3.12 or later](https://img.shields.io/badge/Python-3.12%2B-326487?logo=python&logoColor=white)](#try-it)
-[![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)](docs/USER_MANUAL.md#read-a-database)
-[![Tested on Linux and macOS](https://img.shields.io/badge/tested%20on-Linux%20and%20macOS-40556B)](#status)
-[![Licence: Apache-2.0 WITH LLVM-exception](https://img.shields.io/badge/license-Apache--2.0%20WITH%20LLVM--exception-blue)](LICENSE)
+## Project overview
 
 kirima-db defines a run database: a folder that holds what one run of [kirimasim](https://github.com/kurochan001/kirimasim) or of a tool around it gave. The waveform, the result and the coverage go in as the tools write them. Attempts of assertions, transactions and forces, which do not fit in those files, go in as logs, with links between them.
 
